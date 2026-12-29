@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="version" content="20261229160845">
+<title>Armchair Articles</title>
+<script>try { if (localStorage.theme === 'dark') document.documentElement.dataset.theme = 'dark'; } catch (e) {}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:ital,wght@0,400..600;1,500..600&family=Noto+Serif+Display:wdth,wght@62.5..100,300..900&family=Source+Serif+4:ital,opsz,wght@0,8..60,400..900;1,8..60,400&display=swap">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css?v=20261229160845">
+</head>
+<body class="front">
+<header id="mast">
+  <a id="logo" href="#" aria-label="Armchair Articles, home"><span>Armchair</span> <span>Articles</span></a>
+  <div class="tools">
+    <button id="ask" type="button" aria-label="Search" title="Search (Ctrl K)"><svg class="i lens" viewBox="0 0 32 32" aria-hidden="true"><path d="m29 27.586l-7.552-7.552a11.018 11.018 0 1 0-1.414 1.414L27.586 29ZM4 13a9 9 0 1 1 9 9a9.01 9.01 0 0 1-9-9"/></svg><svg class="i x" viewBox="0 0 32 32" aria-hidden="true"><path d="M17.414 16L26 7.414L24.586 6L16 14.586L7.414 6L6 7.414L14.586 16L6 24.586L7.414 26L16 17.414L24.586 26L26 24.586z"/></svg></button>
+    <button id="theme" type="button" aria-label="Light or dark theme" title="Light or dark theme"><svg class="i moon" viewBox="0 0 32 32" aria-hidden="true"><path d="M13.503 5.414a15.076 15.076 0 0 0 11.593 18.194a11.1 11.1 0 0 1-7.975 3.39c-.138 0-.278.005-.418 0a11.094 11.094 0 0 1-3.2-21.584M14.98 3a1 1 0 0 0-.175.016a13.096 13.096 0 0 0 1.825 25.981c.164.006.328 0 .49 0a13.07 13.07 0 0 0 10.703-5.555a1.01 1.01 0 0 0-.783-1.565A13.08 13.08 0 0 1 15.89 4.38A1.015 1.015 0 0 0 14.98 3"/></svg><svg class="i sun" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 12.005a4 4 0 1 1-4 4a4.005 4.005 0 0 1 4-4m0-2a6 6 0 1 0 6 6a6 6 0 0 0-6-6M5.394 6.813L6.81 5.399l3.505 3.506L8.9 10.319zM2 15.005h5v2H2zm3.394 10.193L8.9 21.692l1.414 1.414l-3.505 3.506zM15 25.005h2v5h-2zm6.687-1.9l1.414-1.414l3.506 3.506l-1.414 1.414zm3.313-8.1h5v2h-5zm-3.313-6.101l3.506-3.506l1.414 1.414l-3.506 3.506zM15 2.005h2v5h-2z"/></svg></button>
+  </div>
+</header>
+
+<section id="cover" lang="en" hidden>
+  <h1><a href="#" aria-label="Armchair Articles"><span>Armchair</span> <span>Articles</span></a></h1>
+  <div id="shelf"><div id="row"></div></div>
+  <p id="about"><b></b><span></span></p>
+</section>
+
+<main id="main" lang="ru"></main>
+
+<div id="fan">
+  <button id="down" type="button" title="To the end of the chapter" aria-label="To the end of the chapter"><svg class="i" viewBox="0 0 32 32" aria-hidden="true"><path d="M24.590 16.590L17 24.170V4h-2v20.170l-7.590-7.580L6 18l10 10l10-10z"/></svg></button>
+  <div id="veil" hidden></div>
+  <nav id="leaves" aria-label="Chapters" hidden></nav>
+  <button id="deck" type="button" aria-expanded="false" aria-controls="leaves" aria-label="Chapters" title="Chapters"><svg class="i list" viewBox="0 0 32 32" aria-hidden="true"><circle cx="7" cy="9" r="3"/><circle cx="7" cy="23" r="3"/><path d="M16 22h14v2H16zm0-14h14v2H16z"/></svg><svg class="i x" viewBox="0 0 32 32" aria-hidden="true"><path d="M17.414 16L26 7.414L24.586 6L16 14.586L7.414 6L6 7.414L14.586 16L6 24.586L7.414 26L16 17.414L24.586 26L26 24.586z"/></svg></button>
+</div>
+
+<div id="tip" hidden><i></i><b></b><span></span></div>
+
+<div id="spot" hidden role="dialog" aria-modal="true" aria-label="Search">
+  <div class="panel">
+    <input id="find" type="text" autocomplete="off" spellcheck="false" placeholder="Search" aria-label="Search">
+    <div id="res"></div>
+  </div>
+</div>
+
+<div id="view" hidden role="dialog" aria-modal="true" aria-label="Viewer">
+  <button id="shut" type="button" aria-label="Close" title="Close (Esc)"><svg class="i" viewBox="0 0 32 32" aria-hidden="true"><path d="M17.414 16L26 7.414L24.586 6L16 14.586L7.414 6L6 7.414L14.586 16L6 24.586L7.414 26L16 17.414L24.586 26L26 24.586z"/></svg></button>
+  <div id="stage"></div>
+</div>
+
+<script src="app.js?v=20261229160845"></script>
+</body>
+</html>
