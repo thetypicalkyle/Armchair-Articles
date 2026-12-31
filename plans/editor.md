@@ -1,0 +1,57 @@
+# Editor and inserts (test site only)
+
+Status, 2027-01-01: planned, not built. Order: finished site, then carousel, marks and versions, then inserts, then the editor. Pictures: `drawings/inserts.png`, `drawings/editor.png`.
+
+## Address
+https://thetypicalkyle.github.io/Armchair-Articles-Test/edit, later https://armchairarticles.github.io/edit. The test address keeps the name of the repository in it, GitHub gives the short one only to a repository named after the account.
+
+## Inserts
+One set of blocks, the same in a chapter and in the window of a link. Every block has one look, so an article never looks patched together.
+
+| Block | From | Look |
+|---|---|---|
+| Text, subheading, italic, link | typed | as now |
+| Quote with its author, list | typed | new |
+| Photo, several photos, before and after | file, pasted picture | as now |
+| Video | file | as now, never starts by itself |
+| Video | YouTube, Vimeo | plays here |
+| Sound | file | new, one line |
+| Card: book, film, page | link, title, author, cover | new. Upright cover for a book, wide for a page. A film can be as wide as a video |
+| Table, bars | typed | as now. A table too wide for a phone scrolls sideways inside |
+| Experiment | only by code | as now |
+
+- Netflix and other paid services don't play inside another site. They get the film card: a picture in the place and shape of a video, title, author, "Watch on Netflix", opens in a new tab. No play button, because nothing plays here.
+- A page can't read another page by itself, browsers forbid it. So a pasted link fills in what is known (YouTube, Vimeo: title and picture), for others the title and the cover are put in by hand.
+- A photo by link is copied to the site, not loaded from the other site: it could disappear, and readers would be seen by that site. The editor asks for the file if the other site doesn't allow the copy.
+
+## Own photos and videos
+- Photos: made smaller in the browser before sending, up to 1700 pixels, with the light copies. Safari may not write WebP, then JPEG.
+- Videos: made smaller in the browser too (WebCodecs through Mediabunny), to MP4 with H.264, because films from an iPhone don't play everywhere. Limit 24 MB, about a minute at good quality. Longer ones go to YouTube, unlisted, and are put in as a link.
+- Room: GitHub allows 1 GB for a site and about 100 GB of traffic a month. The main site has about 92 MB now. The editor shows how much is used.
+
+## Writing
+- /edit is the same home page and the same article, plus editing. The last cover on the drum is a plus: date, language, title, cover, all may stay empty.
+- Text is typed straight on the page. Chapter number, large first letter, sizes and line breaks come by themselves, with the same code as for the reader.
+- An empty line has a plus on its left, on a phone in the row over the keyboard. Selected text shows Link, Italic, Subheading, Quote. A new link opens its window at once and the note is written in it.
+- A click on a photo or a card: caption, source, change, remove. Blocks are moved by dragging.
+- The chapter list has a plus. Chapters are dragged, renamed and removed, the numbers follow. The picture in the list is the first photo of the chapter.
+- Undo for everything. Every change is saved at once.
+- Preview shows the page as a reader sees it. Publish puts it on the site, it takes a minute or two.
+- New version: from the last one or from zero. Then choose which one readers get. The list of changes stands behind the version line, written by the author.
+- Typing itself is done with ProseMirror (free, MIT), loaded only on /edit. Writing this part ourselves breaks on phone keyboards and other languages.
+
+## Sign in
+The site has no server, so a password checked by the page would protect nothing: anyone can read the page. The real lock is GitHub. /edit asks for a key that the author makes once on GitHub for this one repository. The browser's or the iPhone's own password manager keeps it and fills it in, so it feels like a login. Without the key nothing can be saved or published. The key is never written into the site, and the page keeps it only while it is open. /edit gets the strictest list of allowed addresses.
+
+## Drafts
+The user's decision, 2027-01-01: no new repositories, everything stays in the test repository, drafts too. They are saved on the device at once and then in the test repository on a branch of their own, `drafts`, so they never show on the site and can be continued on another device. The repository is public, so somebody who looks into it can read them (the user knows). Where drafts lie for the main site is decided when the editor moves there.
+
+## Code
+- An article becomes a data file, one per article and version. Publishing adds this file, its photos and one line in the list of articles, all in one step, so the site is never half new.
+- Publishing also writes the article's own page with its title and cover for links in chats (see `carousel.md`).
+- Nothing of the editor is loaded by a reader: its code, styles and ProseMirror are separate files that only /edit asks for. It uses the same blocks and motions as the site.
+- `scripts/publish.mjs` must keep what was published from /edit.
+- Check: everything written by hand goes through one place that allows only known blocks, so nothing pasted can run as code.
+
+## Test
+The 11 test articles hold every block. "Everything Is Connected" has 18 windows, one for each kind of content. "Ten Films from the Moon" has the cards and the sound.

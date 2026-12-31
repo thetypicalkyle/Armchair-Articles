@@ -1,0 +1,46 @@
+# Article carousel, marks and versions (test site only)
+
+Status, 2027-01-01: design settled, not built. It starts from the finished version of the main site. The main site doesn't change.
+
+## Where it goes
+- Public test repository `thetypicalkyle/Armchair-Articles-Test` (public since 2027-01-01). Address: https://thetypicalkyle.github.io/Armchair-Articles-Test/ once Pages is on. The cloud can push there, but can't change its settings.
+- The branch `main` holds the finished build, that is what the address shows. The source, the plans, the drawings and the test articles lie in the same repository on the branch `claude/project-thread-2h9uoy`. Not copied here: rules, logs and saved source texts of the private project.
+- `scripts/publish.mjs` needs a test target: no "Published" mark, no change of the backup.
+
+## Drum
+Look: `drawings/drum.png`, numbers in `drawings/drum.html`.
+- Pictures stand around a drum seen from outside. Angle between neighbors 22 degrees, radius 2.75 picture widths, perspective 1.9 widths. The back is never drawn, so the number of articles doesn't matter.
+- The one in front is flat, bright, and has all the present answers to a mouse and a finger. The others are only covers: smaller, turned away, darker to the side. Darker in both themes.
+- Drag, swipe, two fingers on a trackpad, arrow keys. A light swipe goes one article, a strong one several, and it always stops exactly on one.
+- A press on a side cover brings that one to the front by the shorter way. A press on the front one opens the article, as now.
+- First try at the build: a native scrolling layer with snapping, so the throw and the stop are the device's own, as in the chapter list. Measure it against the present spring. Without an end, the drum is a circle.
+- Title and line under it change when a new cover reaches the front.
+- The pull up to search and the browser's own gestures stay as they are.
+
+## First screen
+Title comes from above, caption from below, the drum turns in and stops at the right article. All together, about a second, once per visit. It can be interrupted by a touch. Not on the way back from an article. With reduced motion only a fade.
+
+Which article stops in front: the one being read, otherwise the newest unread one, otherwise the newest.
+
+## Marks
+One word at the start of the line under the title, in ink, the rest stays gray. Never on the covers. One at a time:
+- New: 30 days after the article came out, until it is opened.
+- Reading: opened, place remembered. Goes away with the place after 7 days. A press goes on from the place.
+- Read: the end was reached. Kept for good.
+- New version: it was read and a newer version came out.
+Limit: Safari deletes what a site stored after 7 days of using Safari without touching the site (webkit.org, 7-day cap). A site without accounts can't keep the Read mark longer there. A site on the home screen is not affected.
+
+## Versions
+A small line under the title of the first chapter: "Version 2, 31 December 2026" and a link "Read version 1". In the old one: "Version 1, 27 December 2026" and "Read version 2". Chapter list and arrows stay inside the open version. Home page and search know only the newest. The newest has the plain addresses, the old one `v1-...`.
+
+## Code
+- Now all chapters of the one article are built at the start (`article.js`). With 12 articles that is too slow. Each article is a file of its own, loaded and built when it is needed, ready before the motion starts.
+- `BOOK`, `S`, `NOTE`, `DIM`, `chapters`, `ARTICLES[0]` and the reading place become a part of one article instead of the whole site.
+- Search on the home page looks in all articles, so it needs a small text index apart from the articles.
+
+- Decided 2027-01-01: every article loads by itself and has its own address, title and picture for links sent in chats. So each article gets its own small page made at publishing, `/moon/`, with the title and the cover in it, and the chapters after `#`. Chat programs don't run code, so this can't be made in the browser of the reader. The old addresses (`#race`) lead to the new ones.
+- The home page loads only the list of articles: title, date, cover, number of chapters. The article in front is loaded ahead while nothing moves, so the way into it starts as fast as now.
+- The drum and the editor use `motion.js`, `press.js` and the present springs, not a second system. The drum replaces the row in `home.js`, it doesn't stand beside it.
+
+## Test articles
+12 in total (user's decision, 2027-01-01): the Moon article with version 2, and 11 that really differ in length, chapters, links, videos, photo shapes and sizes. Only text and media that may be copied. Files: `articles/`.
