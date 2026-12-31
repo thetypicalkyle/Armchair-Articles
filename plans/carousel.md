@@ -1,6 +1,6 @@
 # Article carousel, marks and versions (test site only)
 
-Status, 2027-01-01: design settled, not built. It starts from the finished version of the main site. The main site doesn't change.
+Status, 2027-01-01: design settled, not built. It starts from the finished and simplified version of the main site. The main site doesn't change.
 
 ## Where it goes
 - Public test repository `thetypicalkyle/Armchair-Articles-Test` (public since 2027-01-01). Address: https://thetypicalkyle.github.io/Armchair-Articles-Test/ once Pages is on. The cloud can push there, but can't change its settings.
@@ -34,12 +34,8 @@ Limit: Safari deletes what a site stored after 7 days of using Safari without to
 A small line under the title of the first chapter: "Version 2, 31 December 2026" and a link "Read version 1". In the old one: "Version 1, 27 December 2026" and "Read version 2". Chapter list and arrows stay inside the open version. Home page and search know only the newest. The newest has the plain addresses, the old one `v1-...`.
 
 ## Code
-- Now all chapters of the one article are built at the start (`article.js`). With 12 articles that is too slow. Each article is a file of its own, loaded and built when it is needed, ready before the motion starts.
-- `BOOK`, `S`, `NOTE`, `DIM`, `chapters`, `ARTICLES[0]` and the reading place become a part of one article instead of the whole site.
-- Search on the home page looks in all articles, so it needs a small text index apart from the articles.
-
-- Decided 2027-01-01: every article loads by itself and has its own address, title and picture for links sent in chats. So each article gets its own small page made at publishing, `/moon/`, with the title and the cover in it, and the chapters after `#`. Chat programs don't run code, so this can't be made in the browser of the reader. The old addresses (`#race`) lead to the new ones.
-- The home page loads only the list of articles: title, date, cover, number of chapters. The article in front is loaded ahead while nothing moves, so the way into it starts as fast as now.
+- Loading each article separately, with its own address, title and picture for links sent in chats, is done on the main site first (decided 2027-01-01), together with making the code smaller. The test version is copied from that.
+- What the drum, the versions and the editor need from it: articles as plain data, a small separate list of articles, nothing tied to one article, the reading place per article, blocks built in one place, the language per article, pages and search text that can be written without Node, another target for `publish.mjs`.
 - The drum and the editor use `motion.js`, `press.js` and the present springs, not a second system. The drum replaces the row in `home.js`, it doesn't stand beside it.
 
 ## Test articles
