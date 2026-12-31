@@ -36,9 +36,10 @@ const WHEELS = {
     const turn = tall ? 33 : 26, r = circle(turn, 1.1), t = d * turn;
     return { x: r * Math.sin(t * rad), z: r * (1 - Math.cos(t * rad)), a: -t, s: 1 - .3 * Math.min(1, Math.abs(d)) - .12 * Math.max(0, Math.min(1, Math.abs(d) - 1)) };
   } },
-  away: { eye: 5, step: 1.05, most: 4, at(d) {
-    const turn = tall ? 30 : 20, r = circle(turn, 1.13), t = d * turn;
-    return { x: r * Math.sin(t * rad), z: -r * (1 - Math.cos(t * rad)), a: t, s: 1 - .3 * Math.min(1, Math.abs(d)) - .16 * Math.max(0, Math.min(2, Math.abs(d) - 1)) };
+  /* the front one stands before the others, they are stepped back behind it and turned a little inward. The wave in x moves two neighbors apart in the middle of a turn, so they never go through each other */
+  away: { eye: 3, step: .85, most: 3, at(d) {
+    const far = Math.abs(d);
+    return { x: .75 * d + .17 * Math.sin(Math.PI * d), z: -.78 * far ** 1.3, a: -20 * Math.max(-1, Math.min(1, d)), s: 1 - .3 * Math.min(1, far) - .2 * Math.max(0, Math.min(1, far - 1)), o: Math.min(1, 3 - far) };
   } },
 };
 let wheel, W, S, tall, at = START, now = -1, asked = 0, coming = false;
@@ -58,6 +59,7 @@ function draw() {
     c.back.style.transform = place + ` translateX(${Math.sign(d) * W / 2}px) rotateY(90deg)`;
     c.style.zIndex = c.back.style.zIndex = wheel === WHEELS.toward ? Math.round(Math.abs(d) * 100) : 1000 - Math.round(Math.abs(d) * 100);
     c.firstChild.style.opacity = p.s;
+    c.style.opacity = p.o ?? 1;
   });
   const n = mod(Math.round(at)); if (n !== now && !coming) tell(n);
 }
