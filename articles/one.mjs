@@ -1,6 +1,6 @@
 const W = (t, note) => [`Wikipedia: ${t}`, `https://en.wikipedia.org/wiki/${t.replace(/ /g, '_')}`, note];
 export default [
-{ slug: 'bridges', h: 'Why Bridges Fall', date: '2026-12-20', cover: 'Tacoma Narrows Bridge collapse 1940',
+{ slug: 'bridges', h: 'Why Bridges Fall', date: '2026-12-20', cover: { img: 't_bridge', at: 35 },
   src: {
     tacoma: W('Tacoma Narrows Bridge (1940)', 'The bridge opened on 1 July 1940 and fell on 7 November of the same year, in a wind of about 64 kilometers an hour.'),
     tay: W('Tay Bridge disaster', 'The middle part of the bridge fell in a storm on 28 December 1879 while a train was crossing it. Nobody on the train survived.'),
@@ -12,7 +12,7 @@ export default [
   chapters: [
     { id: 'wind', h: 'The wind', b: [
       'On the morning of 7 November 1940 a bridge near the city of Tacoma began to twist. It was four months old and [the third longest suspension bridge in the world](^tacoma). The wind was strong but not unusual, about 64 kilometers an hour.',
-      { want: 'Tacoma Narrows Bridge twisting', cap: 'The road twists shortly before the fall, 7 November 1940' },
+      { img: 't_bridge_red', cap: 'A small bridge of the same kind: the road hangs on two cables.' },
       'The road rose on one side and sank on the other, then changed sides. This went on for about an hour. Then the middle of the bridge broke off and fell into the water. The only victim was a dog that was left in a car.',
       'Drivers had known for months that something was wrong. The road moved up and down even in a light wind, and people called the bridge Galloping Gertie. Some came on purpose to ride over the waves.',
       { quote: 'I drive over it twice a week, and twice a week I am at sea.', by: 'A made up driver, for the test' },
@@ -24,13 +24,13 @@ export default [
     ] },
     { id: 'storm', h: 'The storm', b: [
       'Sixty years earlier the wind had already brought down a bridge. The railway bridge over the river Tay in Scotland was [more than three kilometers long](^tay). On 28 December 1879, in a storm, its highest part fell together with a train.',
-      { want: 'Tay Bridge after the collapse 1880', cap: 'The bridge after the disaster, January 1880', side: 1 },
-      { want: 'Tay Bridge piers fallen girders', cap: 'Piers that lost their upper part', side: 1 },
+      { img: 't_bridge_wood', cap: 'A narrow bridge between two slopes.', side: 1 },
+      { img: 't_bridge_tall', cap: 'The chains carry the road.', side: 1 },
       'The investigation found bad iron, bad work and a design that hardly counted the wind at all. The designer, Thomas Bouch, had been knighted for the bridge half a year before. He died ten months after the fall.',
     ] },
     { id: 'weight', h: 'The weight', b: [
       'The bridge at Quebec was to have the longest span in the world. During the work the engineers made it longer and [did not count its weight again](^quebec). The steel already bent when the chief engineer, in New York, sent a telegram to stop. It didn’t reach the workers in time. On 29 August 1907 the southern half fell in 15 seconds. 75 people died.',
-      { want: 'Quebec Bridge collapse 1907 wreck', cap: 'What was left of the southern half' },
+      { img: 't_bridge_wide', cap: 'A large bridge, put together from several photos.' },
       'In 1916 the new middle part was lifted from boats, slipped and fell into the river. 13 more people died. The bridge opened in 1919 and is still in use.',
     ] },
     { id: 'crack', h: 'The crack', b: [
@@ -40,7 +40,7 @@ export default [
     ] },
     { id: 'steps', h: 'The steps', b: [
       'Nobody was hurt on the Millennium Bridge in London. When it opened in June 2000, it [began to sway under the people](^millennium). They changed their step to keep their balance, all in the same rhythm, and that pushed the bridge further.',
-      { want: 'Millennium Bridge London', cap: 'The bridge leads from St Paul’s Cathedral to the Tate Modern' },
+      { img: 't_london', cap: 'London, the river Thames.' },
       'It was closed after two days. Nearly two years went into dampers, the same kind of device that stops a door from slamming. Since then it stands still.',
     ] },
   ] },
@@ -55,20 +55,20 @@ export default [
   chapters: [
     { id: 'telegram', h: 'The telegram', b: [
       'Roald Amundsen had borrowed the ship Fram to go to the North Pole. In September 1909 two Americans said they had already been there. He kept quiet, sailed as planned and [turned south](^am). In October 1910 Robert Scott, on his way to Antarctica, read a telegram: “Beg leave to inform you Fram proceeding Antarctic”.',
-      { want: 'Fram ship Antarctica', cap: 'The Fram in the Bay of Whales' },
+      { img: 't_ice', cap: 'Ice in the water.' },
     ] },
     { id: 'dogs', h: 'Dogs and ponies', b: [
       { list: ['97 dogs on the Fram', '19 ponies on the Terra Nova', 'three motor sledges'] },
       'Amundsen took dogs, furs and men who had been on skis since childhood. Scott took ponies, motor sledges, some dogs and in the end mostly his own men, who pulled the sledges themselves.',
-      { want: 'Terra Nova expedition motor sledge', cap: 'One of the three motor sledges. One sank through the ice during unloading', side: 1 },
-      { want: 'Terra Nova expedition ponies', cap: 'Ponies on the way to the south', side: 1 },
+      { img: 't_dogs', cap: 'Dog sledges in a snowstorm.', side: 1 },
+      { img: 't_dogs_tall', cap: 'What the driver sees.', side: 1 },
       { table: [['', 'Amundsen', 'Scott'], ['Start', '19 October 1911', '1 November 1911'], ['At the pole', '14 December 1911', '17 January 1912'], ['Back at the base', '25 January 1912', 'never']] },
     ] },
     { id: 'pole', h: 'Ninety degrees south', b: [
       'On 14 December 1911 the sledges stopped. Five men held the flag together, because [all of them had risked their lives](^exp). They spent three days measuring, left a tent with a letter to the king of Norway and asked Scott to deliver it.',
-      { img: 'n_pole1911', cap: 'Amundsen, Hanssen, Hassel and Wisting at the tent. The fifth, Bjaaland, took the photo' },
+      { img: 'n_pole1911', cap: 'Amundsen, Hanssen, Hassel and Wisting at the tent. The fifth, Bjaaland, took the photo.' },
       'Scott found the tent 34 days later. “Great God! this is an awful place”, he wrote in his diary.',
-      { want: "Scott's party at the South Pole", cap: 'Scott’s party at the pole, 18 January 1912. The camera was released with a string' },
+      { img: 't_glacier', cap: 'The edge of a glacier.' },
     ] },
     { id: 'back', h: 'The way back', b: [
       'Edgar Evans died first, on 17 February. A month later Lawrence Oates, whose feet were frozen, [walked out of the tent into a blizzard](^oates). The last three stopped on 19 March, 18 kilometers from a depot with food and fuel. A storm kept them in the tent, and the last entry in the diary is from 29 March.',
@@ -80,10 +80,10 @@ export default [
     ] },
     { id: 'now', h: 'The pole now', b: [
       'In 1956 an airplane landed at the pole. Since then [people have lived there without a break](^station), about 150 in summer and about 40 in winter, when no airplane can come for months.',
-      { img: 'n_poleNow', cap: 'The station at the pole. It stands on legs so the snow can blow under it' },
+      { img: 'n_poleNow', cap: 'The station at the pole. It stands on legs so the snow can blow under it.' },
     ] },
   ] },
-{ slug: 'tea', h: 'Tea', date: '2026-10-02', cover: 'cup of tea black background',
+{ slug: 'tea', h: 'Tea', date: '2026-10-02', cover: { img: 't_teapot', at: 50 },
   src: { tea: W('Tea', 'After water, tea is the most widely drunk drink in the world.') },
   chapters: [ { id: 'cup', h: 'One cup', b: [
       'All tea comes from one plant. Green, black, white and oolong are [the same leaves](^tea), picked at a different time and dried in a different way.',

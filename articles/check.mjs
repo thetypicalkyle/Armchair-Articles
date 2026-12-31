@@ -1,5 +1,6 @@
 /* node check.mjs [folder with the photos of the site]: every link has a source, every address is there once, every photo and video is in the project or on the wish list */
 import fs from 'node:fs';
+import credits from './credits.mjs';
 const M = (process.argv[2] || new URL('../site/media', import.meta.url).pathname) + '/',
   A = (await Promise.all(['one', 'two', 'three'].map(f => import(`./${f}.mjs`)))).flatMap(m => m.default),
   bad = [], want = [], ids = new Set(A.flatMap(a => a.chapters.map(c => `${a.slug}-${c.id}`)));
@@ -10,7 +11,7 @@ for (const a of A) {
   for (const [, h] of t.matchAll(/\]\(#([^)]+)\)/g)) if (!ids.has(h)) bad.push(`${a.slug}: no chapter ${h}`);
   if (/[–—]/.test(t)) bad.push(a.slug + ': long dash');
   for (const b of [...Object.values(a.src).flatMap(s => (Array.isArray(s[2]) ? s[2] : [])), { ...(a.cover.img ? a.cover : { want: a.cover }) }, ...a.chapters.flatMap(c => c.b)]) {
-    for (const f of [b.img, ...(b.cmp || [])]) if (f && !fs.existsSync(M + f + '.jpg')) bad.push(`${a.slug}: no photo ${f}`);
+    for (const f of [b.img, ...(b.cmp || [])]) if (f && !fs.existsSync(M + f + '.jpg') && !(credits[f] && fs.existsSync(new URL(`./media/${f}.jpg`, import.meta.url)))) bad.push(`${a.slug}: no photo ${f}`);
     if (b.video && !fs.existsSync(M + b.video + '.mp4')) bad.push(`${a.slug}: no video ${b.video}`);
     if (b.audio && !fs.existsSync(new URL(`./media/${b.audio}.m4a`, import.meta.url))) bad.push(`${a.slug}: no sound ${b.audio}`);
     if (b.want) want.push(`${a.slug}: ${b.want}`);

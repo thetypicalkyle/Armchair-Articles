@@ -1,6 +1,8 @@
 Test articles for Armchair-Articles-Test. Written for the test, not for the live site: they were not checked like a real article, and their sources are Wikipedia pages.
 
-One file is one article, in the same form as the Moon article. `want` instead of `img` = what the photo should show, until a free photo is chosen. `src` = [title, address, note]. `cover` = the wanted cover.
+One file is one article, in the same form as the Moon article. Photos that begin with `t_` lie in `media`, their authors are in `credits.mjs`. The others are photos of the Moon article. `src` = [title, address, note]. `cover` = the picture on the drum, `at` = which part of it is visible.
+
+`moon2.mjs` = how version 2 of the Moon article is made.
 
 What each one tests:
 - bridges: usual length, two photos side by side, table, bars

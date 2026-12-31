@@ -28,9 +28,10 @@ const ABC = [
   ['Yeast', 'Yeast is alive. It eats sugar and gives off gas, and that is what lifts bread.', 'In the oven it dies and the holes stay.'],
   ['Zipper', 'The first zippers opened by themselves. It took about twenty years to make one that held.', 'The name was invented for rubber boots in 1923.'],
 ];
-export const alphabet = { slug: 'alphabet', h: 'An Alphabet of Everyday Things', date: '2026-09-14', cover: 'old typewriter keys',
+const PHOTO = { anchor: ['t_harbor', 'Boats in a harbor.'], door: ['t_door', 'An old door with a ring.'], glass: ['t_glass', 'Broken glass.'], jar: ['t_jars', 'Jars.'], mirror: ['t_mirror', 'What is behind is seen in front.'], pencil: ['t_pencils', 'Pencils.'], soap: ['t_soap', 'Soap.'], valve: ['t_wheels', 'Bicycles.'], yeast: ['t_dough', 'Dough before the oven.'] };
+export const alphabet = { slug: 'alphabet', h: 'An Alphabet of Everyday Things', date: '2026-09-14', cover: { img: 't_keys', at: 60 },
   src: Object.fromEntries(ABC.map(([t]) => [t.toLowerCase(), W({ Valve: 'Schrader valve', Lamp: 'Incandescent light bulb', Jar: 'Canning', Key: 'Pin tumbler lock', Ink: 'Iron gall ink' }[t] || t, `What is known about this thing, with its history: ${t.toLowerCase()}.`)])),
-  chapters: ABC.map(([t, a, b], i) => ({ id: t.toLowerCase(), h: t, b: [a.replace(/^(\S+ \S+)/, `[$1](^${t.toLowerCase()})`), ...(i % 3 === 0 ? [{ want: t.toLowerCase() + ' still life', cap: t }] : []), b] })) };
+  chapters: ABC.map(([t, a, b], i) => ({ id: t.toLowerCase(), h: t, b: [a.replace(/^(\S+ \S+)/, `[$1](^${t.toLowerCase()})`), ...(PHOTO[t.toLowerCase()] ? [{ img: PHOTO[t.toLowerCase()][0], cap: PHOTO[t.toLowerCase()][1] }] : []), b] })) };
 
 const night = [
 'The lighthouse stood on a rock that the sea covered twice a day. To build it, the workers had about two hours between the tides, and only in summer. In the first year they worked for a few days in all. They cut a floor into the rock, and every time they came back it was full of water and weed.',
@@ -58,7 +59,7 @@ const night = [
 'Ships don’t need the light much now. A small box on the bridge tells the captain where he is to within a few meters. But the box can fail, and it can be fooled, and so the lamps are still lit.',
 'The rooms are empty. The bent beds were left behind, because they fit nowhere else.',
 ];
-export const lighthouse = { slug: 'lighthouse', h: 'The Light on the Rock', date: '2026-07-02', cover: 'lighthouse storm wave',
+export const lighthouse = { slug: 'lighthouse', h: 'The Light on the Rock', date: '2026-07-02', cover: { img: 't_light', at: 75 },
   src: {
     eddy: W('Eddystone Lighthouse', 'Four different lighthouses have stood on this rock. The third one, by John Smeaton, was shaped like an oak trunk and built of stones that lock together.'),
     bell: W('Bell Rock Lighthouse', 'Built between 1807 and 1810 on a reef that lies above the water for only a few hours at low tide.'),
@@ -67,6 +68,6 @@ export const lighthouse = { slug: 'lighthouse', h: 'The Light on the Rock', date
   },
   chapters: [{ id: 'night', h: 'A night and a hundred years', b: night.flatMap((t, i) => [
     t.replace('To build it', '[To build it](^bell)').replace('like the trunk of an oak', '[like the trunk of an oak](^eddy)').replace('one of them died in winter', '[one of them died in winter](^small)').replace('made of hundreds of glass rings', '[made of hundreds of glass rings](^lens)'),
-    ...({ 2: [{ want: 'Smeaton Eddystone lighthouse drawing section', cap: 'Section of the tower' }], 8: [{ want: 'Fresnel lens lighthouse', cap: 'A lighthouse lens' }], 11: [{ want: 'lighthouse storm waves', cap: 'A storm at the tower' }], 18: [{ want: 'lighthouse helicopter platform', cap: 'A platform for helicopters over the lamp' }] }[i] || []),
+    ...({ 2: [{ img: 't_light_brick', cap: 'A brick tower.' }], 8: [{ img: 't_light_sea', cap: 'A light in the water.' }], 11: [{ img: 't_storm', cap: 'Lightning over the water.' }], 18: [{ img: 't_heli', cap: 'A helicopter.' }] }[i] || []),
   ]) }] };
 export default [alphabet, lighthouse];
