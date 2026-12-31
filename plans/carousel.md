@@ -8,10 +8,10 @@ Status, 2027-01-01: design settled, not built. It starts from the finished and s
 - `scripts/publish.mjs` needs a test target: no "Published" mark, no change of the backup.
 
 ## Wheel
-The first drum was turned down on 2027-01-01. The user sent three pictures (pinterest.com/pin/776871004522782422, /450711875208051621, /972707219572135257, the third can't be opened from the cloud) and asked for three wheels to compare. They are at `/wheel/` on the test site, source `wheel/` on `main`:
+The first drum was turned down on 2027-01-01. The user sent three pictures (pinterest.com/pin/776871004522782422, /450711875208051621, /972707219572135257, the third is a video) and asked for three wheels to compare. They are at `/wheel/` on the test site, source `wheel/` on `main`:
 - Records: covers stand edge to the reader like records, the front one turns to face.
 - Toward you: a ring seen from inside, the sides come toward the reader and grow.
-- Away from you: a ring seen from outside, the sides go back.
+- Away from you: the front cover is the largest and stands before the others, they are stepped back behind it, a little turned inward, darker, and fade out after two.
 Wait for the user's choice. The scrolling layer of the device with snapping works for all three (checked in Chrome and in the engine of Safari).
 
 Old look: `drawings/drum.png`, numbers in `drawings/drum.html`.
