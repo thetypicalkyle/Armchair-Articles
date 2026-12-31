@@ -7,8 +7,12 @@ Status, 2027-01-01: design settled, not built. It starts from the finished and s
 - The branch `main` holds the finished build, that is what the address shows. The source, the plans, the drawings and the test articles lie in the same repository on the branch `claude/project-thread-2h9uoy`. Not copied here: rules, logs and saved source texts of the private project.
 - `scripts/publish.mjs` needs a test target: no "Published" mark, no change of the backup.
 
-## Drum
-The user turned down this look on 2027-01-01 (not the wheel that was meant) and will send a picture of the right one. Wait for it.
+## Wheel
+The first drum was turned down on 2027-01-01. The user sent three pictures (pinterest.com/pin/776871004522782422, /450711875208051621, /972707219572135257, the third can't be opened from the cloud) and asked for three wheels to compare. They are at `/wheel/` on the test site, source `wheel/` on `main`:
+- Records: covers stand edge to the reader like records, the front one turns to face.
+- Toward you: a ring seen from inside, the sides come toward the reader and grow.
+- Away from you: a ring seen from outside, the sides go back.
+Wait for the user's choice. The scrolling layer of the device with snapping works for all three (checked in Chrome and in the engine of Safari).
 
 Old look: `drawings/drum.png`, numbers in `drawings/drum.html`.
 - Pictures stand around a drum seen from outside. Angle between neighbors 22 degrees, radius 2.75 picture widths, perspective 1.9 widths. The back is never drawn, so the number of articles doesn't matter.
@@ -25,7 +29,7 @@ Title comes from above, caption from below, the drum turns in and stops at the r
 Which article stops in front: the one being read, otherwise the newest unread one, otherwise the newest.
 
 ## Marks
-A bubble over the front article (user's wish, 2027-01-01: a word in the gray line was not seen). It comes up out of the upper edge of the cover, and when another article comes to the front it narrows or widens to the new word, or goes away. To try: `/bubble/` on the test site, round and square. Black for New and Reading, gray for Read. Never on the covers beside it. One at a time:
+A bubble over the front article (user's wish, 2027-01-01: a word in the gray line was not seen). Shape by the user's picture: a round body, a half circle and a dot below it on the right, like a thought. It grows out of the dot, and when another article comes to the front it narrows or widens to the new word, or goes back into the dot. To try: `/wheel/`. Black for New and Reading, gray for Read. Never on the covers beside it. One at a time:
 - New: 30 days after the article came out, until it is opened.
 - Reading: opened, place remembered. Goes away with the place after 7 days. A press goes on from the place.
 - Read: the end was reached. Kept for good.
