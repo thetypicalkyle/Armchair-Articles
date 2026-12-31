@@ -8,7 +8,9 @@ Status, 2027-01-01: design settled, not built. It starts from the finished and s
 - `scripts/publish.mjs` needs a test target: no "Published" mark, no change of the backup.
 
 ## Drum
-Look: `drawings/drum.png`, numbers in `drawings/drum.html`.
+The user turned down this look on 2027-01-01 (not the wheel that was meant) and will send a picture of the right one. Wait for it.
+
+Old look: `drawings/drum.png`, numbers in `drawings/drum.html`.
 - Pictures stand around a drum seen from outside. Angle between neighbors 22 degrees, radius 2.75 picture widths, perspective 1.9 widths. The back is never drawn, so the number of articles doesn't matter.
 - The one in front is flat, bright, and has all the present answers to a mouse and a finger. The others are only covers: smaller, turned away, darker to the side. Darker in both themes.
 - Drag, swipe, two fingers on a trackpad, arrow keys. A light swipe goes one article, a strong one several, and it always stops exactly on one.
@@ -23,7 +25,7 @@ Title comes from above, caption from below, the drum turns in and stops at the r
 Which article stops in front: the one being read, otherwise the newest unread one, otherwise the newest.
 
 ## Marks
-One word at the start of the line under the title, in ink, the rest stays gray. Never on the covers. One at a time:
+A bubble over the front article (user's wish, 2027-01-01: a word in the gray line was not seen). It comes up out of the upper edge of the cover, and when another article comes to the front it narrows or widens to the new word, or goes away. To try: `/bubble/` on the test site, round and square. Black for New and Reading, gray for Read. Never on the covers beside it. One at a time:
 - New: 30 days after the article came out, until it is opened.
 - Reading: opened, place remembered. Goes away with the place after 7 days. A press goes on from the place.
 - Read: the end was reached. Kept for good.
