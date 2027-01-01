@@ -12,18 +12,18 @@
 <script>/* what the first screen needs starts to load at once, before the code of the site has arrived: the picture on the home page, or the Russian letters of an article. The picture is chosen in the same way as in home.js, otherwise it would load twice */ { const add = o => document.head.append(Object.assign(document.createElement('link'), { rel: 'preload' }, o)); if (location.hash.length < 2) add({ as: 'image', imageSrcset: 'media/web/visor-900.webp?6 900w, media/web/visor.webp?6 1700w', imageSizes: '700px', fetchPriority: 'high' }); else for (const f of ['display-cyrillic', 'serif-cyrillic', 'serif-latin']) add({ as: 'font', type: 'font/woff2', crossOrigin: '', href: `fonts/${f}.woff2` }); }</script>
 <link rel="preload" as="font" type="font/woff2" href="fonts/display-latin.woff2" crossorigin>
 <link rel="preload" as="font" type="font/woff2" href="fonts/jost-latin.woff2" crossorigin>
-<link rel="stylesheet" href="style/fonts.css?v=20270101020516">
-<link rel="stylesheet" href="style/base.css?v=20270101020516">
-<link rel="stylesheet" href="style/header.css?v=20270101020516">
-<link rel="stylesheet" href="style/home.css?v=20270101020516">
-<link rel="stylesheet" href="style/wheel.css?v=20270101020516">
-<link rel="stylesheet" href="style/article.css?v=20270101020516">
-<link rel="stylesheet" href="style/chapters.css?v=20270101020516">
-<link rel="stylesheet" href="style/search.css?v=20270101020516">
-<link rel="stylesheet" href="style/viewer.css?v=20270101020516">
-<link rel="stylesheet" href="style/zoom.css?v=20270101020516">
-<link rel="stylesheet" href="style/motion.css?v=20270101020516">
-<link rel="stylesheet" href="style/phone.css?v=20270101020516">
+<link rel="stylesheet" href="style/fonts.css?v=20270101022253">
+<link rel="stylesheet" href="style/base.css?v=20270101022253">
+<link rel="stylesheet" href="style/header.css?v=20270101022253">
+<link rel="stylesheet" href="style/home.css?v=20270101022253">
+<link rel="stylesheet" href="style/wheel.css?v=20270101022253">
+<link rel="stylesheet" href="style/article.css?v=20270101022253">
+<link rel="stylesheet" href="style/chapters.css?v=20270101022253">
+<link rel="stylesheet" href="style/search.css?v=20270101022253">
+<link rel="stylesheet" href="style/viewer.css?v=20270101022253">
+<link rel="stylesheet" href="style/zoom.css?v=20270101022253">
+<link rel="stylesheet" href="style/motion.css?v=20270101022253">
+<link rel="stylesheet" href="style/phone.css?v=20270101022253">
 <link rel="icon" href="icon.ico?9" sizes="16x16 20x20 24x24 32x32 48x48 96x96">
 <link rel="apple-touch-icon" href="icon-180.png?9">
 <script>/* the tab icon is black on a light device theme and white on a dark one. Two files, because a browser keeps an icon by its address and would show the one from the theme before */ { const night = matchMedia('(prefers-color-scheme:dark)'), icons = () => document.querySelectorAll('link[rel=icon]').forEach(l => l.href = l.getAttribute('href').replace(/(-dark)?\.ico/, night.matches ? '-dark.ico' : '.ico')); icons(); night.addEventListener('change', icons); }</script>
@@ -74,40 +74,40 @@
 <div id="haze" class="sheet"></div>
 <div id="load" role="status" aria-label="Loading"><i></i></div>
 
-<script src="engine/simulations.js?v=20270101020516"></script>
-<script src="articles/moon/sizes.js?v=20270101020516"></script>
-<script src="articles/moon/sources.js?v=20270101020516"></script>
-<script src="articles/moon/notes.js?v=20270101020516"></script>
-<script src="articles/moon/book1.js?v=20270101020516"></script>
-<script src="articles/moon/book2.js?v=20270101020516"></script>
-<script src="articles/moon/book3.js?v=20270101020516"></script>
-<script src="engine/core.js?v=20270101020516"></script>
-<script src="engine/motion.js?v=20270101020516"></script>
-<script src="engine/links.js?v=20270101020516"></script>
-<script src="engine/text.js?v=20270101020516"></script>
-<script src="engine/flight.js?v=20270101020516"></script>
-<script src="engine/viewer.js?v=20270101020516"></script>
-<script src="engine/zoom.js?v=20270101020516"></script>
-<script src="engine/refs.js?v=20270101020516"></script>
-<script src="engine/video.js?v=20270101020516"></script>
-<script src="engine/blocks.js?v=20270101020516"></script>
-<script src="engine/article.js?v=20270101020516"></script>
-<script src="engine/loupe.js?v=20270101020516"></script>
-<script src="articles/tests.js?v=20270101020516"></script>
-<script src="engine/wheel.js?v=20270101020516"></script>
-<script src="engine/place.js?v=20270101020516"></script>
-<script src="engine/home.js?v=20270101020516"></script>
-<script src="engine/transitions.js?v=20270101020516"></script>
-<script src="engine/title.js?v=20270101020516"></script>
-<script src="engine/header.js?v=20270101020516"></script>
-<script src="engine/chapters.js?v=20270101020516"></script>
-<script src="engine/theme.js?v=20270101020516"></script>
-<script src="engine/search.js?v=20270101020516"></script>
-<script src="engine/dock.js?v=20270101020516"></script>
-<script src="engine/pull.js?v=20270101020516"></script>
-<script src="engine/scrollbar.js?v=20270101020516"></script>
-<script src="engine/press.js?v=20270101020516"></script>
-<script src="engine/keyboard.js?v=20270101020516"></script>
-<script src="engine/start.js?v=20270101020516"></script>
+<script src="engine/simulations.js?v=20270101022253"></script>
+<script src="articles/moon/sizes.js?v=20270101022253"></script>
+<script src="articles/moon/sources.js?v=20270101022253"></script>
+<script src="articles/moon/notes.js?v=20270101022253"></script>
+<script src="articles/moon/book1.js?v=20270101022253"></script>
+<script src="articles/moon/book2.js?v=20270101022253"></script>
+<script src="articles/moon/book3.js?v=20270101022253"></script>
+<script src="engine/core.js?v=20270101022253"></script>
+<script src="engine/motion.js?v=20270101022253"></script>
+<script src="engine/links.js?v=20270101022253"></script>
+<script src="engine/text.js?v=20270101022253"></script>
+<script src="engine/flight.js?v=20270101022253"></script>
+<script src="engine/viewer.js?v=20270101022253"></script>
+<script src="engine/zoom.js?v=20270101022253"></script>
+<script src="engine/refs.js?v=20270101022253"></script>
+<script src="engine/video.js?v=20270101022253"></script>
+<script src="engine/blocks.js?v=20270101022253"></script>
+<script src="engine/article.js?v=20270101022253"></script>
+<script src="engine/loupe.js?v=20270101022253"></script>
+<script src="articles/tests.js?v=20270101022253"></script>
+<script src="engine/wheel.js?v=20270101022253"></script>
+<script src="engine/place.js?v=20270101022253"></script>
+<script src="engine/home.js?v=20270101022253"></script>
+<script src="engine/transitions.js?v=20270101022253"></script>
+<script src="engine/title.js?v=20270101022253"></script>
+<script src="engine/header.js?v=20270101022253"></script>
+<script src="engine/chapters.js?v=20270101022253"></script>
+<script src="engine/theme.js?v=20270101022253"></script>
+<script src="engine/search.js?v=20270101022253"></script>
+<script src="engine/dock.js?v=20270101022253"></script>
+<script src="engine/pull.js?v=20270101022253"></script>
+<script src="engine/scrollbar.js?v=20270101022253"></script>
+<script src="engine/press.js?v=20270101022253"></script>
+<script src="engine/keyboard.js?v=20270101022253"></script>
+<script src="engine/start.js?v=20270101022253"></script>
 </body>
 </html>

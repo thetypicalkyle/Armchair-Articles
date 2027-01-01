@@ -9,35 +9,6 @@ const near01 = v => Math.max(0, Math.min(1, v)),
   /* 1 for the front cover, 0 for its neighbors and all others */
   frontOf = d => (Math.abs(d) < 1 ? 0.5 + 0.5 * Math.cos(Math.PI * d) : 0),
   WHEELS = {
-    /* covers stand with their edge to the reader, like records on a shelf that goes around the reader. The front one turns its face, as a door opens. Always five on each side up to the edge of the screen, each one a little larger and with a little more room */
-    records(half) {
-      const eye = 2.6,
-        room = Math.max(1, Math.min(2.6, half - 0.5));
-      return {
-        eye,
-        step: 0.72,
-        grow: 0.1,
-        turn: 0.22,
-        blur: [0.5 + room * 0.3, half],
-        at(d) {
-          const far = Math.abs(d),
-            a = 1.43 * (1 - (1 - Math.min(1, far)) ** 2.3),
-            /* how large the outer edge looks, and where it stands on the screen */
-            s = 1 - 0.14 * (1 - frontOf(d)) + 0.36 * (Math.max(0, far - 1) / 4) ** 1.3,
-            X = 0.5 + room * (0.8 * (far / 5) + 0.2 * (far / 5) ** 2),
-            z = zOf(eye, s);
-          return {
-            x: Math.sign(d) * (X / s - Math.cos(a) / 2),
-            y: 0,
-            z: z - Math.sin(a) / 2,
-            a: -Math.sign(d) * a,
-            roll: 0,
-            bend: 0,
-            o: near01(6 - far),
-          };
-        },
-      };
-    },
     /* the reader stands inside a ring: far ahead it is small, to the sides it comes closer and closer. S = how large it looks straight ahead, R = its radius. The distance of the reader belongs to the ring, so the edges of all covers together make one unbroken curve. The front cover has stepped out of it toward the reader.
        Between the covers the same distance is seen everywhere (GAP), so on the ring itself it gets smaller to the sides */
     toward(half) {
@@ -498,7 +469,12 @@ function retype(box, text) {
   step(t0);
 }
 
-/* where the reader is with an article: the words of its label, and for an article in progress the words under the mouse, how far it is. An article of one chapter has no number, so it says a part of a hundred.
+const timeLeft = m => {
+  const all = Math.max(1, Math.round(m)),
+    h = Math.floor(all / 60);
+  return (h ? h + ' h ' : '') + (all % 60 || !h ? (all % 60) + ' min ' : '') + 'left';
+};
+/* where the reader is with an article: the words of its label, and for an article in progress the words under the mouse, how long it still takes. It is the same for an article of one chapter and of many. In this prototype the time is an estimate, six minutes for a chapter.
    The label is a part of the cover: the painter draws it with the same matrix, so it tilts, bends, darkens, blurs and hides with the cover */
 const markOf = ({ mark, more }) => {
     if (mark === 'new' || (mark === undefined && !stopped)) return ['New'];
@@ -506,7 +482,7 @@ const markOf = ({ mark, more }) => {
     const n = parseInt(more),
       c = mark === undefined && chapters.find(c => c.id === stopped.id),
       done = mark ?? (n > 1 ? c?.no : stopped.i / c?.a.children.length);
-    return done ? ['In progress', n > 1 ? `${Math.ceil(done)} of ${n}` : Math.round(done * 100) + '%'] : null;
+    return done ? ['In progress', timeLeft(n > 1 ? (n - done + 0.5) * 6 : (1 - done) * 12)] : null;
   },
   /* plate and letters in the dark and in the light theme. New is bright, In progress has a quiet plate and bright letters, Finished is quiet */
   PLATES = Object.fromEntries(
@@ -542,7 +518,7 @@ const wordOf = t => {
 const SHAPES = Object.keys(WHEELS),
   fanned = () => shape === 'fan';
 let wheel = null,
-  shape = 'records';
+  shape = 'toward';
 try {
   shape = SHAPES.includes(localStorage.wheel) ? localStorage.wheel : shape;
 } catch {}
@@ -553,7 +529,7 @@ try {
 const choice = el(
   'div',
   '',
-  '<button data-w="records">Records</button><button data-w="toward">Toward you</button><button data-w="fan">Fan</button>',
+  '<button data-w="toward">Toward you</button><button data-w="fan">Fan</button>',
 );
 choice.id = 'pick';
 by('cover').append(choice);
