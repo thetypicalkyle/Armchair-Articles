@@ -45,7 +45,7 @@
 #about > span > span {
   position: relative;
 }
-/* the fan: every cover at the side has its own title, on the inner side of the arc, where the page is free: below the covers that go up, above the covers that go down. It is a part of the link, so it grows and leans with the cover */
+/* the fan: every cover at the side has its own title, on the inner side of the line, where the page is free: below the covers that go up, above the covers that go down. It is a part of the link, so it grows and leans with the cover */
 .tale {
   display: none;
 }
@@ -69,10 +69,14 @@
 .slanted .hot .tale {
   color: var(--ink);
 }
-/* the fan ends in the lower right corner, so the search button stands on the other side */
-.leftdeck body.front:not(.seeking) #dock #deck {
-  right: auto;
-  left: calc(-100vw + 20px);
+/* in the fan the logo lies over the covers. Only its letters take the mouse */
+.slanted h1 {
+  position: relative;
+  z-index: 1;
+  pointer-events: none;
+}
+.slanted h1 a {
+  pointer-events: auto;
 }
 /* only for the test: which wheel */
 #pick {
@@ -82,9 +86,6 @@
   bottom: 12px;
   display: flex;
   gap: 18px;
-}
-.slanted #pick {
-  left: 90px;
 }
 #pick button {
   padding: 4px 0;
