@@ -1,6 +1,17 @@
 # Editor and inserts (test site only)
 
-Status, 2027-01-01: planned, not built. Order: finished site, then carousel, marks and versions, then inserts, then the editor. Pictures: `drawings/inserts.png`, `drawings/editor.png`.
+Status, 2027-01-01: built and on the test site, made and tried only for a computer (the author's wish). Phones and tablets later, on the author's word.
+
+What is where: `site/editor` is a program of its own around the same engine, readers load nothing of it. `edit/index.html` is its page, `404.html` leads any address ending in /edit there. The limits of the fields are in one place, `limits.js`, and wait for the decisions of the main site. The engine has small doors for it: `guest.js` (empty for readers), `rebuild` in `state.js`, `addFlap` in `home.js`.
+
+Login: only the mixed form of the name and password is in the code. It keeps guests out of the page, no more. What protects the site is the GitHub key, which opens only this repository and lies only in the author's browser. Never put it into a file.
+
+Publishing is one commit on `main` that begins with "Editor: ". `scripts/take.mjs` brings these articles into the source before every `show.mjs`, commit them then. Drafts lie in the browser, and with a key also on the branch `drafts`, which everybody can read.
+
+Not tried, the cloud can't: a real key, the players of YouTube and Vimeo, making a video smaller (its Chromium has no H.264), phones.
+
+The plan as it was before:
+ Pictures: `drawings/inserts.png`, `drawings/editor.png`.
 
 ## Address
 https://thetypicalkyle.github.io/Armchair-Articles-Test/edit, later https://armchairarticles.github.io/edit. The test address keeps the name of the repository in it, GitHub gives the short one only to a repository named after the account.

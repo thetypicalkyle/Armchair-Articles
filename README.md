@@ -8,8 +8,9 @@ The test version of the site. It is a full copy of the main site with a wheel of
 | this branch | What it is made from |
 | `site` | The source of the site: `engine` the code, `style` the look, `articles` the texts, `media` the pictures |
 | `scripts` | Preview (`node scripts/server.mjs`), build, pictures, and `show.mjs`, which puts the build on `main` |
-| `tests` | `check.mjs` checks the site in a browser, `lint.mjs` the code |
+| `tests` | `check.mjs` checks the site in a browser, `lint.mjs` the code, `editor.mjs` the way through the editor |
 | `articles` | 11 test articles in the longer form that waits for the editor. `convert.mjs` writes them into `site/articles`. `seed.js` gives some of them a label on the first visit |
+| `site/editor` | The editor at /edit. What it does and how: `plans/editor.md` |
 | `plans` | What was decided and why: the wheel, the editor, what is next |
 | `archive` | The wheel "Records", put aside. It stays |
 | `drawings` | First pictures |
