@@ -4,9 +4,10 @@ import { isStill } from './home.js';
 import { painter } from './painter.js';
 export { loadCovers, loadNear, showPlain };
 
-/* on each side of the front cover: how many are seen, and how many get ready in full size */
+/* on each side of the front cover: how many are seen, how many get ready in full size, and how many are kept in the small one. On a screen with small pixels all that are seen look better in full size */
 const BESIDE = 3,
-  READY = 4;
+  READY = devicePixelRatio > 1 ? BESIDE : 1,
+  KEPT = 8;
 let all = [],
   asked = [],
   have = [],
@@ -45,18 +46,21 @@ function loadCovers(L, far, f) {
     first = [get(front, 2), ...rest.filter(i => far(i) <= BESIDE).map(i => get(i, 1))];
   Promise.all(first)
     .then(() => loaded)
-    .then(async () => {
-      for (const i of byPlace()) await get(i, 1);
-      loadNear();
-    });
+    .then(loadNear);
   return Promise.all(first);
 }
-/* the large ones, one after another from the front to the sides */
+/* what comes next, one after another: first every small one, then the large ones, both from the front to the sides */
 let fetching = false;
 async function loadNear() {
   if (fetching || !painter.works) return;
   fetching = true;
-  for (let i; (i = byPlace().find(i => place(i) <= READY && asked[i] < 2)) !== undefined;) await get(i, 2);
+  const next = (far, size) => byPlace().find(i => place(i) <= far && asked[i] < size);
+  for (;;) {
+    const small = next(KEPT, 1),
+      i = small ?? next(READY, 2);
+    if (i === undefined) break;
+    await get(i, small === undefined ? 2 : 1);
+  }
   fetching = false;
 }
 /* without the chip: the pictures of the page itself */

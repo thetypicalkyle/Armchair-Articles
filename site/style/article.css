@@ -456,7 +456,9 @@ th:last-child {
 }
 
 /* end of the chapter: the title and under it an arrow as long as the title (--w, article.js calculates the width). The way it points says which chapter it is, so no words are needed. On hover the text stays still and the arrow stretches forward. The line only changes its size and the head only moves, so nothing of them stays behind on the screen */
+/* clear: in a chapter of one line they stood beside its large first letter and went past the edge */
 .next {
+  clear: both;
   display: flex;
   justify-content: space-between;
   align-items: flex-end;

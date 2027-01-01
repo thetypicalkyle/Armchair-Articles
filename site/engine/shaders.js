@@ -43,26 +43,29 @@ void main() {
 float edge(float t, float d) { return clamp(t * dots - d + .5, 0., 1.); }
 vec4 look(vec2 at, vec2 dx, vec2 dy) {
   float d = outside(at, vec2(.5, .625), dx, dy);
-  if (d > 1. && hot == 0.) return vec4(0.);
   vec2 c = at * W, one = vec2(1., .8);
-  float pic = edge(0., d), gap = edge(2.5, d), line = edge(4.4, d);
-  vec3 img = textureGrad(picture, at * one + .5, dx * one * .7, dy * one * .7).rgb * clear;
+  vec4 img = vec4(0.);
+  if (d < 1.) img = vec4(textureGrad(picture, at * one + .5, dx * one * .7, dy * one * .7).rgb * clear, 1.);
+  float pic = edge(0., d);
+  /* most points lie inside a cover that nobody touches */
+  if (hot == 0. || d < -1.) return img * pic;
+  float gap = edge(2.5, d), line = edge(4.4, d);
   float under = .42 * shade(c.x, W * .5 - 10., 28.) * shade(c.y - 16., W * .625 - 10., 28.) * hot * (1. - line);
-  return vec4(img, 1.) * pic + (vec4(paper, 1.) * (gap - pic) + vec4(ink, 1.) * (line - gap) + vec4(0., 0., 0., under)) * hot;
+  return img * pic + (vec4(paper, 1.) * (gap - pic) + vec4(ink, 1.) * (line - gap) + vec4(0., 0., 0., under)) * hot;
 }${SOFTLY}`,
 ];
-/* a label: in the middle of the lower edge, half over it, 144 by 56 pixels with the room around its plate. lift = how far before the cover it lies: only on the front one, which tilts. On all others it lies on the cover itself.
+/* a label: in the middle of the lower edge, half over it, 144 by 56 pixels with the room around its plate, big times larger. lift = how far before the cover it lies: only on the front one, which tilts. On all others it lies on the cover itself.
    wide = half of the plate. Under the mouse the words change: now = 0 to 1, the old ones go, then the new ones come, and the plate fills from the left up to the part that is read.
    tone = plate and letters, full = plate and letters where it is filled */
 const LABEL = [
-  `${HEAD}in vec2 p; uniform mat4 M; uniform vec2 size; uniform float W, bend, lift, side; out vec2 at;
+  `${HEAD}in vec2 p; uniform mat4 M; uniform vec2 size; uniform float W, bend, lift, side, big; out vec2 at;
 ${BEND}
 void main() {
   at = p * vec2(144., 56.);
-  vec2 b = bent(at.x / W);
+  vec2 b = bent(at.x * big / W);
   /* nearer, but not larger or lower: at rest it lies exactly on the edge, only a turn shows that it is in front */
   float near = (M * vec4(0., 0., lift * W, 1.)).w / (M * vec4(0., 0., 0., 1.)).w;
-  vec4 q = M * vec4((b.x + side) * W * near, (W * .625 + at.y) * near, (b.y + lift) * W, 1.);
+  vec4 q = M * vec4((b.x + side) * W * near, (W * .625 + at.y * big) * near, (b.y + lift) * W, 1.);
   gl_Position = vec4(q.x * 2. / size.x, -q.y * 2. / size.y, 0., q.w);
 }`,
   `${HEAD}in vec2 at; uniform sampler2D words, others; uniform vec2 tone, full; uniform float wide, now, part, clear, shadow;${OUTSIDE}

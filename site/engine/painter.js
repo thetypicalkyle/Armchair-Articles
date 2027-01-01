@@ -12,8 +12,22 @@ const painter = {
     draw: null,
     /* low, high = where the middle of the front cover lies in the canvas: the drawn area goes from low up, its height is high */
     setSize: null,
+    /* 1, or less on a device that can't keep up */
+    detail: 1,
   },
   { canvas } = painter;
+/* a weak device draws the covers with fewer dots, never fewer than one for a pixel of the page. Told of every frame of a motion of the wheel: more than 24 milliseconds is slow. Answers true at the end of a motion that was mostly slow: then the canvas wants a new size. Only between two motions, so no change is seen */
+let frames = 0,
+  slow = 0;
+painter.feel = (ms, ends) => {
+  frames++;
+  slow += ms > 24;
+  if (!ends) return false;
+  const weak = frames > 15 && slow > frames / 2 && painter.detail > 0.4;
+  frames = slow = 0;
+  if (weak) painter.detail *= 0.7;
+  return weak;
+};
 /* f runs when the chip is ready, again when it has come back after it was gone, and with false when it went or never was there */
 painter.start = async changed => {
   const gl = canvas.getContext('webgl2', { antialias: false, depth: false, powerPreference: 'default' });
@@ -57,7 +71,7 @@ async function prepare(gl) {
   const ALL = 'M size W bend clear r solid ',
     L = [
       program(gl, COVER, ALL + 'picture paper ink dots hot'),
-      program(gl, LABEL, ALL + 'words others tone full wide now part shadow lift side'),
+      program(gl, LABEL, ALL + 'words others tone full wide now part shadow lift side big'),
     ],
     [cover, label] = [await L[0](), await L[1]()];
   if (!cover || !label) return false;
@@ -88,7 +102,7 @@ async function prepare(gl) {
       gl.generateMipmap(T);
       gl.texParameteri(T, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
       for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(T, k, gl.CLAMP_TO_EDGE);
-      if (fine) gl.texParameterf(T, fine.TEXTURE_MAX_ANISOTROPY_EXT, 8);
+      if (fine) gl.texParameterf(T, fine.TEXTURE_MAX_ANISOTROPY_EXT, 4);
       return t;
     },
     use = (place, t) => {
@@ -151,7 +165,8 @@ async function prepare(gl) {
       put(label, q);
       use(1, words.get(m.says));
       use(2, words.get(m.more || m.says));
-      for (const k of ['clear', 'wide', 'now', 'part', 'shadow', 'lift', 'side']) gl.uniform1f(label.at[k], m[k]);
+      for (const k of ['clear', 'wide', 'now', 'part', 'shadow', 'lift', 'side', 'big'])
+        gl.uniform1f(label.at[k], m[k]);
       gl.uniform2f(label.at.tone, ...m.tone);
       gl.uniform2f(label.at.full, ...m.full);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 66);

@@ -171,6 +171,9 @@
 /* the title and the line under it have one size, one weight and one place, whatever they say. They are typed anew when another article comes to the front (retype.js) */
 #about {
   position: relative;
+  display: grid;
+  grid-template-rows: calc(var(--cap) * 1.12 * var(--lines)) auto;
+  justify-items: center;
   justify-self: center;
   width: max-content;
   max-width: calc(100vw - var(--edge) * 2);
@@ -178,10 +181,10 @@
   text-align: center;
   cursor: pointer;
 }
+/* a short title stands on the lower of the two lines of a phone, next to its date */
 #about b {
-  display: block;
+  align-self: end;
   position: relative;
-  height: calc(1.12em * var(--lines));
   white-space: nowrap;
   font: 450 var(--cap)/1.12 var(--show);
   letter-spacing: -0.012em;

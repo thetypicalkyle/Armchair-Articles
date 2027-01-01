@@ -1,11 +1,11 @@
 # Article carousel, marks and versions (test site only)
 
-Status, 2027-01-01: a prototype for choosing stands on the test site, source in `site/`. It is a copy of the finished main site (version 20261231233318) with the wheels put in. After the choice the final build goes on the simplified code of the main site. The main site doesn't change.
+Status, 2027-01-01 evening: the wheel Toward you is a part of a full copy of the finished main site (version 20270101165203), on all devices. The files of the wheel are listed in `README.md`. The main site doesn't change.
 
 ## Where it goes
 - Public test repository `thetypicalkyle/Armchair-Articles-Test` (public since 2027-01-01). Address: https://thetypicalkyle.github.io/Armchair-Articles-Test/ The cloud can push there, but can't change its settings.
 - The branch `main` holds the finished build, that is what the address shows. The source, the plans, the drawings and the test articles lie in the same repository on the branch `claude/project-thread-2h9uoy`. Not copied here: rules, logs and saved source texts of the private project.
-- `scripts/publish.mjs` needs a test target: no "Published" mark, no change of the backup.
+- `node scripts/show.mjs "what changed"` builds the site and puts it on `main`.
 
 ## Wheel
 One wheel in the real site, Toward you. What the user asked for on 2027-01-01:
@@ -20,20 +20,28 @@ One law for all three (user's second answer, 2027-01-01 02:20):
 - The front cover is flat, straight and the largest, as on the main site. Only it comes forward under the mouse.
 - A side cover keeps its place, form and picture. Under the mouse it gets the outline, grows a little and turns a little. A press brings it to the front. Everything that is seen can be pressed.
 - The title always names the front article. It is typed anew only when another article comes to the front, once also on a longer way.
-- The title and the line under it always have one place, one size, one weight and one spacing, for every article. Every letter stands in a box of its own as wide as in the plain text. On a change the old letters run through a few others, turn into the new ones and move to their places (`retype` in `wheel.js`). No wipe, no fade.
+- The title and the line under it always have one place, one size, one weight and one spacing, for every article. Every letter stands in a box of its own as wide as in the plain text. On a change the old letters run through a few others, turn into the new ones and move to their places (`retype.js`). No wipe, no fade.
 
 Chosen by the user on 2027-01-01 18:10: Toward you. The fan is turned down for good (six tries, the last one is in the commit before) and deleted, with its switch.
 
-Going into an article and back (04:21). `leaveHome` in `home.js`: one number, `flow.away`, 0 = at home, 1 = gone, on a spring, so it can turn around at any moment.
+Round seven (18:25), on the real code:
+- Opening and coming back take 0.68 seconds, the very first opening 0.86, with a curve that starts softly (`PAGE` in `motion.js`). The covers are seen for about a third of a second both ways. Their places follow from the page's own motion (`partCovers` in `home.js`), there is no second clock.
+- No strip between the home page and an article, so nothing cuts the covers. The caption fades on the way. On the way to search the strip stays, because there the page goes under the title.
+- In progress: under the mouse the plate itself is the bar, filled up to the part that is read, with "60%" in it. No word "read". The lines of % are drawn thicker.
+- Light theme: New is black, the others are white paper with a small shadow. Labels are not darkened there. In the dark theme as before.
+- Real labels: New = out for less than 30 days and never opened, In progress = there is a reading place, Finished = read to the end. `articles/seed.js` gives some of them on the first visit, only on the test site.
+- A label is a little smaller on a small cover.
+- A phone shows the middle of the same ring: the front cover and a piece of its neighbors.
+- Loading: every cover has pictures of its own, already cut (`scripts/images.mjs`). The front one comes first, then small ones, large ones only for those that stand near. Large pictures are given to the chip only while nothing moves. An article is made ready as soon as its cover stands in front, before it was only after the click, and that was the freeze.
+- A device that can't keep up draws the covers with fewer dots, never fewer than one for a pixel of the page (`painter.feel`).
+
+Going into an article and back (04:21), the first form of it. The rest holds.
 - Each cover goes up with a speed of its own, a new one every time, neighbors never nearly the same. The slowest stays a little behind the page, the fastest is almost twice as fast. The page keeps its speed. Away the covers part at once (18:10: before, the page was gone before it was seen), back they settle softly.
 - Loading the page turns the ring in.
-- The strip behind the flying logo is clear while covers are behind it.
-- For later: `pull.js` (pulling the search on a phone) uses the same strip and doesn't make it clear yet. Look at it when phones come.
 Records (practically ideal) is put aside in `archive/`, too many covers at once for now.
 The wheel is one painter, one engine and one law of places (`wheelOf` in `wheel.js`).
-- Until the user has chosen: only a Windows computer in Chrome. All other devices after that.
 
-How it is made: `site/engine/wheel.js` holds the places of the covers, `home.js` turns them with one number. All covers are drawn by the graphics chip (WebGL 2) as strips that can bend, with the same matrix as their links on the page, so there is never a change from one picture to another. Without the chip the page shows the covers itself, flat.
+How it is made: see `README.md`. All covers are drawn by the graphics chip (WebGL 2) as strips that can bend, with the same matrix as their links on the page, so there is never a change from one picture to another. Without the chip the page shows the covers itself, flat.
 
 Turning: drag, swipe, two fingers on a trackpad, a notch of a mouse wheel, arrow keys. A light swipe goes one article, a strong one several, at most four. It always stops exactly on one. A press on a side cover brings it to the front, a press on the front one opens the article. The wheel has no end.
 
@@ -45,7 +53,7 @@ Which article stops in front: the one being read, otherwise the newest unread on
 ## Marks
 A square label, half over the lower edge of its cover. It is a part of the cover: drawn with the same matrix, so it tilts, bends, darkens, blurs and hides with it. It lies exactly on the cover, only on the tilting front one a little nearer. No outline, no opening, no article name, no progress line. On side covers of the wheels it lies nearer to the outer edge, where the cover is seen. It has a plate that is seen on the page and on dark pictures, because on 03:20 the letters without a visible plate seemed to float.
 - New: 30 days after the article came out, until it is opened. Bright plate.
-- In progress: the quiet plate of Finished with bright letters. Under the mouse the words change to how much is read, "52% read", one form for every article, counted by the length of the text before the reading place (18:10): the old words go, the new ones come, the plate takes their width. The line under the title stays as on all articles, "14 chapters" (03:56). Goes away with the place after 7 days. A press goes on from the place. Turned down: a bar along the cover, time left (everybody reads at another speed, 18:10), "5 of 14", "45%" without a word, "Chapter 1 of 14", "Chapter 5", "Continue from chapter 5".
+- In progress: the quiet plate of Finished with bright letters. Under the mouse the words change to how much is read, "60%", and the plate fills up to that part (18:25). It is counted by the length of the text before the reading place. The line under the title stays as on all articles, "14 chapters" (03:56). Goes away with the place after 7 days. A press goes on from the place. Turned down: a bar along the cover, time left (everybody reads at another speed, 18:10), "5 of 14", the word "read" after the number (18:25), "Chapter 1 of 14", "Chapter 5", "Continue from chapter 5".
 - Finished: the end was reached. Kept for good. Not "Read": that word is also an order to read. Quiet dark plate.
 - New version: it was read and a newer version came out.
 Limit: Safari deletes what a site stored after 7 days of using Safari without touching the site (webkit.org, 7-day cap). A site without accounts can't keep the Read mark longer there. A site on the home screen is not affected.

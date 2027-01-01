@@ -178,6 +178,8 @@ function shelfFrame(now) {
   drawShelf();
   if (was !== underPointer) rest++;
   ticking = rest ? requestAnimationFrame(shelfFrame) : 0;
+  /* while a page turns or comes, other work makes the frames long */
+  if (!journey && !flow.arriving && painter.feel(dt * 1000, !rest)) fitShelf();
   if (!rest && restedAt !== middle()) {
     /* another article came to the front and the wheel stands: now there is time to get it ready, so a click on it finds everything there */
     restedAt = middle();
@@ -276,6 +278,8 @@ function drawShelf() {
         part: p.label.part || 0,
         side: 0.27 * Math.max(-1, Math.min(1, p.place)),
         lift: 0.06 * (1 - side),
+        /* smaller on a small cover, but it can always be read */
+        big: Math.max(0.74, Math.min(1.2, 0.5 + PW / 900)),
       },
     });
   }
@@ -302,9 +306,13 @@ const fitShelf = anew => {
     const { canvas } = painter,
       up = rowEl.getBoundingClientRect().top - cover.getBoundingClientRect().top + coverHeight / 2,
       low = cover.clientHeight - up,
-      high = Math.max(up, low) * 2;
+      high = Math.max(up, low) * 2,
+      dots = Math.max(
+        Math.min(1, devicePixelRatio),
+        Math.min(devicePixelRatio, handheld.matches ? 3 : 2) * painter.detail,
+      );
     Object.assign(canvas.style, { width: wide + 'px', height: up + low + 'px', top: coverHeight / 2 - up + 'px' });
-    painter.setSize(wide, up + low, Math.min(devicePixelRatio, handheld.matches ? 3 : 2), [low - high / 2, high]);
+    painter.setSize(wide, up + low, dots, [low - high / 2, high]);
   }
   drawShelf();
 };

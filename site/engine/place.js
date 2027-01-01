@@ -32,7 +32,8 @@ const placeIn = a => {
 /* the articles that were read to the end */
 let finished = [];
 try {
-  finished = JSON.parse(localStorage.finished) || [];
+  const was = JSON.parse(localStorage.finished);
+  if (Array.isArray(was)) finished = was;
 } catch {}
 /* for the label of an article (labels.js). An article read to the end stays finished until it is read again from an earlier place. part = null: there is no place in it, opened = there was one once */
 const progressOf = a => {

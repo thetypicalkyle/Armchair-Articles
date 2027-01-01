@@ -120,7 +120,9 @@ function slidePage(h, start = { opacity: 1, transform: 'none' }, via = null, fir
     A = via ? null : wordSpots(old ? logoWords : titleWords),
     b = from.getBoundingClientRect(),
     /* there and back in the same time. The covers are seen on the longest part of it: with a curve that begins fast they were gone in a tenth of a second, and on the way back they crept to their places for a third of one */
-    t = via ? { duration: 500, easing: SCROLL, fill: 'both' } : { duration: 680, easing: PAGE, fill: 'both' };
+    t = via
+      ? { duration: 500, easing: SCROLL, fill: 'both' }
+      : { duration: first ? 860 : 680, easing: PAGE, fill: 'both' };
   let back = false,
     wish = null;
   flow.on = false;
