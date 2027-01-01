@@ -223,5 +223,5 @@
 .extra {
   position: absolute;
   font-style: normal;
-  transform: translateX(-50%);
+  translate: -50% -50%;
 }

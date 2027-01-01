@@ -40,11 +40,11 @@ const get = async (i, size) => {
 };
 const largeAhead = () => (devicePixelRatio > 1 && innerWidth > PHONE ? BESIDE : 1);
 const byPlace = () => all.map((_, i) => i).sort((a, b) => place(a) - place(b));
-/* L = the covers of the articles (entryOf in scripts/article.js), far = how far one stands from the front now, f runs when one has come. Called again when the chip has lost everything. The answer: the front one and its neighbors are here */
-function loadCovers(L, far, f) {
+/* L = the covers of the articles (entryOf in scripts/article.js), far = how far one stands from the front now, passes = it is seen for a moment at the start, f runs when one has come. Called again when the chip has lost everything. The answer: the front one and its neighbors are here */
+function loadCovers(L, far, passes, f) {
   [all, asked, have, place, came] = [L, L.map(() => 0), L.map(() => 0), far, f];
   const [front, ...rest] = byPlace(),
-    first = [get(front, 2), ...rest.filter(i => far(i) <= BESIDE).map(i => get(i, 1))];
+    first = [get(front, 2), ...rest.filter(i => far(i) <= BESIDE || passes(i)).map(i => get(i, 1))];
   Promise.all(first)
     .then(() => loaded)
     .then(loadNear);

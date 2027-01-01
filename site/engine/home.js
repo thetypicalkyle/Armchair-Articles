@@ -137,7 +137,7 @@ function shelfFrame(now) {
       o[v] = 0;
     } else rest++;
   };
-  if (!flow.drag?.moved) spring(flow, 'at', flow.to, flow.arriving ? 26 : 190);
+  if (!flow.drag?.moved) spring(flow, 'at', flow.to, flow.arriving ? 24 : 190);
   if (Math.abs(flow.at - flow.to) < 0.02) flow.arriving = false;
   /* the far covers get softer with the speed, and sharp again a moment after the wheel stops */
   const rush = calm.matches ? 0 : Math.min(1, Math.abs(flow.at - flow.seen) / dt / 5);

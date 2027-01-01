@@ -6,7 +6,7 @@ import { afterTransition, transition } from './motion.js';
 import { fitArrows } from './article.js';
 import { restartHeader } from './header.js';
 import { near01 } from './wheel.js';
-export { placeIn, progressOf, seenFrom, LINE, savePlace, letGoOfPlace, goToPlace };
+export { placeIn, lastRead, progressOf, seenFrom, LINE, savePlace, letGoOfPlace, goToPlace };
 
 const readPlaces = () => {
   try {
@@ -29,6 +29,9 @@ const placeIn = a => {
   const p = places[a.id];
   return Date.now() - p?.at < 7 * 864e5 ? p : null;
 };
+/* the article that is being read now: the last one where the reader went on from the start and did not reach the end */
+const lastRead = () =>
+  ARTICLES.filter(a => placeIn(a)?.part > 0).sort((a, b) => places[b.id].at - places[a.id].at)[0] || null;
 /* the articles that were read to the end */
 let finished = [];
 try {

@@ -4,15 +4,16 @@ import { isStill, middle, moveShelf, PICS } from './home.js';
 import { painter } from './painter.js';
 import { progressOf } from './place.js';
 import { chapter } from './state.js';
-export { readLabels, writeLabels, toneOf, wordsOf, noMouse, tells, tellLater, forgetTold };
+export { isNew, readLabels, writeLabels, toneOf, wordsOf, noMouse, tells, tellLater, forgetTold };
 
 const MONTH = 30 * 864e5;
+const isNew = a => !progressOf(a).opened && Date.now() - new Date(a.date[0]) < MONTH;
 /* part = 0 to 1, how much is read, more = the words under the mouse */
 const labelOf = a => {
-  const { part, finished, opened } = progressOf(a);
+  const { part, finished } = progressOf(a);
   if (finished) return { says: 'Finished' };
   if (part) return { says: 'In progress', part, more: Math.max(1, Math.min(99, Math.round(part * 100))) + '%' };
-  return !opened && Date.now() - new Date(a.date[0]) < MONTH ? { says: 'New' } : null;
+  return isNew(a) ? { says: 'New' } : null;
 };
 /* plate, letters, and the same two for the part of the plate that is filled, 0 = black, 255 = white. First for the light theme, then for the dark one. New is the strongest. The others are white paper on a light page and have a shadow there, so they don't melt into it */
 const TONES = {

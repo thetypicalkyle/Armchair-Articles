@@ -3833,6 +3833,54 @@ else {
             return e;
           }),
       );
+    await test('2.16', `${tag}: a title of another size grows or shrinks evenly while it is typed anew`, () =>
+      z.js(async () => {
+        const box = byId('about').firstChild,
+          say = id => PICS.find(p => p.d.id === id).d.title,
+          e = [],
+          sizes = () => linesOf(box).flat();
+        for (const [from, to] of [
+          ['title', 'moon'],
+          ['title', 'tea'],
+          ['moon', 'title'],
+        ]) {
+          box.stop?.();
+          setText(box, say(from));
+          const was = sizes();
+          retype(box, say(to));
+          const now = sizes(),
+            way = `${from} to ${to}: `;
+          if (Math.abs(was[0].h - now[0].h) > 1) e.push(way + `the letters jump from ${was[0].h} to ${now[0].h}`);
+          if (now.length < was.length - 3) e.push(way + `${was.length - now.length} letters are gone at once`);
+          for (let i = 0; i < 20; i++) {
+            await nap(16);
+            const r = sizes().filter(l => l.x < 0 || l.x > innerWidth);
+            if (r.length > 1) e.push(way + 'letters leave the screen');
+          }
+        }
+        return [...new Set(e)];
+      }),
+    );
+    if (w === 390)
+      await test('10.3', 'Phone: after a reload the article that is being read is in front, otherwise a new one', async () => {
+        const front = async store => {
+          await z.js(`localStorage.places = ${JSON.stringify(JSON.stringify(store))}`);
+          await z.load();
+          return z.js('[PICS[middle()].d.id, flow.to, PICS[middle()].label?.says].join()');
+        };
+        const at = Date.now(),
+          read = (id, part, days) => ({ id, i: 1, k: 0, part, at: at - days * 864e5 }),
+          e = [];
+        for (const [want, store] of [
+          ['pole', { bridges: read('storm', 0.4, 2), pole: read('start', 0.2, 1) }],
+          ['moon', { pole: read('start', 0.2, 9) }],
+          ['bridges', { moon: read('race', 0.2, 9) }],
+        ]) {
+          const got = await front(store);
+          if (!got.startsWith(want + ',')) e.push(`${want} should be in front, not ${got}`);
+        }
+        return e;
+      });
     if (w === 390)
       await test('5.7', 'Phone: a chapter shorter than the screen has the button of the chapter list', () =>
         z.js(async () => {

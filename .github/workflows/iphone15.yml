@@ -1,0 +1,16 @@
+# Real iOS Safari in Apple's simulator, moved by real fingers of Apple's own test tool. Starts when the file tests/iphone/run15.txt is changed. The film lies in the log of the run as text, scripts/film.sh of tests/iphone takes it out
+name: iPhone 15
+on:
+  push:
+    branches: ['claude/**']
+    paths: ['tests/iphone/run15.txt']
+permissions: { contents: read }
+concurrency: { group: iphone15, cancel-in-progress: true }
+jobs:
+  film:
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - run: ls -d /Applications/Xcode*; sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)"; bash tests/iphone/run.sh
+        timeout-minutes: 12
