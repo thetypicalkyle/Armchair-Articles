@@ -98,9 +98,9 @@ export async function prepare() {
             width: W,
             height: H,
           });
-      await (
-        end.endsWith('.jpg') ? cut.jpeg({ quality: 82, mozjpeg: true }) : cut.webp({ quality, effort: 6 })
-      ).toFile(path.join(TO, id + end));
+      await (end.endsWith('.jpg') ? cut.jpeg({ quality: 82, mozjpeg: true }) : cut.webp({ quality, effort: 6 })).toFile(
+        path.join(TO, id + end),
+      );
     }
   }
   const work = async () => {

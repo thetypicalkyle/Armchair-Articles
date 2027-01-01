@@ -404,6 +404,8 @@ else {
     const shot = async name => {
       await js("document.activeElement?.id === 'find' || document.activeElement?.blur()");
       await js('document.fonts.ready.then(() => idle()).then(() => nap(60))');
+      /* the wheel has come to rest */
+      await js('(async () => { for (let i = 0; i < 100 && !isStill(); i++) await nap(50); })()');
       await js('window.wheelSeen = true; drawShelf()');
       shots[(phone ? 'phone ' : 'desktop ') + name] = (await cmd('Page.captureScreenshot', { format: 'png' })).data;
       await js('wheelSeen = false');
