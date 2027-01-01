@@ -4,9 +4,9 @@ import { isStill } from './home.js';
 import { painter } from './painter.js';
 export { loadCovers, loadNear, showPlain };
 
-/* on each side of the front cover: how many are seen, how many get ready in full size, and how many are kept in the small one. On a screen with small pixels all that are seen look better in full size */
+/* on each side of the front cover: how many are seen, how many get ready in full size, and how many are kept in the small one. A screen with small pixels shows the difference on all that are seen, except on a phone, where only a narrow piece of them is seen */
 const BESIDE = 3,
-  READY = devicePixelRatio > 1 ? BESIDE : 1,
+  PHONE = 700,
   KEPT = 8;
 let all = [],
   asked = [],
@@ -38,6 +38,7 @@ const get = async (i, size) => {
   }
   picture.close();
 };
+const largeAhead = () => (devicePixelRatio > 1 && innerWidth > PHONE ? BESIDE : 1);
 const byPlace = () => all.map((_, i) => i).sort((a, b) => place(a) - place(b));
 /* L = the covers of the articles (entryOf in scripts/article.js), far = how far one stands from the front now, f runs when one has come. Called again when the chip has lost everything. The answer: the front one and its neighbors are here */
 function loadCovers(L, far, f) {
@@ -57,7 +58,7 @@ async function loadNear() {
   const next = (far, size) => byPlace().find(i => place(i) <= far && asked[i] < size);
   for (;;) {
     const small = next(KEPT, 1),
-      i = small ?? next(READY, 2);
+      i = small ?? next(largeAhead(), 2);
     if (i === undefined) break;
     await get(i, small === undefined ? 2 : 1);
   }

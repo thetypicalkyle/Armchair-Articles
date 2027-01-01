@@ -19,8 +19,8 @@ const DONE = path.join(ROOT, 'scripts/images.json'),
   /* the pictures made for an article out of its cover. y = the part that stays in the middle, up and down: on the wheel always the middle one */
   CUTS = [
     { end: '-card.jpg', size: [1200, 630] },
-    { end: '-cover.webp', size: [800, 1000], y: 50 },
-    { end: '-cover-400.webp', size: [400, 500], y: 50 },
+    { end: '-cover.webp', size: [800, 1000], y: 50, quality: 80 },
+    { end: '-cover-400.webp', size: [400, 500], y: 50, quality: 68 },
   ],
   ARTICLES = path.join(ROOT, 'site/articles');
 
@@ -84,7 +84,7 @@ export async function prepare() {
   for (const { id, article } of cards) {
     const { photo, at } = article.cover,
       [w, h, middle = 50] = article.photos[photo];
-    for (const { end, size, y = middle } of CUTS) {
+    for (const { end, size, y = middle, quality } of CUTS) {
       /* a card has the size a chat wants, a picture of the wheel is never larger than its photo */
       const small = end === '-card.jpg' ? 1 : Math.min(1, w / size[0], h / size[1]),
         [W, H] = size.map(v => Math.round(v * small)),
@@ -99,7 +99,7 @@ export async function prepare() {
             height: H,
           });
       await (
-        end.endsWith('.jpg') ? cut.jpeg({ quality: 82, mozjpeg: true }) : cut.webp({ quality: 80, effort: 5 })
+        end.endsWith('.jpg') ? cut.jpeg({ quality: 82, mozjpeg: true }) : cut.webp({ quality, effort: 6 })
       ).toFile(path.join(TO, id + end));
     }
   }

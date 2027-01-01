@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import crypto from 'node:crypto';
+import zlib from 'node:zlib';
 import { spawn } from 'node:child_process';
 import { ROOT, SITE, files, serve } from '../scripts/server.mjs';
 import { prepare } from '../scripts/images.mjs';
@@ -4235,17 +4236,18 @@ else {
       const z = await open(1440, 900);
       const urls = {};
       let sum = 0;
-      /* a reader gets the code without comments and spaces (publish.mjs), so only that is counted. Otherwise a comment here would weigh on nobody and still use up the limit */
+      /* counted is what travels to a reader: the code without comments and spaces, and every text packed, as GitHub Pages sends it. The server of this check sends it unpacked */
       const { transformSync } = need('esbuild'),
         spare = u => {
           const name = u.split('?')[0].replace(home, ''),
             loader = /\.(js|css)$/.exec(name)?.[1];
-          if (!loader || process.env.BUILT || !(name in made || L.includes(name))) return 0;
-          const own = Buffer.from(made[name] ?? read(name));
-          return (
-            own.length -
-            Buffer.byteLength(transformSync(own.toString(), { loader, minify: true, charset: 'utf8' }).code)
-          );
+          if (!/\.(js|css|json)$/.test(name) || !(name in made || L.includes(name))) return 0;
+          const own = Buffer.from(made[name] ?? read(name)),
+            sent =
+              loader && !process.env.BUILT
+                ? transformSync(own.toString(), { loader, minify: true, charset: 'utf8' }).code
+                : own;
+          return own.length - zlib.gzipSync(sent).length;
         };
       on.push(m => {
         if (m.method === 'Network.responseReceived') urls[m.params.requestId] = m.params.response.url;
