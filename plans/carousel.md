@@ -84,3 +84,10 @@ A small line under the title of the first chapter: "Version 2, 31 December 2026"
 - YouTube: a video is shown only when its player says that it stands. Before, a slow one began to play by itself.
 - The made up reading places of the first days are gone (`articles/seed.js`).
 - Wait for the main site: strips of color at the edges of an iPhone when a photo opens. They are fixed there first.
+
+## Second round (2027-01-01, 20:27 in the user's time)
+- Which article stands in front when the site opens (`suggested` in `opening.js`): the one that is being read, for 7 days. If there is none, the newest one that was not opened yet and is less than a month old. If nothing is new, a random one that was not opened yet. This changes when the marks can be kept longer.
+- The wheel turns in over five covers and not two and a half: half of the way passes while the page is still coming, so the turn was hardly seen.
+- Titles of two sizes: the old and the new text are one text that grows or shrinks (`retype.js`). Before, the old letters got the new size in one frame.
+- A long swipe through 26 chapters stopped near its end on the iPhone: the finger that began it counted as a press, the chapter under it was laid out unseen and taken away 0.9 seconds later. `neverMind` in `route.js`. Seen in Chrome, not yet on an iPhone. The way of the chapters has only the points it needs (`bendsOf` in `chapters.js`).
+- `tests/iphone`: real touches in Apple's simulator (`hand/Hand.swift`), started by a change of `run.txt`. GitHub had no free Mac on this evening.
