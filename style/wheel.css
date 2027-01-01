@@ -9,103 +9,180 @@
 .drawn .flap:not(:focus-visible):after {
   visibility: hidden;
 }
-/* the caption keeps its height with every title, so the wheel over it never moves */
+/* the title and the line under it have one size, one weight and one place, whatever they say */
 #about {
   left: auto;
   justify-self: center;
   margin-left: 0;
-  height: calc(var(--cap) * 1.12 * var(--lines) + 31px);
 }
-#about.long b {
-  font-size: calc(var(--cap) * 0.84);
+#about b {
+  height: calc(1.12em * var(--lines));
+  white-space: nowrap;
 }
-/* the letters that run in the wave while a title is typed anew */
-.runners {
-  position: absolute;
-  inset: 0;
-  display: block;
-  font: 450 var(--cap)/1.12 var(--show);
-  letter-spacing: -0.012em;
-  pointer-events: none;
+.handy #about b {
+  white-space: normal;
 }
-.long .runners {
-  font-size: calc(var(--cap) * 0.84);
+#about > span {
+  height: 1.2em;
 }
-.runners i {
-  position: absolute;
+.syl {
+  display: inline-block;
+  white-space: nowrap;
+}
+.syl i {
+  display: inline-flex;
+  justify-content: center;
   font-style: normal;
-  translate: -50% 0;
+  white-space: pre;
 }
-/* the mark of a cover: a square tab, half out of its lower edge, like the number on the pictures of the chapter list. Black for what waits for the reader, the color of the page for what is done */
-#tabs {
+.extra {
+  position: absolute;
+  top: 0;
+  font-style: normal;
+  transform: translateX(-50%);
+}
+#about b,
+#about > span > span {
+  position: relative;
+}
+/* the fan of articles (engine/slant.js) */
+#slats {
   position: absolute;
   inset: 0;
-  z-index: 200;
-  pointer-events: none;
-}
-.tab {
-  position: absolute;
-  left: 0;
-  top: 0;
-  height: 32px;
-  display: grid;
-  place-items: center;
   overflow: hidden;
-  background: var(--ink);
-  color: var(--paper);
-  box-shadow: 0 0 0 2.5px var(--paper);
-  transition:
-    width 0.32s var(--out),
-    background-color 0.2s linear;
+  user-select: none;
+  touch-action: none;
 }
-.tab.mute {
+#cover:not(.slanted) #slats {
+  display: none;
+}
+.slanted > :is(#shelf, #about) {
   visibility: hidden;
 }
-.tab b {
-  /* at this size the thin lines of the letters need help, as in the chapter list */
-  font: 560 17px/1 var(--show);
-  -webkit-text-stroke: 0.35px;
-  letter-spacing: 0.015em;
-  white-space: nowrap;
-  padding-bottom: 2px;
+.slanted h1 {
+  position: relative;
+  z-index: 1;
+  pointer-events: none;
 }
-.tab.done,
-.tab.plain {
-  background: var(--paper);
-  color: var(--ink);
-}
-.tab.done b {
+.slat {
+  position: absolute;
+  left: 0;
+  top: -75px;
+  height: 150px;
+  display: flex;
+  align-items: center;
+  gap: 30px;
   color: var(--mut);
+  text-decoration: none;
+  outline: 0;
+  transform-origin: 0 50%;
+  -webkit-user-drag: none;
 }
-/* it says the name of a side article, or where the reading goes on */
-.tab.told {
-  background: var(--ink);
+/* the outer edge of the cover lies on the arc */
+.fan .slat {
+  translate: -100% 0;
+  transform-origin: 100% 50%;
 }
-.tab.told b {
-  color: var(--paper);
+.fan2 .slat {
+  flex-direction: row-reverse;
 }
-/* how far the reading has come */
-.tab.going:after {
+/* nothing is empty between two articles, the mouse always hits one */
+.slat:before {
   content: '';
   position: absolute;
-  left: 11px;
-  bottom: 4px;
-  width: calc(var(--part) * (100% - 22px));
-  height: 1.5px;
+  inset: -10px 0;
+}
+.slat .what {
+  position: relative;
+  white-space: nowrap;
+}
+.slat .name {
+  display: block;
+  font: 400 52px/1.2 var(--show);
+  letter-spacing: -0.01em;
+  -webkit-text-stroke-width: 0.25px;
+  transition:
+    font-weight 0.16s linear,
+    color 0.16s linear;
+}
+/* only where the glass is there is room for the date */
+.slat .line {
+  position: absolute;
+  top: calc(100% + 3px);
+  right: 0;
+  display: flex;
+  gap: 16px;
+  font: 400 20px/1.2 var(--sans);
+  letter-spacing: 0.02em;
+  color: var(--mut);
+  opacity: 0;
+  transition: opacity 0.16s linear;
+}
+.fan2 .line {
+  right: auto;
+  left: 0;
+}
+.slat .tile {
+  position: relative;
+  flex: none;
+  width: 150px;
+  height: 150px;
+  outline: calc(1.9px / var(--k, 1)) solid transparent;
+  outline-offset: calc(2.5px / var(--k, 1));
+}
+.slat img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: var(--at, 50%) 50%;
+  pointer-events: none;
+}
+/* the mark stands where the number stands in the chapter list */
+.slat .tile b {
+  position: absolute;
+  left: -1px;
+  bottom: -1px;
+  padding: 7px 12px 9px;
+  font: 500 24px/1 var(--show);
+  -webkit-text-stroke-width: 0.3px;
   background: var(--paper);
+  color: var(--mut);
+}
+.slat .tile b:is(.m0, .m1) {
+  background: var(--ink);
+  color: var(--paper);
+}
+.slat:is(.cur, .hot) {
+  color: var(--ink);
+}
+.slat:is(.cur, .hot) .name {
+  font-weight: 620;
+}
+.slat:is(.cur, .hot) .line {
+  opacity: clamp(0, (var(--k, 1) - 0.4) * 6, 1);
+}
+.slat.hot .tile {
+  outline-color: var(--ink);
+}
+/* the fan ends in the lower right corner, so the search button stands on the other side */
+.leftdeck body.front:not(.seeking) #dock #deck {
+  right: auto;
+  left: calc(-100vw + 20px);
 }
 /* only for the test: which wheel */
 #pick {
   position: absolute;
   z-index: 3;
   left: var(--edge);
-  bottom: 22px;
+  top: 14px;
   display: flex;
-  gap: 18px;
+  flex-direction: column;
+  align-items: flex-start;
 }
 #pick button {
-  padding: 8px 0;
-  font: 400 15px/1.2 var(--sans);
+  padding: 4px 0;
+  font: 400 14px/1.2 var(--sans);
   color: var(--mut);
 }
 #pick .on {
@@ -119,18 +196,4 @@
   top: 4px;
   bottom: auto;
   justify-content: center;
-}
-@media (max-height: 480px) {
-  .tab {
-    height: 25px;
-  }
-  .tab b {
-    font-size: 14px;
-  }
-  #pick {
-    top: 10px;
-    bottom: auto;
-    flex-direction: column;
-    gap: 0;
-  }
 }

@@ -57,4 +57,3 @@ addEventListener(
 );
 addEventListener('pagehide', keep);
 document.addEventListener('visibilitychange', () => document.hidden && keep());
-resume();
