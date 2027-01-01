@@ -27,6 +27,10 @@
     --lines: 2;
     --H: min(calc(100svh - var(--gap) * 4 - var(--big) * 1.68 - var(--cap) * 1.99 - 32px - var(--foot, 0px)), 92vw);
   }
+  #about b {
+    white-space: normal;
+    text-wrap: balance;
+  }
   #about > span {
     gap: min(10px, 2.4vw);
     font-size: clamp(13.5px, 4vw, 16px);

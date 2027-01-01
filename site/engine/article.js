@@ -1,6 +1,6 @@
 /* builds an article from its data */
 import { kindOf } from './content.js';
-import { el, onNewWidth } from './core.js';
+import { el, onNewWidth, pageName } from './core.js';
 import { chapter } from './state.js';
 import { escapeHtml, typography } from './text.js';
 import { buildBlock } from './blocks.js';
@@ -44,13 +44,16 @@ const buildArticle = article => {
     const a = el('article', 'ch'),
       top = el('header', 'top'),
       heads = [];
-    a.id = c.id;
+    a.id = pageName(c.id);
     a.hidden = true;
     top.append(el('p', 'no', `Chapter ${i + 1}`), el('h1', '', typography(c.title)));
     a.append(top);
     const nodes = c.blocks.map(b => {
       const n = buildBlock(b, article.data);
-      if (kindOf(b) === 'heading') heads.push((n.id = `${c.id}-${heads.length + 1}`));
+      if (kindOf(b) === 'heading') {
+        heads.push(`${c.id}-${heads.length + 1}`);
+        n.id = pageName(heads.at(-1));
+      }
       return n;
     });
     const lead = nodes[c.blocks.findIndex(b => kindOf(b) === 'text')];

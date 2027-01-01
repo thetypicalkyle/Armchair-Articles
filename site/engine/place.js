@@ -35,12 +35,12 @@ try {
   const was = JSON.parse(localStorage.finished);
   if (Array.isArray(was)) finished = was;
 } catch {}
-/* for the label of an article (labels.js). An article read to the end stays finished until it is read again from an earlier place. part = null: there is no place in it, opened = there was one once */
+/* for the label of an article (labels.js). An article that was only opened and stands at its very start is not being read yet, its part is 0. One read to the end stays finished until it is read again from an earlier place. part = null: there is no place in it, opened = something of it was read once */
 const progressOf = a => {
   const p = placeIn(a),
     part = p ? p.part || 0 : null,
     done = finished.includes(a.id);
-  return { finished: done && !(part < 0.9 && p), part, opened: !!places[a.id] || done };
+  return { finished: done && !(part > 0 && part < 0.9), part, opened: places[a.id]?.part > 0 || done };
 };
 /* how much of the article lies before a place, by the length of its text. The text is measured once */
 const partRead = (i, k) => {
@@ -69,7 +69,9 @@ const savePlace = () => {
     if (!finished.includes(article.id)) finished.push(article.id);
   } else {
     const k = scrollY < 40 ? 0 : +((LINE - r.top) / r.height).toFixed(4);
-    places[article.id] = { id: chapter.id, i, k, part: +partRead(i, k).toFixed(3), at: Date.now() };
+    const begun = i || k || chapter !== chapters[0],
+      part = begun ? Math.max(0.001, +partRead(i, k).toFixed(3)) : 0;
+    places[article.id] = { id: chapter.id, i, k, part, at: Date.now() };
   }
   try {
     localStorage.places = JSON.stringify(places);

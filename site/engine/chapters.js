@@ -21,7 +21,7 @@ const leafOf = c => {
     l = el(
       'a',
       'leaf',
-      `<span class="fold"><span class="t">${typography(c.title)}</span><span class="tile">${u ? `<img src="${u}" alt="" loading="lazy">` : ''}<b>${c.no}</b></span></span>`,
+      `<span class="fold"><span class="t">${typography(c.title)}</span><span class="tile">${u ? `<img src="${u}" alt="" loading="lazy">` : `<i>${c.title.match(/[\p{L}\p{N}]/u)?.[0] || ''}</i>`}<b>${c.no}</b></span></span>`,
     );
   l.href = '#' + c.id;
   l.onclick = e => {

@@ -93,6 +93,9 @@ for (const { article, entry } of A || []) {
     text = JSON.stringify(chapters),
     have = new Set(L.filter(f => f.startsWith('media/')).map(f => f.slice(6))),
     B = chapters.flatMap(c => c.blocks.filter(b => typeof b === 'object'));
+  await t('4.5', 'the title has up to 80 letters, so it fits under its cover', () =>
+    article.title.length > 80 ? article.title.length + ' letters' : '',
+  );
   await t('5.5', 'every link has a source', () =>
     [...text.matchAll(/\]\(\^([^)]+)\)/g)]
       .map(m => m[1])
@@ -559,7 +562,7 @@ else {
           }
         }
         for (const x of a.querySelectorAll('a.in'))
-          if (!byId(x.getAttribute('href').slice(1))) R.inner.push(c.id + ' ' + x.getAttribute('href'));
+          if (!byId(pageName(x.getAttribute('href').slice(1)))) R.inner.push(c.id + ' ' + x.getAttribute('href'));
         {
           const col =
             innerWidth > 700 ? a.querySelector('.run p').getBoundingClientRect() : { left: 0, width: innerWidth };
@@ -603,6 +606,43 @@ else {
     await part('4.8', 'videos do not start by themselves', 'play');
     await part('1.2', 'button labels are in English', 'eng');
     await part('4.5', 'titles on the bottom arrows fit one line', 'next');
+    /* a chapter called Down took the look of the arrow button Down and stood outside the page. So every chapter of every article is looked at, by its place and by what lies under a click */
+    await t('1.7', 'every chapter of every article stands in its place and everything in it can be pressed', () =>
+      js(async () => {
+        const e = [];
+        let place = null;
+        for (const a of ARTICLES) {
+          await loadArticle(a);
+          for (const c of chaptersOf(a)) {
+            showPage(c.way, false);
+            const n = a.id + '/' + c.id,
+              r = c.a.getBoundingClientRect(),
+              now = [r.left, r.width].map(Math.round).join();
+            place ??= now;
+            if (now !== place) e.push(`${n} stands at ${now} instead of ${place}`);
+            if (!c.leaf.querySelector('img,i')?.matches('img,i:not(:empty)'))
+              e.push(n + ' has an empty picture in the list');
+            if (root.scrollWidth > innerWidth) e.push(n + ' goes past the edge');
+            for (const x of c.a.querySelectorAll('.ref,.in,.next a,figure>img,.reel,.cmp,figure>video,.yt,button')) {
+              x.scrollIntoView({ block: 'center', behavior: 'instant' });
+              /* at the end of a chapter the corner buttons of a phone make room */
+              if (x.matches('.next a')) await nap(innerWidth < 700 ? 320 : 0);
+              const q = [...x.getClientRects()].sort((a, b) => b.width - a.width)[0],
+                hit = q && document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2);
+              if (q && !(hit && (x.contains(hit) || hit.contains(x)) && hit !== c.a && c.a.contains(hit)))
+                e.push(`${n}: ${x.className || x.tagName} can't be pressed`);
+            }
+            for (const i of c.a.querySelectorAll('.reel img'))
+              if (getComputedStyle(i).objectFit !== 'cover') e.push(n + ': strips around a photo in a set');
+          }
+        }
+        const names = [...document.querySelectorAll('[id]')].map(x => x.id);
+        e.push(...names.filter((x, i) => names.indexOf(x) !== i).map(x => 'two things are called ' + x));
+        const first = ARTICLES.find(a => a.first);
+        showPage(first.id + '/#' + chaptersOf(first)[0].id);
+        return e.slice(0, 12);
+      }),
+    );
     await js(
       "visit('flight'); idle().then(async () => { for (let i = 0; i < 3; i++) { scrollTo(0, 1e6); await nap(250); } })",
     );
@@ -651,9 +691,9 @@ else {
           };
         visit('hoax');
         await idle();
-        await film('note', document.querySelector('#hoax .ref[data-k=reagan1]'), '.note');
+        await film('note', document.querySelector('#text-hoax .ref[data-k=reagan1]'), '.note');
         await film('photo', chapter.a.querySelector('figure>img[data-s]'), 'img');
-        document.querySelector('#hoax .ref[data-k=reagan1]').click();
+        document.querySelector('#text-hoax .ref[data-k=reagan1]').click();
         await nap(500);
         return e;
       }),
@@ -3730,6 +3770,151 @@ else {
     await z.close();
     return e;
   });
+  /* the wheel with its real articles: what the user found on 1 January 2027 */
+  for (const [tag, w, h, phone] of [
+    ['Computer', 1440, 900, false],
+    ['Small phone', 320, 568, true],
+    ['Phone', 390, 844, true],
+    ['Phone sideways', 844, 390, true],
+    ['iPad', 834, 1194, true],
+  ]) {
+    const z = await open(w, h, phone);
+    await z.load();
+    await test('4.5', `${tag}: no title touches the covers or leaves its place`, () =>
+      z.js(async () => {
+        await prepareHome();
+        const e = [];
+        for (const p of PICS) {
+          flow.at = flow.to = slotOf(p.i);
+          fitShelf(true);
+          const b = byId('about').firstChild.getBoundingClientRect();
+          if (b.top < byId('row').getBoundingClientRect().bottom + 8) e.push(p.d.title + ' touches the cover');
+          if (b.left < 0 || b.right > innerWidth) e.push(p.d.title + ' goes past the edge');
+          if (b.bottom > byId('about').lastChild.getBoundingClientRect().top + 2)
+            e.push(p.d.title + ' touches its date');
+        }
+        return e;
+      }),
+    );
+    await test('2.16', `${tag}: two covers only touch when they change places, so nothing changes in one frame`, () =>
+      z.js(() => {
+        flow.at = 0.5;
+        drawShelf();
+        const [a, b] = [PICS[0], PICS[1]].map(p => p.a.querySelector('img').getBoundingClientRect());
+        flow.at = flow.to = 0;
+        drawShelf();
+        return a.right > b.left + 1 ? `they overlap by ${Math.round(a.right - b.left)}` : '';
+      }),
+    );
+    if (w === 390 || w === 1440)
+      await test(
+        '10.3',
+        `${tag}: an article that was only opened is not "In progress", home shows the one that was read`,
+        () =>
+          z.js(async () => {
+            const e = [],
+              says = () => PICS[middle()].label?.says,
+              there = async h => {
+                visit(h);
+                await idle();
+                await nap(350);
+              };
+            await there('bridges/');
+            scrollTo(0, 0);
+            savePlace();
+            await there('');
+            if (PICS[middle()].d.id !== 'bridges') e.push('home shows ' + PICS[middle()].d.id);
+            if (says() === 'In progress') e.push('In progress at the very start');
+            await there('bridges/');
+            scrollTo(0, 100);
+            await nap(400);
+            await there('');
+            if (says() !== 'In progress') e.push('after a scroll it says ' + says());
+            return e;
+          }),
+      );
+    if (w === 390)
+      await test('5.7', 'Phone: a chapter shorter than the screen has the button of the chapter list', () =>
+        z.js(async () => {
+          visit('alphabet/#ink');
+          await idle();
+          await nap(400);
+          const r = deck.getBoundingClientRect();
+          return deck.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2))
+            ? ''
+            : 'no button';
+        }),
+      );
+    await z.close();
+  }
+  await test('7.5', 'a lost answer of the network is asked for again, the page is not loaded anew', async () => {
+    const z = await open(390, 844, true);
+    await z.load();
+    let lost = 0;
+    on.push(m => {
+      if (m.method === 'Fetch.requestPaused')
+        z.cmd(lost++ ? 'Fetch.continueRequest' : 'Fetch.failRequest', {
+          requestId: m.params.requestId,
+          ...(lost === 1 && { errorReason: 'ConnectionReset' }),
+        }).catch(() => {});
+    });
+    await z.cmd('Fetch.enable', { patterns: [{ urlPattern: '*/articles/pole/*' }] });
+    const got = await z.js(
+      "(async () => { window.same = true; visit('pole/'); for (let i = 0; i < 60 && !chapter; i++) await nap(50); await idle(); return chapter?.article.id; })()",
+    );
+    on.pop();
+    const same = await z.js('window.same');
+    await z.close();
+    return !lost
+      ? 'nothing was asked for'
+      : !same
+        ? 'the page was loaded anew'
+        : got !== 'pole'
+          ? 'it does not open'
+          : '';
+  });
+  /* YouTube is played by a small page that answers as slowly as a bad connection. A video gets its sound only when it stands still */
+  await test('4.8', 'a YouTube video never begins by itself, also on a slow connection', async () => {
+    const e = [];
+    for (const [start, stop] of [
+      [200, 30],
+      [200, 1500],
+      [6500, 30],
+    ]) {
+      const z = await open(1440, 900),
+        player = `<script>let id, want = false, sound = true, coming;
+          const say = (event, info) => parent.postMessage(JSON.stringify({ event, info, id }), '*'),
+            set = s => { if (s === 1 && sound) parent.postMessage('played alone', '*'); say('onStateChange', s); };
+          addEventListener('message', e => { const { event, func } = JSON.parse(e.data);
+            if (event === 'listening' && !id) { id = JSON.parse(e.data).id; say('onReady', null); }
+            if (func === 'mute') sound = false;
+            if (func === 'unMute') { sound = true; if (want) parent.postMessage('played alone', '*'); }
+            if (func === 'playVideo') { want = true; coming = setTimeout(set, ${start}, 1); }
+            if (func === 'cueVideoById') { clearTimeout(coming); want = false; set(5); }
+            if (func === 'pauseVideo') setTimeout(() => { want = false; set(2); }, ${stop});
+            if (func === 'seekTo') setTimeout(() => { want = true; set(1); }, ${stop} + 600); });</script>`;
+      on.push(m => {
+        if (m.method === 'Fetch.requestPaused')
+          z.cmd('Fetch.fulfillRequest', {
+            requestId: m.params.requestId,
+            responseCode: 200,
+            responseHeaders: [{ name: 'Content-Type', value: 'text/html' }],
+            body: Buffer.from(player).toString('base64'),
+          }).catch(() => {});
+      });
+      await z.cmd('Network.setBlockedURLs', { urls: ['*ytimg*'] });
+      await z.cmd('Fetch.enable', { patterns: [{ urlPattern: '*youtube.com/embed*' }] });
+      await z.load('films/#old');
+      const got = await z.js(
+        `(() => { const L = []; addEventListener('message', e => e.data === 'played alone' && L.push(1)); return nap(${start + stop + 1800}).then(() => [L.length, players.filter(p => p.state?.() === 'ready').length]); })()`,
+      );
+      if (got[0]) e.push(`plays by itself (${start}, ${stop})`);
+      if (!got[1]) e.push(`the player is never shown (${start}, ${stop})`);
+      on.pop();
+      await z.close();
+    }
+    return e;
+  });
   /* in one file (build.mjs) a part that is used before it is ready is only empty and nobody notices. As separate files the browser says it */
   await test('1.8', 'the code also runs as the separate files it is written in', async () => {
     if (process.env.BUILT) return '';
@@ -3748,7 +3933,7 @@ else {
     const e = [];
     for (const [h, what] of [
       ['', '#cover:not([hidden]) .flap'],
-      ['moon/#photos', '#photos:not([hidden])'],
+      ['moon/#photos', '#text-photos:not([hidden])'],
     ]) {
       await z.cmd('Page.navigate', { url: 'about:blank' });
       await z.cmd('Page.navigate', { url: home + h });
@@ -3861,7 +4046,7 @@ else {
     const direct = await z.js("chapter?.way + ' ' + currentAddress() + ' ' + document.querySelectorAll('.ch').length");
     await z.load('moon/#hoax-6');
     const exact1 = await z.js(
-      "currentAddress() + ' ' + Math.abs(byId('hoax-6').getBoundingClientRect().top) / innerHeight",
+      "currentAddress() + ' ' + Math.abs(byId('text-hoax-6').getBoundingClientRect().top) / innerHeight",
     );
     /* the address of the article says it itself when its text can't come */
     const e = [...r, ...z.errors];

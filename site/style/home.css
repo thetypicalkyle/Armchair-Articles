@@ -181,17 +181,20 @@
   text-align: center;
   cursor: pointer;
 }
+/* a phone held sideways: the button of search stands beside the title */
+@media (max-height: 500px) {
+  #about {
+    max-width: calc(100vw - 164px);
+  }
+}
 /* a short title stands on the lower of the two lines of a phone, next to its date */
 #about b {
   align-self: end;
   position: relative;
   white-space: nowrap;
-  font: 450 var(--cap)/1.12 var(--show);
+  /* --fit: a title that is too long gets smaller (retype.js) */
+  font: 450 calc(var(--cap) * var(--fit, 1))/1.12 var(--show);
   letter-spacing: -0.012em;
-}
-.handy #about b {
-  white-space: normal;
-  text-wrap: balance;
 }
 #about > span {
   display: flex;
@@ -219,7 +222,6 @@
 }
 .extra {
   position: absolute;
-  top: 0;
   font-style: normal;
   transform: translateX(-50%);
 }

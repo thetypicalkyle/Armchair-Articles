@@ -1,5 +1,17 @@
 /* the way from an address to what stands on the page */
-import { bodyClass, byId, cover, firstTime, handheld, main, markOpened, ROOT, spot, whenDecoded } from './core.js';
+import {
+  bodyClass,
+  byId,
+  cover,
+  firstTime,
+  handheld,
+  main,
+  markOpened,
+  pageName,
+  ROOT,
+  spot,
+  whenDecoded,
+} from './core.js';
 import { loadArticle } from './library.js';
 import { chapter, chapters, putInPage, setChapter } from './state.js';
 import { addressOfLink, chapterAt, currentAddress, fullAddress, splitAddress, writeAddress } from './address.js';
@@ -65,7 +77,7 @@ function showPage(h, jump) {
   ) {
     const to = c && landing;
     landing = null;
-    to ? to.go() : !c || h === c.way ? scrollTo(0, 0) : byId(splitAddress(h)[1]).scrollIntoView();
+    to ? to.go() : !c || h === c.way ? scrollTo(0, 0) : byId(pageName(splitAddress(h)[1])).scrollIntoView();
   }
   restartHeader();
   checkEnd(true);

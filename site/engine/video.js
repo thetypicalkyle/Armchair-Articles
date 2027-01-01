@@ -91,7 +91,8 @@ function youtubePlayer(b, under) {
     quiet = false,
     played = false,
     hello = 0,
-    guard = 0;
+    guard = 0,
+    still = 0;
   const cmd = (func, ...args) =>
     fr?.contentWindow?.postMessage(JSON.stringify({ event: 'command', func, args, id, channel: 'widget' }), YTO);
   const wide = on => back.classList.toggle('on', on);
@@ -106,9 +107,15 @@ function youtubePlayer(b, under) {
     if (st === 'ready' || st === 'fail') return;
     st = 'ready';
     clearTimeout(guard);
+    clearTimeout(still);
     cmd('unMute');
     cmd('setVolume', 50);
     cover.hidden = true;
+  };
+  /* the preparation takes too long. The order to play has to be taken back first, or the video begins by itself, with sound, as soon as it has loaded. A cued video waits for a press */
+  const giveUp = () => {
+    cmd('cueVideoById', { videoId: b.id, startSeconds: b.from });
+    ready();
   };
   const got = d => {
     if (d.event === 'onError') return fail('This video is unavailable');
@@ -122,7 +129,7 @@ function youtubePlayer(b, under) {
         clearTimeout(guard);
         cmd('mute');
         cmd('playVideo');
-        guard = setTimeout(ready, 5000);
+        guard = setTimeout(giveUp, 5000);
       }
     }
     const s = d.event === 'onStateChange' ? d.info : d.info?.playerState;
@@ -132,13 +139,14 @@ function youtubePlayer(b, under) {
       state = s;
       if (s === 1 && st === 'warm') {
         st = 'stop';
-        clearTimeout(guard);
         cmd('pauseVideo');
-        cmd('seekTo', b.from, true);
-        guard = setTimeout(() => {
-          cmd('pauseVideo');
-          ready();
-        }, 400);
+        clearTimeout(guard);
+        guard = setTimeout(giveUp, 5000);
+      } else if (st === 'stop') {
+        /* it gets its sound and is shown only when it says that it stands. Before, it was shown after a fixed moment and was also sent back to its first frame: on a slow connection that took longer, the player went on after it, and a video began to play alone. It has gone on for a few hundredths of a second only, so it stays where it is */
+        clearTimeout(still);
+        if (s === 1) cmd('pauseVideo');
+        if (s === 2) still = setTimeout(ready, 250);
       } else if (s === 1 && was !== 1 && st === 'ready') pauseVideos(me);
     }
     if (st !== 'ready' || state !== 1) return;
@@ -180,6 +188,7 @@ function youtubePlayer(b, under) {
   /* back to the state before the player was loaded: it can be loaded again */
   const drop = () => {
     clearTimeout(guard);
+    clearTimeout(still);
     clearInterval(hello);
     youtubeListeners.delete(id);
     fr?.remove();
@@ -201,7 +210,8 @@ function youtubePlayer(b, under) {
     used: 0,
     drop,
     open: () => f.getClientRects().length > 0,
-    spare: () => fr && !played && !(f.near && me.open()),
+    /* the article that was left has taken its players off the page, and they would load anew with it */
+    spare: () => fr && (!f.isConnected || (!played && !(f.near && me.open()))),
     /* the player was started but doesn't report its state: the back button is needed anyway */
     touched: () => {
       if (alive || !fr || document.activeElement !== fr) return;

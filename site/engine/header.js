@@ -44,8 +44,14 @@ byId('down').onclick = () => {
   );
 };
 /* ended = the end of the chapter is on the screen. A transition counts it once, right after the chapters have changed places (now), so the buttons are there from the first moment like the header (bug 98). After that the page is frozen and shorter than it will be, its end would seem to be on the screen and the button would blink, so it is counted again only when everything stands */
-const checkEnd = now =>
-  (transition && now !== true) || bodyClass.toggle('ended', scrollY + innerHeight > root.scrollHeight - 170);
+/* crowded = the arrows to the other chapters stand where the corner buttons of a phone are. On a long page that is so a little before its end, and the menu leaves in time. A chapter shorter than the screen is at its end all the time, but its arrows stand higher: there the menu stays, or there would be no way to the other chapters */
+const checkEnd = now => {
+  if (transition && now !== true) return;
+  bodyClass.toggle('ended', scrollY + innerHeight > root.scrollHeight - 170);
+  const r = chapter?.a.querySelector('.next').getBoundingClientRect(),
+    early = lowest() > 300 ? 100 : 0;
+  bodyClass.toggle('crowded', !!r && r.top < innerHeight + early && r.bottom > innerHeight - 72);
+};
 addEventListener('scroll', checkEnd, { passive: true });
 addEventListener('resize', checkEnd);
 /* the header and the corner buttons of a phone hide when reading down and return after a short move up. The scroll only decides, the motion itself is a CSS transition: it runs apart from the page, so it stays smooth while a phone is busy with scrolling.

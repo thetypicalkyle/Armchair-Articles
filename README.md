@@ -24,5 +24,5 @@ The test version of the site. It is a full copy of the main site with a wheel of
 | `painter.js`, `shaders.js` | Draw the covers and the labels on the graphics chip |
 | `covers.js` | Loads the pictures of the covers: the front one first, large ones only for those that stand near |
 | `labels.js` | New, In progress, Finished. What is read is kept in `place.js` |
-| `retype.js` | The title that types itself anew |
+| `caption.js`, `retype.js` | The title that types itself anew |
 | `opening.js` | The first moment of the home page |

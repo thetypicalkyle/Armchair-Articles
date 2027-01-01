@@ -5,6 +5,7 @@ import { visit } from './route.js';
 import { chapter } from './state.js';
 import {
   coverHeight,
+  inFront,
   flow,
   fromShelf,
   keepInRow,
@@ -20,10 +21,13 @@ import {
 
 /* the wheel was just turned by hand, so the click that ends it opens nothing */
 let slid = false;
+/* the cover a click belongs to */
+const pressedNo = (e, own) =>
+  !e.detail ? own : inFront(...fromShelf(e)) ? middle() : underPointer >= 0 ? underPointer : own;
 for (const { a, i } of PICS) {
   a.addEventListener('click', e => {
     if (e.ctrlKey || e.metaKey || e.shiftKey) return;
-    if (slid || i !== middle() || (e.detail && underPointer >= 0 && underPointer !== i)) e.preventDefault();
+    if (slid || i !== middle() || pressedNo(e, i) !== i) e.preventDefault();
   });
   a.addEventListener('focus', () => {
     if (a.matches(':focus-visible') && i !== middle()) turnTo(slotOf(i));
@@ -34,8 +38,11 @@ addEventListener('pointermove', e => {
   if (D && D.id === e.pointerId) {
     const dx = e.clientX - D.x;
     if (!D.moved && Math.abs(dx) > 6) {
+      /* from here the cover follows the hand. It may still be on its way from the turn before: it goes on from where it is now and not from where it was when the hand came down, or it jumps */
       D.moved = true;
       D.x = e.clientX;
+      D.at = flow.at;
+      D.t = e.timeStamp;
       return;
     }
     if (D.moved) {
@@ -70,22 +77,34 @@ shelf.addEventListener('pointerdown', e => {
   if (e.button || PICS.length < 2) return;
   slid = false;
   flow.arriving = false;
-  flow.drag = { id: e.pointerId, x: e.clientX, at: flow.at, t: e.timeStamp, v: 0, moved: false };
+  flow.drag = {
+    id: e.pointerId,
+    x: e.clientX,
+    from: e.clientX,
+    since: e.timeStamp,
+    at: flow.at,
+    t: e.timeStamp,
+    v: 0,
+    moved: false,
+  };
 });
 const dropShelf = e => {
   const D = flow.drag;
   if (!D || D.id !== e.pointerId) return;
   flow.drag = null;
   if (!D.moved) return;
+  /* a hand that slips a little in a quick click didn't mean to turn anything */
+  if (e.timeStamp - D.since < 300 && Math.abs(e.clientX - D.from) < 14) return moveShelf();
   slid = true;
   setTimeout(() => (slid = false), 60);
-  /* a throw runs on for some articles */
-  const go = flow.at + (e.timeStamp - D.t < 80 ? Math.max(-4, Math.min(4, D.v * 0.16)) : 0),
-    way = flow.at - D.at;
-  flow.vat = 0;
-  turnTo(
-    Math.abs(way) > 0.12 && Math.round(go) === Math.round(D.at) ? Math.round(D.at) + Math.sign(way) : Math.round(go),
-  );
+  /* a throw runs on for some articles, and even the shortest one turns to the next. A cover that was led slowly goes on only when it has come a quarter of the way, otherwise it returns. It leaves the hand with the speed of the hand */
+  const speed = e.timeStamp - D.t < 80 ? Math.max(-14, Math.min(14, D.v)) : 0,
+    go = Math.round(flow.at + Math.max(-4, Math.min(4, speed * 0.16))),
+    way = flow.at - D.at,
+    far = Math.abs(speed) > 1.5 ? 0.05 : 0.25,
+    start = Math.round(D.at);
+  flow.vat = speed;
+  turnTo(go === start && Math.abs(way) > far ? start + Math.sign(way) : go);
 };
 for (const k of ['pointerup', 'pointercancel']) addEventListener(k, dropShelf);
 shelf.addEventListener('dragstart', e => e.preventDefault());
@@ -120,7 +139,7 @@ byId('about').addEventListener('click', () => visit(PICS[middle()].d.id + '/'));
 shelf.addEventListener('click', e => {
   if (slid || e.ctrlKey || e.metaKey || e.shiftKey) return;
   const own = PICS.findIndex(p => p.a === e.target.closest('.flap')),
-    i = e.detail && underPointer >= 0 ? underPointer : own;
+    i = pressedNo(e, own);
   if (i < 0) return;
   if (i !== middle()) turnTo(slotOf(i));
   else if (own !== i) {

@@ -7,7 +7,7 @@ import { transition } from './motion.js';
 import { scrolledAt } from './video.js';
 import { isStill, middle, PICS } from './home.js';
 import { decodeFirstPhotos } from './route.js';
-export { hideReady, makeReady, prepareNext };
+export { askAhead, hideReady, makeReady, prepareNext };
 
 /* a page that is about to be opened is laid out in advance, unseen: while the finger is still down, or while the page before it leaves. Then nothing heavy is left for the moment when it comes */
 let readyT = 0;
@@ -33,6 +33,11 @@ const hideReady = () => {
     x.hidden = false;
     readyT = setTimeout(hideReady, 900);
   };
+/* the texts of the article that comes to the front and of the ones beside it. They are small and cost the page nothing, so they are asked for while the wheel still turns. Before, an article was asked for only when the wheel stood, and a quick click had to wait for it */
+const askAhead = no =>
+  loaded.then(async () => {
+    for (const k of [0, 1, -1]) await loadArticle(PICS.at((no + k) % PICS.length).d).catch(() => {});
+  });
 /* a long chapter takes its longest time when it is laid out for the very first time. So the ones beside the open chapter, and on the home page the one that opens from there, are laid out once in advance, one at a time, while nothing moves and nobody touches the page */
 let prepareT = 0;
 const prepareNext = (after = 700) => {

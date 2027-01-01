@@ -1,17 +1,17 @@
-/* the label of a cover: where the reader is with the article. New = it came out less than a month ago and was not opened yet. In progress = there is a reading place, under the mouse it says how much is read. Finished = read to the end. The label is a part of the cover: the painter draws it with the same matrix, so it tilts, bends, gets soft and hides with the cover */
+/* the label of a cover: where the reader is with the article. New = it came out less than a month ago and nothing of it was read yet. In progress = the reader went on from its very start, under the mouse it says how much is read. Finished = read to the end. The label is a part of the cover: the painter draws it with the same matrix, so it tilts, bends, gets soft and hides with the cover */
 import { root } from './core.js';
-import { PICS } from './home.js';
+import { isStill, middle, moveShelf, PICS } from './home.js';
 import { painter } from './painter.js';
 import { progressOf } from './place.js';
-export { readLabels, writeLabels, toneOf, wordsOf };
+import { chapter } from './state.js';
+export { readLabels, writeLabels, toneOf, wordsOf, noMouse, tells, tellLater, forgetTold };
 
 const MONTH = 30 * 864e5;
 /* part = 0 to 1, how much is read, more = the words under the mouse */
 const labelOf = a => {
   const { part, finished, opened } = progressOf(a);
   if (finished) return { says: 'Finished' };
-  if (part !== null)
-    return { says: 'In progress', part, more: Math.max(1, Math.min(99, Math.round(part * 100))) + '%' };
+  if (part) return { says: 'In progress', part, more: Math.max(1, Math.min(99, Math.round(part * 100))) + '%' };
   return !opened && Date.now() - new Date(a.date[0]) < MONTH ? { says: 'New' } : null;
 };
 /* plate, letters, and the same two for the part of the plate that is filled, 0 = black, 255 = white. First for the light theme, then for the dark one. New is the strongest. The others are white paper on a light page and have a shadow there, so they don't melt into it */
@@ -74,3 +74,18 @@ const writeLabels = () => {
   if (painter.works) painter.setWords([]);
   readLabels();
 };
+/* a mouse asks a label how much is read. Where there is no mouse, the label of the front cover says it by itself, a moment after the wheel has stopped */
+const noMouse = matchMedia('(hover:none)');
+let telling = null,
+  tellT = 0;
+const tells = p => p === telling,
+  forgetTold = () => (telling = null),
+  tellLater = p => {
+    if (!noMouse.matches || tells(p) || !p.label?.more) return;
+    clearTimeout(tellT);
+    tellT = setTimeout(() => {
+      if (!isStill() || chapter || PICS[middle()] !== p) return;
+      telling = p;
+      moveShelf();
+    }, 1300);
+  };

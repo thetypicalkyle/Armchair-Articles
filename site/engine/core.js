@@ -3,6 +3,7 @@ import { photoFile, START } from './content.js';
 export {
   el,
   byId,
+  pageName,
   root,
   bodyClass,
   cover,
@@ -36,6 +37,8 @@ const el = (t, c, h) => {
   return e;
 };
 const byId = x => document.getElementById(x);
+/* the name a chapter or a subheading of an article has in the page. The parts of the site have short names of their own (down, ink, fan), and a chapter may be called the same: without the difference it took the look and the place of that part */
+const pageName = name => 'text-' + name;
 /* bodyClass = the classes of the body: what is going on now, for the styles */
 const root = document.documentElement,
   bodyClass = document.body.classList;

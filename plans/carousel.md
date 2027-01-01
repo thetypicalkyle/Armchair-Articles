@@ -68,3 +68,19 @@ A small line under the title of the first chapter: "Version 2, 31 December 2026"
 
 ## Test articles
 12 in total (user's decision, 2027-01-01): the Moon article with version 2, and 11 that really differ in length, chapters, links, videos, photo shapes and sizes. Only text and media that may be copied. Files: `articles/`.
+
+## After the first try on the PC and the iPhone (2027-01-01 evening)
+- The names of chapters in the page begin with `text-` (`pageName` in `core.js`). Chapters called Down and Ink had taken the look of the site's own parts with these names.
+- A set of photos has the form of its first photo, the others are cut to it. Never strips.
+- A chapter without a picture shows its first letter in the chapter list.
+- Halfway between two articles the two covers only touch (`apart` in `wheel.js`). They overlapped and changed places in one frame.
+- A slow swipe turns the wheel when it has come a quarter of the way, a quick one always.
+- A press on the front place belongs to the article named under it, also while the wheel turns.
+- Titles have a fixed room: one line, on an upright phone two. A longer one gets smaller letters until it fits (`fitTitle` in `retype.js`). At most 80 letters, a check watches it.
+- An article that was only opened stays New. In progress begins with the first scroll. Without a mouse the label of the front cover turns into the percentage 1.3 seconds after the wheel has stopped.
+- Coming home, the article that was read is in front, also after a reload.
+- A lost answer of the network is asked for again four times. One lost answer loaded the whole page anew.
+- On a phone a chapter shorter than the screen keeps the button of the chapter list.
+- YouTube: a video is shown only when its player says that it stands. Before, a slow one began to play by itself.
+- The made up reading places of the first days are gone (`articles/seed.js`).
+- Wait for the main site: strips of color at the edges of an iPhone when a photo opens. They are fixed there first.

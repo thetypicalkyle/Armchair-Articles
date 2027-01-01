@@ -1,13 +1,21 @@
 /* the articles of the site. Their list comes with every page (entryOf in content.js). The text of an article is a file of its own and comes when it is needed: the article in front on the home page a moment after the page itself, the others when a hand goes to them */
 import { searchText } from './content.js';
-import { byId, ROOT } from './core.js';
+import { byId, nap, ROOT } from './core.js';
 export { ARTICLES, loadArticle, searchForm, textsOnTheWay, loadTexts };
 
 const ARTICLES = JSON.parse(byId('list').textContent);
+/* a phone loses its connection for a moment all the time, so a text is asked for again, like the photos. Before, one lost answer was enough, and the browser opened the page of the article anew: no motion, a jump to the reading place, and the wheel at home stood at its first article again */
 const getJson = async u => {
-  const r = await fetch(ROOT + u);
-  if (!r.ok) throw Error(r.status + ' ' + u);
-  return r.json();
+  for (let pause = 300; ; pause *= 2) {
+    try {
+      const r = await fetch(ROOT + u);
+      if (!r.ok) throw Error(r.status + ' ' + u);
+      return await r.json();
+    } catch (e) {
+      if (pause > 2500) throw e;
+      await nap(pause);
+    }
+  }
 };
 /* data = the article as it is written in its file, coming = it is on its way */
 const loadArticle = a =>

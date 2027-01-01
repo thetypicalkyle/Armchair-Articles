@@ -1,7 +1,7 @@
 /* every kind of block an article can have. b = the block as it is written in the article, data = its article. A new kind gets one line in BLOCKS and one in content.js, so that search knows what it says */
 import { SIM } from './simulations.js';
 import { kindOf } from './content.js';
-import { el, setPhoto } from './core.js';
+import { el, setPhoto, whenDecoded } from './core.js';
 import { caption, captionOf, escapeHtml, figure, markup, sourceLink, typography } from './text.js';
 import { loadAhead, photoElement, TALL } from './photos.js';
 import { videoFile, youtubePlayer } from './video.js';
@@ -67,15 +67,18 @@ function photoReel(b, data) {
       if (x.caption) d.append(caption(x, data));
       return d;
     });
-  const show = async (i, now) => {
-    const to = (k = (i + L.length) % L.length);
-    if (!now) {
-      await Promise.race([pics[to].decode().catch(() => {}), new Promise(f => setTimeout(f, 600))]);
-      if (to !== k) return;
-    }
+  const put = () => {
     pics.forEach((p, j) => p.classList.toggle('on', j === k));
     says.forEach((p, j) => p.classList.toggle('on', j === k));
     n.textContent = `${k + 1} of ${L.length}`;
+  };
+  /* the photo that is seen stays until the next one can be drawn. The arrow stays pressed as long as it waits */
+  const show = async (i, by) => {
+    const to = (k = (i + L.length) % L.length);
+    by?.classList.add('held');
+    await whenDecoded([pics[to]], 8000);
+    by?.classList.remove('held');
+    if (to === k) put();
   };
   const arrow = (d, t) => {
     const x = el(
@@ -88,7 +91,7 @@ function photoReel(b, data) {
     x.type = 'button';
     x.title = t;
     x.setAttribute('aria-label', t);
-    x.onclick = () => show(k + d);
+    x.onclick = () => show(k + d, x);
     return x;
   };
   let x0 = null;
@@ -110,19 +113,13 @@ function photoReel(b, data) {
       show(k + d);
     }
   });
-  const R = L.map(x => {
-      const [a, z] = data.photos[x.photo];
-      return a / z;
-    }),
-    ar = Math.max(TALL, Math.min(...R));
-  w.style.aspectRatio = ar;
-  pics.forEach((p, i) => {
-    if (R[i] <= ar) p.style.objectFit = 'cover';
-  });
+  /* the first photo gives the form, the others are cut to it, so there are never strips around one. Pressed, each of them opens whole */
+  const [wide, high] = data.photos[L[0].photo];
+  w.style.aspectRatio = Math.max(TALL, wide / high);
   w.append(...pics, n, arrow(-1, 'Previous photo'), arrow(1, 'Next photo'));
   c.append(...says);
   f.append(w, c);
-  show(0, true);
+  put();
   return f;
 }
 function experiment(b, data) {

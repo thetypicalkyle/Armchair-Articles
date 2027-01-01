@@ -35,8 +35,16 @@ const wheelOf = half => {
   const eye = 2 * R * small,
     first = lay(R)[0] + 0.5,
     way = [];
+  /* halfway between two articles their covers change places: the other one lies on top from there. At that moment they only touch. Before, they overlapped, and on a slow turn a part of the picture changed in one frame. apart = the place on the ring where a cover stands then */
+  let apart = first / 2;
+  for (let i = 0, a = 0, b = first; i < 30; i++) {
+    apart = (a + b) / 2;
+    const s = sizeAt(apart, R);
+    R * Math.sin(apart / R) * s < (s + 1) / 4 + GAP / 2 ? (a = apart) : (b = apart);
+  }
   /* the first cover stands at first, the others one width and one gap farther each */
-  for (let i = 0; i <= FINE; i++) way.push((first * i) / FINE);
+  for (let i = 0; i <= FINE; i++)
+    way.push((first * i) / FINE + (apart - first / 2) * Math.sin((Math.PI * i) / FINE) ** 2);
   for (let i = FINE; i < 8 * FINE; i++) way.push(Math.min(R * 2.6, way[i] + (1 + GAP / sizeAt(way[i], R)) / FINE));
   return {
     eye,

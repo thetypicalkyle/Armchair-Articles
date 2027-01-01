@@ -55,3 +55,9 @@ The user's decision, 2027-01-01: no new repositories, everything stays in the te
 
 ## Test
 The 11 test articles hold every block. "Everything Is Connected" has 18 windows, one for each kind of content. "Ten Films from the Moon" has the cards and the sound.
+
+## Added on 2027-01-01 evening
+- A title takes up to 80 letters. The field counts them and shows how the title stands under its cover on a phone.
+- Every chapter can get a picture of its own for the chapter list. Without one: its first photo, and without a photo its first letter.
+- A chapter can have any name. An article can't be called like a folder of the site (articles, media, fonts, style, edit).
+- A set of photos takes the form of its first photo, the others are cut to it: the editor shows the cut.
