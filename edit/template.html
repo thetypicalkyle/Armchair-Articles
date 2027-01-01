@@ -14,7 +14,7 @@
 <link rel="icon" href="icon.ico?9" sizes="16x16 20x20 24x24 32x32 48x48 96x96">
 <link rel="apple-touch-icon" href="icon-180.png?9">
 <script>/* the tab icon is black on a light device theme and white on a dark one. Two files, because a browser keeps an icon by its address and would show the one from the theme before. Both icons get a full address at once: the address of the page changes while the reader goes around, and a short one would lead to another folder */ { const night = matchMedia('(prefers-color-scheme:dark)'), icons = () => document.querySelectorAll('link[rel$=icon]').forEach(l => l.href = l.href.replace(/(-dark)?\.ico/, night.matches ? '-dark.ico' : '.ico')); icons(); night.addEventListener('change', icons); }</script>
-<link rel="stylesheet" href="style.css?v=20270101222246">
+<link rel="stylesheet" href="style.css?v=20270101232934">
 </head>
 <body class="front">
 <!-- the name of the site as two shapes, 1000 units in one size of the font: Noto Serif Display 450. The big title, the logo and the way between them are drawn from it, see header.css -->
@@ -65,7 +65,7 @@
 
 <!-- the list of the articles, written in by scripts/page.js -->
 <script type="application/json" id="list"></script>
-<script src="seed.js?v=20270101222246"></script>
-<script src="app.js?v=20270101222246"></script>
+<script src="seed.js?v=20270101232934"></script>
+<script src="app.js?v=20270101232934"></script>
 </body>
 </html>
