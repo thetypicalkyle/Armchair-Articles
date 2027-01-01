@@ -8,9 +8,20 @@ permissions: { contents: read }
 concurrency: { group: iphone, cancel-in-progress: true }
 jobs:
   film:
-    runs-on: macos-26
+    strategy:
+      fail-fast: false
+      matrix:
+        mac: [macos-26, macos-15]
+        # before = the code of an older commit, to compare
+        code: [now, before]
+    runs-on: ${{ matrix.mac }}
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-      - run: bash tests/iphone/run.sh
-        timeout-minutes: 12
+      - if: matrix.code == 'before'
+        env: { BEFORE: 4ffda0c3e361b908db3f6147505166366ec243f5 }
+        run: git fetch -q --depth 1 origin "$BEFORE" && git checkout -q "$BEFORE" -- site
+      - timeout-minutes: 13
+        run: |
+          sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)"
+          bash tests/iphone/run.sh
