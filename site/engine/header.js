@@ -1,5 +1,6 @@
 /* while a page is read: the header, the corner buttons and the button down */
 import { bodyClass, byId, root, view } from './core.js';
+import { guest } from './guest.js';
 import { chapter } from './state.js';
 import { calm, dissolve, transition } from './motion.js';
 import { hideHint } from './text.js';
@@ -73,7 +74,7 @@ addEventListener(
     if (all !== pageHeight || root.classList.contains('locked')) return restartHeader();
     if ((y - wasY) * (wasY - turnY) < 0) turnY = wasY;
     wasY = y;
-    if (!chapter || y < 80 || turnY - y > 30) bodyClass.remove('away');
+    if (!chapter || guest.stays?.() || y < 80 || turnY - y > 30) bodyClass.remove('away');
     else if (y - turnY > 30 && y > 160 && performance.now() - pressedAt > SINK + 160) bodyClass.add('away');
   },
   { passive: true },

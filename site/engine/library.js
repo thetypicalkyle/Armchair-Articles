@@ -1,16 +1,19 @@
 /* the articles of the site. Their list comes with every page (entryOf in content.js). The text of an article is a file of its own and comes when it is needed: the article in front on the home page a moment after the page itself, the others when a hand goes to them */
 import { searchText } from './content.js';
-import { byId, nap, ROOT } from './core.js';
+import { byId, nap, PLACE, ROOT } from './core.js';
 export { ARTICLES, articleAt, loadArticle, searchForm, textsOnTheWay, loadTexts };
 
-const ARTICLES = JSON.parse(byId('list').textContent);
+/* an article with the word seen is not for everyone. Its own page knows of it, but the wheel and the search don't. The editor shows them all */
+const everyArticle = JSON.parse(byId('list').textContent),
+  ARTICLES = PLACE ? everyArticle : everyArticle.filter(a => !a.seen),
+  lineOfId = id => ARTICLES.find(a => a.id === id) || everyArticle.find(a => a.id === id);
 /* an older version of an article is an article of its own at the address moon/v1/. It isn't on the wheel and search doesn't know it, so it is made only when somebody asks for it */
 const older = {},
   articleAt = id => {
-    const now = ARTICLES.find(a => a.id === id);
+    const now = lineOfId(id);
     if (now) return now;
     const [name, no] = id.split('/v'),
-      a = ARTICLES.find(x => x.id === name),
+      a = lineOfId(name),
       v = a?.versions?.find(x => x.version === +no);
     return v ? (older[id] ??= { ...a, ...v, id, newest: a, data: null, built: null, texts: null, coming: null }) : null;
   };

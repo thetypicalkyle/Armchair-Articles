@@ -5,6 +5,7 @@ import { article } from '../engine/state.js';
 import { docOf, schema } from './doc.js';
 import { KINDS, sayWrong } from './kinds.js';
 import { addLink, linkTo } from './linkwindow.js';
+import { pullable } from './dragging.js';
 import { closeMenu, openMenu } from './parts.js';
 import { desks, insertBlock, lineFor, moveNode, removeNode, topNode } from './writing.js';
 export { toolsFor, viewOf, hideTools };
@@ -28,7 +29,7 @@ const N = schema.nodes,
   ),
   dots = button(
     'rail dots',
-    'Change this block',
+    'Press to change this block, pull to move it',
     '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v.01M10 10v.01M10 16v.01"/></svg>',
   ),
   bar = el('div', 'choices');
@@ -167,8 +168,7 @@ const insert = async (view, kind) => {
     sayWrong(e);
   }
 };
-plus.onclick = () => {
-  const view = now;
+const openInserts = (view, filter) =>
   openMenu(
     plus,
     [
@@ -176,7 +176,22 @@ plus.onclick = () => {
       ...typed.map(x => ({ ...x, run: () => insertBlock(view, x.make()) })),
     ],
     'two',
+    filter,
   );
+plus.onclick = () => openInserts(now);
+/* the sign / opens the same menu, and what is typed next finds the thing. Escape leaves the sign in the text */
+const slash = view => {
+  now = view;
+  place();
+  if (plus.hidden) return false;
+  openInserts(view, {
+    says: 'What to insert',
+    back: () => view.focus(),
+    left: () => {
+      view.dispatch(view.state.tr.insertText('/'));
+    },
+  });
+  return true;
 };
 const edit = async (view, pos) => {
   const node = view.state.doc.nodeAt(pos),
@@ -253,6 +268,10 @@ dots.onclick = () => {
     { says: 'Delete', line: true, run: () => removeNode(view, pos) },
   ]);
 };
+pullable(dots, () => {
+  const { view, node } = hovered || {};
+  return view && { view, node, pos: posOf(view, node) };
+});
 const posOf = (view, node) => {
   let at = 0;
   view.state.doc.forEach((_, p) => {
@@ -306,6 +325,7 @@ document.addEventListener(
   true,
 );
 const toolsFor = () => ({
+  slash,
   link: addLink,
   linkTo,
   moved: view => {

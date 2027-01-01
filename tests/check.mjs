@@ -179,7 +179,7 @@ const own = ['.', 'plans', 'scripts', 'tests', 'site', 'site/engine', 'site/styl
 const foreign = re =>
   own.filter(f => {
     const t = fs.readFileSync(path.join(ROOT, f), 'utf8'),
-      mixed = /^site\/articles\/|^site\/engine\/(article|library|start|text)\.js$|^tests\/check\.mjs$/.test(f);
+      mixed = /^site\/articles\/|^site\/engine\/(article|library|start|text)\.js$|^tests\/(check|editor)\.mjs$/.test(f);
     return re.test(mixed ? (t.match(/\/\*[\s\S]*?\*\/|^\/\/.*$/gm) || []).join('\n') : t);
   });
 await test('1.2', 'No Russian outside the article text', () => foreign(/[\u0400-\u04ff]/));

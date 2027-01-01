@@ -2,6 +2,7 @@
 import { el, fileUrl } from '../engine/core.js';
 import { escapeHtml } from '../engine/text.js';
 import { openPanel, tell } from './parts.js';
+import { addMoment } from './moments.js';
 import { chooseVersion } from './publish.js';
 import { draftFor, flush, touch } from './session.js';
 import { keepDraft } from './store.js';
@@ -10,6 +11,7 @@ export { openVersionsDesk };
 const startVersion = async (a, from) => {
   await flush();
   const d = draftFor(a),
+    before = addMoment(d, 'before'),
     L = a.versions || [{ version: a.version }];
   d.as = Math.max(...L.map(v => v.version)) + 1;
   if (from === 'empty') {
@@ -21,8 +23,8 @@ const startVersion = async (a, from) => {
     for (const k of Object.keys(d.article)) delete d.article[k];
     Object.assign(d.article, old);
   }
-  d.changed = Date.now();
   touch();
+  await before;
   await keepDraft(d);
   await flush();
   from ? location.reload() : tell(`This is version ${d.as} now. Readers keep the one they have until you publish.`);

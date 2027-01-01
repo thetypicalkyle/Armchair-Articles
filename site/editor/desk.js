@@ -12,6 +12,8 @@ import { newArticle } from './details.js';
 import { startDrafts } from './drafts.js';
 
 bodyClass.add('editing');
+/* Save and Publish are always at hand */
+guest.stays = () => !bodyClass.contains('preview');
 startBar();
 startDrafts();
 if (chapter) guest.chapter(chapter);

@@ -6,10 +6,10 @@ const safe = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;'
 const LETTERS = {
   ru: ['title-cyrillic', 'text-cyrillic', 'text-latin'],
 };
-/* list = the lines of all articles (entryOf in article.js), one = the line of the article this page is for, card = the picture for a chat, live = the address of the site, version = of the site, hidden = search engines are asked to stay away, editor = the page of the editor, one folder deeper too */
+/* list = the lines of all articles (entryOf in article.js), one = the line of the article this page is for, card = the picture for a chat, live = the address of the site, version = of the site, hidden = search engines are asked to stay away, editor = the page of the editor, one folder deeper too, also = the line of an article that is not in the list and has its page here */
 export function makePage(
   template,
-  { list, one = null, card = '', live = '', version = '', hidden = false, editor = false },
+  { list, one = null, card = '', live = '', version = '', hidden = false, editor = false, also = null },
 ) {
   const up = editor ? '../' : one ? '../'.repeat(one.id.split('/').length) : '',
     front = one || list[0],
@@ -52,7 +52,7 @@ export function makePage(
       /* text that is not run: the page may hold it without a permission in the security rules */
       .replace(
         /(<script type="application\/json" id="list">)(<\/script>)/,
-        (_, a, z) => a + JSON.stringify(list).replace(/</g, '\\u003c') + z,
+        (_, a, z) => a + JSON.stringify(also ? [...list, also] : list).replace(/</g, '\\u003c') + z,
       )
       /* a page of an article lies one folder deeper */
       .replace(/\b(href|src)="(?![#/"]|[a-z]+:|\.\.)([^"]+)"/g, (_, k, v) => `${k}="${up + v}"`)
@@ -99,15 +99,21 @@ export const makeWay = base => `/* the page 404.html: /edit after any address is
 }
 `;
 
-/* the pages that show articles and everything they are made of. The editor writes the same ones in the browser (site/editor/publish.js) */
-export const pagesOf = (template, { list, cards, live, version }) => {
-  const page = (one, card) => makePage(template, { list, one, card, live, version, hidden: !!version }),
-    out = { 'index.html': page(null, cards[list[0].id]) };
-  for (const a of list) {
-    out[a.id + '/index.html'] = page(a, cards[a.id]);
-    for (const v of a.versions || [])
-      if (v.version !== a.version)
-        out[`${a.id}/v${v.version}/index.html`] = page({ ...a, ...v, id: `${a.id}/v${v.version}` }, cards[a.id]);
+/* the pages that show articles and everything they are made of. aside = the articles that are not for everyone: one that is given by link (seen = link) has a page at its own address (way), and only this page knows of it. The editor writes the same ones in the browser (site/editor/publish.js) */
+export const pagesOf = (template, { list, aside = [], cards, live, version }) => {
+  const page = (one, card, also) =>
+      makePage(template, { list, one, card, live, version, also, hidden: !!version || !!also }),
+    out = { 'index.html': page(null, cards[list[0].id]) },
+    write = (a, card, also) => {
+      out[a.id + '/index.html'] = page(a, card, also);
+      for (const v of a.versions || [])
+        if (v.version !== a.version)
+          out[`${a.id}/v${v.version}/index.html`] = page({ ...a, ...v, id: `${a.id}/v${v.version}` }, card, also);
+    };
+  for (const a of list) write(a, cards[a.id]);
+  for (const { way, no, ...a } of aside) {
+    const line = { ...a, id: way };
+    if (a.seen === 'link') write(line, cards[a.id], line);
   }
   return out;
 };

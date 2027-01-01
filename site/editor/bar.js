@@ -9,7 +9,10 @@ import { forgetDraft, sendDrafts, sending } from './drafts.js';
 import { askKey } from './github.js';
 import { signOut } from './login.js';
 import { openMenu } from './parts.js';
-import { openPublish, published, takeOff } from './publish.js';
+import { openPublish, published } from './publish.js';
+import { backToSite, cancel, openHistory, saveNow } from './savedesk.js';
+import { deleteForGood, openSeen } from './seen.js';
+import { SEEN } from './places.js';
 import { stateOf, whenChanged } from './session.js';
 import { setKey, theKey } from './store.js';
 import { hideTools } from './tools.js';
@@ -34,12 +37,15 @@ const preview = on => {
 };
 const keyItem = () =>
   theKey()
-    ? { says: 'Forget the GitHub key', hint: 'on this computer', run: () => setKey(null).then(show) }
+    ? { says: 'Disconnect GitHub', hint: 'on this computer', run: () => setKey(null).then(show) }
     : {
-        says: 'Add the GitHub key',
-        hint: 'for publishing and copies',
+        says: 'Connect to GitHub',
+        hint: 'one time, for publishing',
         run: () => askKey().then(ok => ok && (show(), sendDrafts())),
       };
+/* Cancel and Save always stand there, and wake up when something was written since the last Save */
+const undo = button('look', cancel),
+  keep = button('look keep', saveNow);
 /* the plus of the wheel can stand far away, so the same thing is always here */
 const fresh = button('look', newArticle);
 const state = button('state', from => {
@@ -47,20 +53,27 @@ const state = button('state', from => {
       now = a && stateOf(a);
     openMenu(from, [
       a && { says: 'Title, date and cover', run: () => openDetails(a) },
+      a && { says: 'History', hint: 'every moment of the text', run: () => openHistory(a) },
       a && { says: 'Versions', off: now.is === 'new', run: () => openVersionsDesk(a) },
       a &&
-        now.is !== 'new' && {
+        now.is !== 'new' &&
+        a.seen !== 'private' && {
           says: 'Open as readers see it',
           hint: 'on the site now',
-          run: () => window.open(`${ROOT}${a.id}/`, '_blank'),
+          run: () => window.open(`${ROOT}${a.seen === 'link' ? a.way : a.id}/`, '_blank'),
         },
       a &&
-        now.is !== 'same' && {
-          says: now.is === 'new' ? 'Delete this article' : 'Forget the changes',
+        now.is !== 'new' && {
+          says: 'Who can see it',
+          hint: SEEN[a.seen || 'all'].says.toLowerCase(),
           line: true,
-          run: () => removeDraft(a),
+          run: () => openSeen(a),
         },
-      a && now.is !== 'new' && { says: 'Take it off the site', line: now.is === 'same', run: () => takeOff(a) },
+      a && now.is === 'changed' && { says: 'Back to the published text', run: () => backToSite(a) },
+      a && now.is === 'new' && { says: 'Delete this article', line: true, run: () => removeDraft(a) },
+      a &&
+        now.is !== 'new' &&
+        a.seen === 'private' && { says: 'Delete this article', run: () => deleteForGood(a, () => removeDraft.now(a)) },
       { ...keyItem(), line: !!a },
       { says: 'Sign out', run: signOut },
     ]);
@@ -70,34 +83,38 @@ const state = button('state', from => {
 fresh.textContent = 'New article';
 look.textContent = 'Preview';
 out.textContent = 'Publish';
+undo.textContent = 'Cancel';
+undo.title = 'Back to the last Save';
+keep.title = 'Ctrl S';
+/* in one word where the article is */
+const wordOf = (a, is) =>
+  is === 'new'
+    ? 'Draft'
+    : is === 'changed'
+      ? 'Changed'
+      : { link: 'Only with the link', private: 'Private' }[a.seen] || 'On the site';
 const show = () => {
   const home = bodyClass.contains('front');
-  look.hidden = out.hidden = home;
+  for (const b of [undo, keep, look, out]) b.hidden = home;
   fresh.hidden = !home;
   if (home) return (state.textContent = 'Editor');
-  const { is, saving, fails } = stateOf(article);
-  state.textContent = fails
-    ? 'Not saved'
-    : saving
-      ? 'Saving'
-      : is === 'same'
-        ? 'On the site'
-        : { going: 'Saving a copy', done: 'Saved, also on GitHub', fail: 'Saved here only' }[sending.state] || 'Saved';
+  const { is, open, fails } = stateOf(article);
+  state.textContent = fails ? 'Not kept' : wordOf(article, is);
   state.title = fails
     ? 'The browser keeps nothing in this window. Is it a private one?'
     : sending.state === 'fail'
-      ? sending.says
-      : 'Menu of the article';
+      ? 'Everything is kept on this computer. ' + sending.says
+      : 'Menu of the article. Everything is kept as you write';
+  undo.disabled = keep.disabled = !open;
+  keep.textContent = open ? 'Save' : 'Saved';
   out.disabled = is === 'same';
 };
 guest.label = a => {
   if (a.plus) return null;
-  const { is } = stateOf(a);
-  return is === 'new'
-    ? { says: 'Draft', like: 'New' }
-    : is === 'changed'
-      ? { says: 'Changed', like: 'Finished' }
-      : null;
+  const { is } = stateOf(a),
+    like = is === 'changed' ? 'Finished' : 'New',
+    says = a.seen === 'private' && is !== 'new' ? 'Private' : a.seen && is === 'same' ? 'By link' : wordOf(a, is);
+  return is === 'same' && !a.seen ? null : { says, like };
 };
 const startBar = () => {
   document.body.append(bar);

@@ -21,7 +21,8 @@ export const takeFromSite = branch => {
   if (at < 1) return [];
   const from = commits[at].slice(0, 40),
     changed = lines('diff', '--name-only', '--no-renames', '--diff-filter=AM', from, branch),
-    { list } = JSON.parse(git('show', branch + ':edit/site.json')),
+    gone = lines('diff', '--name-only', '--no-renames', '--diff-filter=D', from, branch),
+    { list, aside = [] } = JSON.parse(git('show', branch + ':edit/site.json')),
     names = new Set(commits.slice(0, at).map(c => c.slice(41).match(/^Editor: ([\w-]+)/)?.[1]));
   for (const f of changed) {
     if (!/^(articles|media)\//.test(f) || f.endsWith('.search.json')) continue;
@@ -30,14 +31,17 @@ export const takeFromSite = branch => {
     fs.mkdirSync(path.dirname(to), { recursive: true });
     fs.writeFileSync(to, f.startsWith('articles/') ? asText(JSON.parse(bytes)) : bytes);
   }
+  for (const f of gone) if (/^(articles|media)\//.test(f)) fs.rmSync(path.join(SITE, f), { force: true });
   fs.writeFileSync(
     path.join(SITE, 'articles/list.json'),
-    `[\n${list
-      .map(({ id, version, first, versions }) =>
+    `[\n${[...list, ...aside]
+      .map(({ id, version, first, versions, way, seen, no }) =>
         JSON.stringify({
           id,
           version,
           ...(first && { first }),
+          ...(way && { way }),
+          ...(seen && { seen, no }),
           ...(versions && { versions: versions.map(v => ({ version: v.version, date: day(v.date), says: v.says })) }),
         }),
       )

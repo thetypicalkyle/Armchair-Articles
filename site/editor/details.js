@@ -10,8 +10,9 @@ import { coverOf, refreshEntry } from './shelfdata.js';
 import { photoPart } from './kinds.js';
 import { LIMITS } from './limits.js';
 import { slug } from './names.js';
-import { fieldsOf, openPanel, tell, askSure } from './parts.js';
+import { fieldsOf, openPanel, askSure } from './parts.js';
 import { draftFor, stateOf, touch } from './session.js';
+import { addMoment, loseMoments } from './moments.js';
 import { dropDraft, keepDraft } from './store.js';
 export { newArticle, openDetails, removeDraft };
 
@@ -152,7 +153,7 @@ const newArticle = () => {
           const entry = { id, version: 1, data };
           refreshEntry(entry, data);
           ARTICLES.push(entry);
-          keepDraft({
+          const draft = {
             key: crypto.randomUUID(),
             id,
             article: data,
@@ -160,7 +161,10 @@ const newArticle = () => {
             changed: Date.now(),
             published: 0,
             auto: ['chapter-1'],
-          });
+            kept: Date.now(),
+          };
+          keepDraft(draft);
+          addMoment(draft, 'start');
           addFlap(entry, PICS.length - 1);
           /* the wheel stands at the new cover, where the plus was */
           flow.at = flow.to = PICS.length - 2;
@@ -209,22 +213,17 @@ const openDetails = a => {
     ],
   });
 };
-/* a new article that was never on the site goes away for good, one from the site only loses what was changed in it */
-const removeDraft = a => {
-  const { draft, is } = stateOf(a),
-    fresh = is === 'new';
-  askSure(
-    fresh ? 'Delete this article?' : 'Forget the changes?',
-    fresh
-      ? 'It is not on the site yet, so nothing of it will be left.'
-      : 'The article becomes what it is on the site now. What was changed here will be lost.',
-    fresh ? 'Delete' : 'Forget',
-    async () => {
-      removeDraft.gone?.(draft);
-      await dropDraft(draft);
-      location.assign(fresh ? ROOT + PLACE : location.href);
-      if (!fresh) location.reload();
-      tell('Done');
-    },
+/* an article that is not on the site goes away for good, with its history */
+const removeDraft = a =>
+  askSure('Delete this article?', 'It is not on the site, so nothing of it will be left.', 'Delete', () =>
+    removeDraft.now(a),
   );
+removeDraft.now = async a => {
+  const { draft } = stateOf(a);
+  if (draft) {
+    removeDraft.gone?.(draft);
+    await dropDraft(draft);
+    await loseMoments(draft);
+  }
+  location.assign(ROOT + PLACE);
 };

@@ -12,9 +12,11 @@ import { coverOf, refreshEntry } from './shelfdata.js';
 import { askKey, commit, readFile, treeOf } from './github.js';
 import { LIMITS } from './limits.js';
 import { fieldsOf, openPanel, tell, working } from './parts.js';
-import { flush, stateOf } from './session.js';
+import { addMoment, forgetSame } from './moments.js';
+import { lineFor, place, seenPart, takeOut } from './places.js';
+import { flush, save, stateOf } from './session.js';
 import { fileOf, keepDraft, theKey } from './store.js';
-export { openPublish, takeOff, chooseVersion, published };
+export { openPublish, chooseVersion, published, connect, siteAt, pagesFor, watchSite };
 
 /* what the rest of the editor does when an article has gone to the site */
 const published = { done: () => {}, renamed: () => {} };
@@ -27,16 +29,16 @@ const stampNow = () => new Date().toISOString().replace(/\D/g, '').slice(0, 14);
 /* what the site is now, from GitHub itself: the page in the browser can be older */
 const siteAt = async head => {
   const [site, template] = await Promise.all([readFile('edit/site.json', head), readFile('edit/template.html', head)]);
-  return { ...JSON.parse(site), template };
+  return { aside: [], ...JSON.parse(site), template };
 };
 /* the pages and the list for a changed site */
-const pagesFor = ({ live, list, cards, template }) => {
+const pagesFor = ({ live, list, aside, cards, template }) => {
   const version = stampNow();
   return {
     version,
     files: Object.entries({
-      ...pagesOf(template, { live, list, cards, version }),
-      'edit/site.json': JSON.stringify({ live, list, cards }),
+      ...pagesOf(template, { live, list, aside, cards, version }),
+      'edit/site.json': JSON.stringify({ live, list, aside, cards }),
       'version.txt': version,
     }).map(([path, text]) => ({ path, text })),
   };
@@ -50,8 +52,8 @@ const ownFiles = (data, id) => {
   ];
   return [...new Set(names)].filter(n => own.has(n));
 };
-/* no = the version this becomes, says = what has changed in it, asked by the reader */
-const send = async (d, { no, says, main }, word) => {
+/* no = the version this becomes, says = what has changed in it, asked by the reader, main = readers get it, seen = who can see the article (places.js) */
+const send = async (d, { no, says, main, seen }, word) => {
   const data = shownData(d);
   if (!coverOf(d.id, data)) await makeCover(d.id, data);
   const mine = ownFiles(data, d.id),
@@ -71,11 +73,12 @@ const send = async (d, { no, says, main }, word) => {
     async head => {
       const site = await siteAt(head),
         there = await treeOf(head),
-        was = site.list.find(a => a.id === d.id),
+        old = takeOut(site, d.id),
+        was = old?.entry,
         /* a photo has its name from what is in it, so one that is there is the same one. Covers keep their names */
         needed = mine.filter(n => !there[n] || /-(cover(-400)?\.webp|card\.jpg)$/.test(n)),
         size = Object.values(there).reduce((a, x) => a + (x.size || 0), 0);
-      if (!was && there[d.id + '/index.html'])
+      if (!was && (there[d.id + '/index.html'] || there[`${name}.json`]))
         throw Error('Something else is at this address already. Choose another one in "Title, date and cover".');
       if (size > LIMITS.site * 0.97)
         throw Error('The site is full: GitHub allows 1 GB. Long videos can move to YouTube.');
@@ -104,7 +107,9 @@ const send = async (d, { no, says, main }, word) => {
         fresh = entryOf({ id: d.id, version: no, first: was?.first }, data, { file, search: found }, cover);
       entry = main || !was ? fresh : { ...was };
       if (versions.length > 1) entry.versions = versions;
-      site.list = was ? site.list.map(a => (a.id === d.id ? entry : a)) : [...site.list, entry];
+      entry = lineFor({ ...entry, way: was?.way }, seen);
+      place(site, entry, old?.no ?? site.list.length);
+      if (!site.list.length) throw Error('One article has to stay for everyone, a site without any shows nothing.');
       if (main || !was) site.cards[d.id] = face['card.jpg'];
       const pages = pagesFor(site);
       version = pages.version;
@@ -182,6 +187,7 @@ const openPublish = async a => {
             { no: d.as ? String(d.as) : String(a.version), says: d.says },
           )
         : null,
+    who = d.base || stop.length ? null : seenPart(d.seen || 'all'),
     show = (v, api) => {
       const fresh = +v > top;
       api.row('says').hidden = !fresh && numbers.length < 2;
@@ -192,7 +198,7 @@ const openPublish = async a => {
     show(fields.values().no, fields);
   }
   if (!stop.length && !d.base)
-    body.append(el('p', '', `The article gets the address <b>${escapeHtml(ROOT + d.id)}/</b> and comes to the wheel.`));
+    body.append(el('h3', '', 'Who can see it'), who.node);
   openPanel({
     title: stop.length ? 'Not ready yet' : 'Publish',
     body,
@@ -208,19 +214,26 @@ const openPublish = async a => {
                 no: +v.no,
                 says: v.says?.trim(),
                 main: +v.no === a.version || v.main === 'yes' || !d.base,
+                seen: who?.value() || a.seen || 'all',
               });
             },
           },
         ],
   });
 };
+/* GitHub has to know this browser. It is asked once and never again */
+const connect = async () => !!theKey() || askKey();
 const start = async (a, d, how) => {
-  if (!theKey() && !(await askKey())) return;
+  if (!(await connect())) return;
+  await save('published');
   const word = working('Getting it ready'),
     from = Date.now();
   try {
     const { version, entry } = await send(d, how, word);
     d.published = from;
+    d.same = d.changed <= from;
+    d.seen = how.seen;
+    d.entry = entry;
     d.base = entry.version;
     delete d.as;
     delete d.says;
@@ -232,14 +245,19 @@ const start = async (a, d, how) => {
       fixed.chapters.forEach((c, i) => Object.assign(d.article.chapters[i], c));
       published.renamed();
     }
-    Object.assign(a, { version: entry.version, versions: entry.versions, file: entry.file, search: entry.search });
+    const { version: no, versions, file, search, seen, way } = entry;
+    Object.assign(a, { version: no, versions, file, search, seen, way });
     refreshEntry(a, d.article);
+    await forgetSame(d);
+    await addMoment(d, 'published');
     await keepDraft(d);
     published.done();
     watchSite(version, word, ok =>
       ok
         ? (word.end(),
-          tell('It is on the site.', { says: 'Open', run: () => window.open(`${ROOT}${d.id}/`, '_blank') }))
+          entry.seen === 'private'
+            ? tell('It is published for you only. Just the editor shows it.')
+            : tell('It is on the site.', { says: 'Open', run: () => window.open(`${ROOT}${entry.way || d.id}/`, '_blank') }))
         : word.end('GitHub needs longer than usual. The article is there, it will come by itself.'),
     );
   } catch (e) {
@@ -249,13 +267,14 @@ const start = async (a, d, how) => {
 };
 /* another version becomes the one readers get. Nothing else changes */
 const chooseVersion = async (a, no) => {
-  if (!theKey() && !(await askKey())) return;
+  if (!(await connect())) return;
   const word = working('Changing the version');
   let version, entry;
   try {
     await commit('main', `Editor: ${a.id}, readers get version ${no}`, async head => {
       const site = await siteAt(head),
-        was = site.list.find(x => x.id === a.id),
+        old = takeOut(site, a.id),
+        was = old?.entry,
         v = was?.versions?.find(x => x.version === no);
       if (!v) throw Error('This version is not on the site.');
       const data = JSON.parse(await readFile(v.file.split('?')[0], head));
@@ -268,7 +287,8 @@ const chooseVersion = async (a, no) => {
         ),
         versions: was.versions,
       };
-      site.list = site.list.map(x => (x.id === a.id ? entry : x));
+      entry = lineFor({ ...entry, way: was.way }, was.seen || 'all');
+      place(site, entry, old.no);
       const pages = pagesFor(site);
       version = pages.version;
       return pages.files;
@@ -278,52 +298,4 @@ const chooseVersion = async (a, no) => {
   } catch (e) {
     word.end(e.message);
   }
-};
-/* takes an article off the site. Its text stays here as a draft, and its files stay in the history of the repository */
-const takeOff = a => {
-  openPanel({
-    title: 'Take it off the site?',
-    body: el(
-      'p',
-      'plain',
-      `"${escapeHtml(a.title)}" leaves the wheel, the search and its address. The text stays here in the editor and can be published again.`,
-    ),
-    buttons: [
-      {
-        says: 'Take it off',
-        main: true,
-        run: async () => {
-          if (!theKey() && !(await askKey())) return false;
-          const word = working('Taking it off the site');
-          let version;
-          try {
-            await commit('main', `Editor: ${a.id} is off the site`, async h => {
-              const site = await siteAt(h),
-                there = await treeOf(h);
-              if (site.list.length < 2) throw Error('The last article has to stay, a site without one shows nothing.');
-              site.list = site.list.filter(x => x.id !== a.id);
-              delete site.cards[a.id];
-              const pages = pagesFor(site);
-              version = pages.version;
-              return [
-                ...pages.files,
-                ...Object.keys(there)
-                  .filter(p => p.startsWith(a.id + '/'))
-                  .map(path => ({ path, gone: true })),
-              ];
-            });
-          } catch (e) {
-            word.end();
-            throw e;
-          }
-          const { draft } = stateOf(a),
-            d = draft || { key: crypto.randomUUID(), id: a.id, article: a.data };
-          Object.assign(d, { base: 0, published: 0, changed: Date.now() });
-          await keepDraft(d);
-          published.done();
-          watchSite(version, word, () => word.end('It is off the site.'));
-        },
-      },
-    ],
-  });
 };

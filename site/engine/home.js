@@ -332,10 +332,15 @@ const touchFlap = (at, opens = false) => {
   } else return;
   moveShelf();
 };
-/* an article covers the page: the next time the covers stand as if nobody had touched them, and the one that was read is in front, also when it was opened from the search or by its own address */
+/* an article covers the page: the next time the covers stand as if nobody had touched them, and the one that was read is in front. One outside the wheel: the first one */
 const resetShelf = () => {
   flow.kept = underPointer = -1;
-  flow.at = flow.to = slotOf(PICS.findIndex(p => p.d === (article.newest || article)));
+  flow.at = flow.to = slotOf(
+    Math.max(
+      0,
+      PICS.findIndex(p => p.d === (article.newest || article)),
+    ),
+  );
   flow.vat = 0;
   forgetTold();
   for (const p of PICS) p.told = p.vtold = p.h = p.vh = p.rx = p.vrx = p.ry = p.vry = p.s = p.vs = 0;

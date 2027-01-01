@@ -1,7 +1,7 @@
 /* what is kept on this device: the drafts, their photos and videos, and the key of GitHub. Everything that is written is here a moment later, without the internet.
-   A draft: key = its name in the store, id = the address of its article, article = the whole article as in its file, changed = when it was written last, published = the time of the last publishing, files = the addresses of its photos and videos that only this device has, sent = the mark of its copy on GitHub (drafts.js) */
+   A draft: key = its name in the store, id = the address of its article, article = the whole article as in its file, changed = when it was written last, published = the time of the last publishing, kept = the time of the last Save, same = the site has the same text, seen = who may see it (publish.js), entry = its line in the list as it was published last, files = the addresses of its photos and videos that only this device has, sent = the mark of its copy on GitHub (drafts.js) */
 import { own } from '../engine/core.js';
-export { loadStore, drafts, draftOf, keepDraft, dropDraft, keepFile, dropFile, fileOf, theKey, setKey, storeFails };
+export { readMoments, keepMoments, dropMoments, loadStore, drafts, draftOf, keepDraft, dropDraft, keepFile, dropFile, fileOf, theKey, setKey, storeFails };
 
 const drafts = [];
 let base = null,
@@ -66,6 +66,10 @@ const dropFile = name => {
   return (line = line.then(() => write('files', name)));
 };
 const fileOf = name => (base ? ask('files', 'readonly', s => s.get(name)) : fetch(own.get(name)).then(r => r.blob()));
+/* the history of a draft (moments.js) */
+const readMoments = async k => base && ask('other', 'readonly', s => s.get('history:' + k)),
+  keepMoments = (k, L) => write('other', 'history:' + k, L),
+  dropMoments = k => write('other', 'history:' + k);
 const theKey = () => key;
 const setKey = k => {
   key = k;

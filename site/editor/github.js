@@ -110,11 +110,11 @@ const commit = async (branch, message, make, say = () => {}) => {
 /* asks for the key once. The link opens GitHub with almost everything filled in */
 const askKey = async () => {
   const { owner, name } = await repository(),
-    link = `https://github.com/settings/personal-access-tokens/new?name=Armchair+Articles+editor&description=Saves+and+publishes+articles&target_name=${owner}&expires_in=366&contents=write`,
+    link = `https://github.com/settings/personal-access-tokens/new?name=Armchair+Articles+editor&description=Saves+and+publishes+articles&target_name=${owner}&expires_in=none&contents=write`,
     body = el(
       'div',
       'plain',
-      `<p>GitHub needs to know that it is you. You do this once on this computer.</p>
+      `<p>GitHub has to know this browser before it lets it change the site. You do this one time. After that Publish simply publishes, this is not asked again.</p>
       <ol><li><a href="${link}" target="_blank" rel="noopener">Open GitHub</a>. Almost everything is filled in.</li>
       <li>Under "Repository access" choose "Only select repositories", then <b>${name}</b>.</li>
       <li>Press "Generate token" at the bottom, and again in the question.</li>
@@ -124,12 +124,12 @@ const askKey = async () => {
   body.append(fields.node);
   return new Promise(done =>
     openPanel({
-      title: 'One key for publishing',
+      title: 'Connect to GitHub, one time',
       body,
       closed: () => done(!!theKey()),
       buttons: [
         {
-          says: 'Save the key',
+          says: 'Connect',
           main: true,
           run: async () => {
             const k = (fields.values().key || '').trim();

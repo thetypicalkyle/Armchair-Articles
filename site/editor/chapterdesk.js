@@ -11,17 +11,20 @@ import { typography } from '../engine/text.js';
 import { blocksOf } from './doc.js';
 import { photoPart } from './kinds.js';
 import { LIMITS } from './limits.js';
+import { makeCover, showAgain } from './covers.js';
+import { refreshEntry } from './shelfdata.js';
 import { renameChapters, slug } from './names.js';
 import { fieldsOf, openMenu, openPanel, tell } from './parts.js';
-import { draftFor, flush, touch, whenChanged } from './session.js';
+import { draftFor, flush, remember, touch, whenChanged } from './session.js';
 import { hideTools, toolsFor } from './tools.js';
 import { makeDesk } from './writing.js';
-export { shownData };
+export { shownData, putText };
 
 /* how a chapter stood before it was made anew: its text, its undo */
 const states = new WeakMap();
 const nameOf = c => c.title || 'No name yet';
 const takeOver = c => {
+  remember(c.article);
   if (c.desk) return;
   const top = c.a.querySelector('.top'),
     end = c.a.querySelector('.next'),
@@ -128,6 +131,35 @@ const again = () => {
   freshList();
   fitArrows();
   touch();
+};
+/* the open article gets another text as a whole: from its history, or the one the site has. The reader of it stays in the same chapter, if it is there */
+const putText = async (a, text, auto) => {
+  const d = draftFor(a),
+    data = a.data,
+    fresh = JSON.parse(text),
+    faceOfIt = x => JSON.stringify([x.cover, !x.cover.photo && x.title]),
+    was = faceOfIt(data),
+    open = chapter?.article === a && chapter;
+  closeList();
+  for (const c of a.built || []) {
+    c.desk?.destroy();
+    c.desk = null;
+  }
+  for (const k of Object.keys(data)) delete data[k];
+  Object.assign(data, fresh);
+  d.auto = [...(auto || [])];
+  if (open) {
+    const i = data.chapters.findIndex(c => c.id === open.id);
+    open.data = data.chapters[i < 0 ? Math.min(open.no, data.chapters.length) - 1 : i];
+  }
+  again();
+  if (open) {
+    history.replaceState(history.state, '', `${ROOT}${a.id}/${PLACE}#${chapter.id}`);
+    document.title = nameOf(chapter) + ' · Armchair Articles';
+  }
+  if (was !== faceOfIt(data)) await makeCover(a.id, data);
+  refreshEntry(a, data);
+  showAgain();
 };
 const wayOf = no => `${article.id}/#${article.data.chapters[no].id}`;
 const addChapter = async no => {

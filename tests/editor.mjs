@@ -1,4 +1,4 @@
-// Goes through the editor in Chrome as its author does: a new article, text, a photo, a link, publishing, a second version, taking it off. The site and GitHub are played from memory, nothing leaves the computer. Run: node tests/editor.mjs (about a minute)
+// Goes through the editor in Chrome as its author does: a new article, text, a photo, a link, Save and Cancel, publishing, a second version, only by link, private, deleting. The site and GitHub are played from memory, nothing leaves the computer. Run: node tests/editor.mjs (about a minute)
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -90,11 +90,12 @@ const page = await context.newPage(),
   errors = [],
   wait = ms => page.waitForTimeout(ms),
   menu = async what => {
-    await page.locator('.editor-bar button:visible').first().click();
+    await page.locator('.editor-bar .state').click();
     await page.click(`.menu >> text="${what}"`);
   },
   ready = text => page.locator('.told', { hasText: text }).waitFor({ timeout: 30000 }),
-  list = () => JSON.parse(now('edit/site.json').buf).list;
+  inSite = k => JSON.parse(now('edit/site.json').buf)[k],
+  list = () => inSite('list');
 page.setDefaultTimeout(8000);
 page.on('pageerror', e => errors.push(e.message));
 try {
@@ -141,10 +142,60 @@ try {
   await page.waitForSelector('.desk:visible figure img');
   say('a reload loses nothing', before.length > 15 && (await text()) === before);
 
+  const lines = () =>
+      page.evaluate(() =>
+        [...[...document.querySelectorAll('.desk')].find(x => x.offsetParent).children]
+          .map(x => x.textContent)
+          .filter(Boolean),
+      ),
+    press = what => page.click(`.editor-bar button:text-is("${what}")`);
+  await press('Save');
+  await page.locator('.desk:visible').focus();
+  await page.keyboard.press('Control+End');
+  for (const t of ['# Вечер', '- раз']) {
+    await page.keyboard.type(t);
+    await page.keyboard.press('Enter');
+  }
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('Тут *важное* слово');
+  say(
+    'signs make a subheading, a list and slanted words',
+    (await page.locator('.desk:visible > h2, .desk:visible li, .desk:visible i').allInnerTexts()).join() ===
+      'Вечер,раз,важное',
+  );
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('/');
+  await page.keyboard.type('tabl');
+  await page.keyboard.press('Enter');
+  await page.waitForSelector('.desk:visible table');
+  await page.keyboard.type('Час');
+  const more = (await lines()).length;
+  await press('Cancel');
+  await ready('the last Save');
+  const less = await text();
+  await page.click('.told button');
+  await page.waitForSelector('.desk:visible table');
+  say(
+    'Cancel goes back to the last Save, Undo brings the rest again',
+    less === before && (await lines()).length === more,
+  );
+  const block = page.locator('.desk:visible > h2');
+  await block.scrollIntoViewIfNeeded();
+  await block.hover();
+  const from = await page.locator('.rail.dots').boundingBox(),
+    goal = await page.locator('.desk:visible > p:visible').last().boundingBox();
+  await page.mouse.move(from.x + 20, from.y + 20);
+  await page.mouse.down();
+  await page.mouse.move(from.x + 20, goal.y + goal.height, { steps: 6 });
+  await page.mouse.up();
+  say('a block moves where it is pulled', (await lines()).at(-1) === 'Вечер');
+  await press('Cancel');
+  await page.waitForSelector('.desk:visible table', { state: 'detached' });
+
   await page.click('.editor-bar >> text=Publish');
   await page.click('.panel-wrap button:text-is("Publish")');
   await page.fill('.panel-wrap input', 'github_pat_' + 'a'.repeat(40));
-  await page.click('.panel-wrap button:text-is("Save the key")');
+  await page.click('.panel-wrap button:text-is("Connect")');
   await ready('It is on the site');
   const a = list().at(-1),
     data = JSON.parse(now(a.file.split('?')[0]).buf),
@@ -178,10 +229,45 @@ try {
     'a second version, and the first one stays readable',
     list().at(-1).version === 2 && !/Вот/.test(await reader.locator('article:visible').innerText()),
   );
-  await menu('Take it off the site');
-  await page.click('.panel-wrap button:text-is("Take it off")');
-  await ready('It is off the site');
-  say('an article can be taken off', list().every(x => x.id !== a.id) && !now(a.id + '/index.html'));
+  const choose = async (who, told) => {
+    await menu('Who can see it');
+    await page.click(`.seen-by b:text-is("${who}")`);
+    await page.click('.panel-wrap button:text-is("Done")');
+    await ready(told);
+  };
+  await choose('Only with the link', 'Only people with the link');
+  const [by] = inSite('aside');
+  await reader.goto(`${LIVE}${by.way}/`);
+  await reader.waitForSelector('article:visible .ref');
+  await reader.click('#logo');
+  await reader.waitForSelector('.flap:visible');
+  await reader.waitForTimeout(1200);
+  say(
+    'by link: its page opens, and nothing on the site knows of it',
+    /^[\w-]+-\w{12}$/.test(by.way) &&
+      !now(a.id + '/index.html') &&
+      !now('index.html').buf.toString().includes(by.way) &&
+      (await reader.locator('.flap').count()) === list().length,
+  );
+  await choose('Private', 'It is private now');
+  say('private: no page at all', !now(by.way + '/index.html') && !now(a.id + '/index.html'));
+  await page.reload();
+  await page.waitForSelector('.desk:visible .ref');
+  say('the editor still opens it', /Private/.test(await page.locator('.editor-bar').innerText()));
+  await choose('Everyone', 'Everyone can see it');
+  say(
+    'and it can come back to everyone',
+    list().at(-1).id === a.id && list().at(-1).versions.length === 2 && !!now(a.id + '/v1/index.html'),
+  );
+  await choose('Private', 'It is private now');
+  await menu('Delete this article');
+  await page.click('.panel-wrap button:text-is("Delete")');
+  await page.waitForURL(LIVE + 'edit/');
+  await page.waitForSelector('.flap');
+  say(
+    'a private article can be deleted',
+    !Object.keys(commits[refs.main]).some(f => f.startsWith(`articles/${a.id}/`)) && !inSite('aside').length,
+  );
 } catch (e) {
   say('the way through the editor: ' + e.message.split('\n')[0], false);
 }

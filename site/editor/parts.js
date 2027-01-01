@@ -7,14 +7,16 @@ export { openMenu, closeMenu, openPanel, fieldsOf, tell, working, askSure };
 let menu = null;
 const closeMenu = () => {
   if (!menu) return;
-  const { box, from, out } = menu;
+  const { box, from, out, back } = menu;
   menu = null;
+  if (back && box.contains(document.activeElement)) back();
   removeEventListener('pointerdown', out, true);
   from.classList?.remove('using');
   box.classList.remove('in');
   setTimeout(() => box.remove(), 160);
 };
-const openMenu = (from, items, cls = '') => {
+/* filter = { says, left }: a line on top where a few letters find the thing. left() = Escape was pressed there, back() = the cursor returns to where it was */
+const openMenu = (from, items, cls = '', filter) => {
   const again = menu?.from === from;
   closeMenu();
   if (again) return;
@@ -36,20 +38,37 @@ const openMenu = (from, items, cls = '') => {
     };
     box.append(b);
   }
+  const seen = () => [...box.querySelectorAll('button:not(:disabled)')].filter(b => !b.hidden);
+  if (filter) {
+    const line = el('input', 'find');
+    line.placeholder = line.ariaLabel = filter.says;
+    line.oninput = () => {
+      const t = line.value.trim().toLowerCase();
+      for (const b of box.querySelectorAll('button')) b.hidden = !b.textContent.toLowerCase().includes(t);
+      box.classList.toggle('found', !!t);
+      seen().forEach((b, i) => b.classList.toggle('first', !!t && !i));
+    };
+    box.prepend(line);
+  }
   /* the text keeps its selection */
   box.onmousedown = e => e.preventDefault();
   box.onkeydown = e => {
-    const B = [...box.querySelectorAll('button:not(:disabled)')],
+    const B = seen(),
       d = { ArrowDown: 1, ArrowUp: -1 }[e.key];
     if (d) {
       e.preventDefault();
-      B[(B.indexOf(document.activeElement) + d + B.length) % B.length].focus();
+      const i = B.indexOf(document.activeElement);
+      B[i < 0 ? (d > 0 ? 0 : B.length - 1) : (i + d + B.length) % B.length]?.focus();
+    }
+    if (e.key === 'Enter' && e.target.matches('.find')) {
+      e.preventDefault();
+      B[0]?.click();
     }
     if (e.key === 'Escape') {
       e.preventDefault();
       e.stopPropagation();
       closeMenu();
-      from.focus?.();
+      filter ? filter.left() : from.focus?.();
     }
   };
   document.body.append(box);
@@ -61,19 +80,22 @@ const openMenu = (from, items, cls = '') => {
     up = under < h && r.top > under;
   box.style.left = Math.max(12, Math.min(innerWidth - w - 12, r.left)) + 'px';
   box.style.maxHeight = Math.max(160, up ? r.top - 20 : under) + 'px';
-  box.style.top = (up ? Math.max(12, r.top - 8 - Math.min(h, r.top - 20)) : r.bottom + 8) + 'px';
+  /* it keeps its edge beside what was pressed, also when it gets shorter */
+  if (up) box.style.bottom = innerHeight - r.top + 8 + 'px';
+  else box.style.top = r.bottom + 8 + 'px';
   box.classList.toggle('up', up);
   void box.offsetWidth;
   box.classList.add('in');
   const out = e => {
     if (!box.contains(e.target) && !from.contains?.(e.target)) closeMenu();
   };
-  menu = { box, from, out };
+  menu = { box, from, out, back: filter?.back, y: scrollY };
   from.classList?.add('using');
   addEventListener('pointerdown', out, true);
-  box.querySelector('button:not(:disabled)')?.focus({ preventScroll: true });
+  box.querySelector(filter ? '.find' : 'button:not(:disabled)')?.focus({ preventScroll: true });
 };
-addEventListener('scroll', closeMenu, { passive: true });
+/* the page moves away under it. A scroll from before, that is only reported now, doesn't count */
+addEventListener('scroll', () => menu && Math.abs(scrollY - menu.y) > 2 && closeMenu(), { passive: true });
 
 /* panel: a sheet in the middle. body = a node or fields, buttons = { says, run, main }. run may answer false: the panel stays. The answer: { box, close, say } */
 const panels = [];
@@ -83,7 +105,7 @@ const openPanel = ({ title, body, buttons = [], closed, wide }) => {
     wrap = el('div', 'panel-wrap'),
     box = el(
       'form',
-      'sheet-panel' + (wide ? ' wide' : ''),
+      'sheet-panel' + (wide ? ' wide' : '') + (wide === 'widest' ? ' widest' : ''),
       `<h2>${escapeHtml(title)}</h2><div class="body"></div><p class="says-wrong" role="alert"></p><div class="ends"></div>`,
     ),
     wrong = box.querySelector('.says-wrong'),

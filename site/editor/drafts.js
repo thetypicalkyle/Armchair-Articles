@@ -3,6 +3,7 @@ import { mediaIn, photosIn } from '../../scripts/article.js';
 import { photoFile } from '../engine/content.js';
 import { own } from '../engine/core.js';
 import { blobAt, commit, headOf, treeOf } from './github.js';
+import { allMoments } from './moments.js';
 import { tell } from './parts.js';
 import { whenChanged } from './session.js';
 import { dropFile, drafts, fileOf, keepDraft, keepFile, theKey } from './store.js';
@@ -79,10 +80,8 @@ const fetchDrafts = async () => {
   }
   if (came) tell('There are newer drafts from another computer.', { says: 'Show them', run: () => location.reload() });
 };
-const startDrafts = () => {
-  /* photos and videos that no draft needs any more make room. Now nothing can bring them back by undo */
-  const needed = new Set(drafts.flatMap(filesOf));
-  for (const f of [...own.keys()]) if (!needed.has(f)) dropFile(f);
+const startDrafts = async () => {
+  const there = [...own.keys()];
   whenChanged(() => {
     if (!theKey() || !drafts.some(d => d.changed > (d.saved || 0))) return;
     if (sending.state !== 'going') sending.state = 'wait';
@@ -90,5 +89,9 @@ const startDrafts = () => {
     timer = setTimeout(sendDrafts, WAIT);
   });
   document.addEventListener('visibilitychange', () => document.hidden && sendDrafts());
-  if (theKey()) fetchDrafts().catch(() => {});
+  if (theKey()) await fetchDrafts().catch(() => {});
+  /* photos and videos that neither a draft nor its history needs any more make room. What came in meanwhile stays */
+  const old = (await allMoments(drafts)).map(m => ({ id: '', article: JSON.parse(m.text) })),
+    needed = new Set([...drafts, ...old].flatMap(filesOf));
+  for (const f of there) if (!needed.has(f)) dropFile(f);
 };

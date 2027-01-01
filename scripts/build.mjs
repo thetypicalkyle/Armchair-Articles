@@ -60,6 +60,8 @@ export const articles = () =>
         const [a, f] = files(v.version);
         return { ...v, date: dateOf(v.date), title: a.title, chapters: a.chapters.length, ...f };
       });
+    /* not for everyone (site/editor/places.js) */
+    for (const k of ['way', 'seen', 'no']) if (item[k] !== undefined) entry[k] = item[k];
     return { article, out, card: picture('card.jpg'), entry };
   });
 /* the programs of the editor that come from others. They don't change, so they are made once */
@@ -97,7 +99,8 @@ const editorFiles = version => {
 /* all files that are made and not copied: { path: text }. version = for publishing: smaller, and with the version in the addresses */
 export const build = (version = '') => {
   const all = articles(),
-    list = all.map(a => a.entry),
+    list = all.map(a => a.entry).filter(a => !a.seen),
+    aside = all.map(a => a.entry).filter(a => a.seen),
     cards = Object.fromEntries(all.map(a => [a.entry.id, a.card])),
     { live = '' } = host(),
     base = version && live ? new URL(live).pathname : '/',
@@ -110,7 +113,7 @@ export const build = (version = '') => {
           .replace('</head>', `<link rel="stylesheet" href="style.css?v=${version}">\n</head>`)
           .replace('app.js"', `app.js?v=${version}"`)
       : plain,
-    what = { list, cards, live, version },
+    what = { list, aside, cards, live, version },
     out = {
       ...pagesOf(template, what),
       'app.js': version ? small(app, 'js') : app,
@@ -120,7 +123,7 @@ export const build = (version = '') => {
       '404.html': makeLost(base),
       /* what the editor needs to write the pages: the template and the list */
       'edit/template.html': template,
-      'edit/site.json': JSON.stringify({ live, list, cards }),
+      'edit/site.json': JSON.stringify({ live, list, aside, cards }),
     };
   for (const a of all) Object.assign(out, a.out);
   /* in the build the styles lie one folder higher, so the way to the fonts is shorter */

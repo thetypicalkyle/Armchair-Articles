@@ -8,6 +8,15 @@ Login: only the mixed form of the name and password is in the code. It keeps gue
 
 Publishing is one commit on `main` that begins with "Editor: ". `scripts/take.mjs` brings these articles into the source before every `show.mjs`, commit them then. Drafts lie in the browser, and with a key also on the branch `drafts`, which everybody can read.
 
+
+Second round (1 January 2027, asked for by the author: like Notion and Obsidian, no code at every publishing, Save and Cancel, private articles):
+
+- Everything is kept as it is written. Save (Ctrl S) marks a place to come back to, Cancel goes back to it, and Undo brings the rest again. History shows every saved, published and now and then kept moment of an article, up to 80, and brings back any of them. They lie in the browser (`moments.js`, `savedesk.js`), not on GitHub.
+- Who can see it (`places.js`, `seen.js`): everyone, only with the link (a page at an address nobody can guess, in no list), private (no page, only the editor shows it). In `edit/site.json` the last two stand in `aside`. Their files still lie in the public repository. The author knows and accepts this until the site moves to real hosting, where private has to be really private.
+- GitHub is connected once in a browser and the key has no end date. Without a server this one step can't go away. With real hosting the login alone will do, and then only `github.js` has to be replaced.
+- Writing: `# `, `- `, `1. `, `> ` at the start of a line, `*slanted*`, `/` on an empty line opens all inserts and finds them by letters (`typing.js`). The three dots pull a block to another place (`dragging.js`).
+- The header stays while writing, so Save is always at hand. In the preview it behaves as for a reader.
+
 Not tried, the cloud can't: a real key, the players of YouTube and Vimeo, making a video smaller (its Chromium has no H.264), phones.
 
 The plan as it was before:

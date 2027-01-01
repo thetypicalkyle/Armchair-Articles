@@ -10,7 +10,8 @@ import { nodeViews, markViews } from './blockviews.js';
 import { docOf, schema } from './doc.js';
 import { makePhotos, sayWrong } from './kinds.js';
 import { videoOf } from './links.js';
-export { makeDesk, insertBlock, lineFor, topNode, moveNode, removeNode, desks };
+import { typing } from './typing.js';
+export { makeDesk, insertBlock, lineFor, topNode, moveNode, moveTo, removeNode, desks };
 
 const N = schema.nodes,
   M = schema.marks;
@@ -147,17 +148,20 @@ const insertBlock = (view, node) => {
   /* a block has its height only in the next frame, and the line under it has to be seen */
   requestAnimationFrame(() => view.isDestroyed || view.dispatch(view.state.tr.scrollIntoView()));
 };
-const moveNode = (view, pos, d) => {
+/* the block goes before the one with this number */
+const moveTo = (view, pos, no) => {
   const { doc, tr } = view.state,
     node = doc.nodeAt(pos),
-    no = doc.resolve(pos).index(0),
-    to = no + d;
-  if (to < 0 || to >= doc.childCount) return;
-  const goal = d < 0 ? pos - doc.child(to).nodeSize : pos + doc.child(to).nodeSize;
-  tr.delete(pos, pos + node.nodeSize).insert(goal, node);
-  view.dispatch(tr);
+    was = doc.resolve(pos).index(0);
+  if (no === was || no === was + 1 || no < 0 || no > doc.childCount) return;
+  let goal = 0;
+  for (let i = 0; i < no; i++) goal += doc.child(i).nodeSize;
+  tr.delete(pos, pos + node.nodeSize);
+  goal = tr.mapping.map(goal);
+  view.dispatch(tr.insert(goal, node));
   view.nodeDOM(goal)?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
 };
+const moveNode = (view, pos, d) => moveTo(view, pos, view.state.doc.resolve(pos).index(0) + (d < 0 ? -1 : 2));
 const removeNode = (view, pos) => {
   const { doc, tr } = view.state;
   tr.delete(pos, pos + doc.nodeAt(pos).nodeSize);
@@ -179,7 +183,7 @@ const dressed = (state, { first, start }) => {
     if (n.type === N.paragraph) {
       const here = selection.empty && selection.$from.parent === n;
       if (!n.content.size && (only || here))
-        hint('empty', only && start ? start : 'Write, or press the plus to insert something');
+        hint('empty', only && start ? start : 'Write, or press / to insert something');
       /* the same rule as for the reader (article.js) */
       if (!lead && n.content.size) {
         lead = true;
@@ -264,6 +268,7 @@ const makeDesk = (mount, blocks, set, state) => {
     undoing(),
     gapCursor(),
     pasting(set),
+    typing(set),
     lastLine,
     new Plugin({ props: { decorations: s => dressed(s, set) } }),
   ];

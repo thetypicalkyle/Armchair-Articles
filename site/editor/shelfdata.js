@@ -24,6 +24,12 @@ const refreshEntry = (a, article) => {
 };
 for (const d of drafts) {
   let a = ARTICLES.find(x => x.id === d.id);
+  /* GitHub shows what was published only after a minute or two. Until then the line from the publishing is the newer one */
+  if (d.entry && Date.now() - d.published < 15 * 6e4) {
+    if (!a) ARTICLES.push((a = {}));
+    for (const k of ['seen', 'way', 'versions']) delete a[k];
+    Object.assign(a, d.entry);
+  }
   /* a draft of an article that is not on the site, or not any more */
   if (!a) {
     d.base = 0;
