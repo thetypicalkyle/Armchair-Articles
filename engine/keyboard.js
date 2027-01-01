@@ -74,8 +74,4 @@ addEventListener('keydown', e => {
     seek();
   } else if (e.key === 'ArrowRight') flip(1);
   else if (e.key === 'ArrowLeft') flip(-1);
-  else if (!cur && !move && fanned() && /^Arrow(Up|Down)$/.test(e.key)) {
-    e.preventDefault();
-    flip(e.key === 'ArrowDown' ? 1 : -1);
-  }
 });

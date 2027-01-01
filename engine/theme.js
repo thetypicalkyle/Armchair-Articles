@@ -4,6 +4,8 @@ const night = matchMedia('(prefers-color-scheme:dark)'),
   paint = dark => {
     if (dark) root.dataset.theme = 'dark';
     else delete root.dataset.theme;
+    /* the painter of the covers has colors of its own */
+    stir();
   };
 let turnT = 0;
 const repaint = dark => {
