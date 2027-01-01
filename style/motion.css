@@ -1,0 +1,286 @@
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(14px);
+    }
+  }
+  /* a new theme: the page has seven colors, only they change, and everything takes them from there on every frame. While it goes on, nothing has a motion of its own for its color, otherwise it comes later than the rest (theme.js) */
+  .turning {
+    transition:
+      --paper 0.3s var(--e),
+      --ink 0.3s var(--e),
+      --mut 0.3s var(--e),
+      --line 0.3s var(--e),
+      --soft 0.3s var(--e),
+      --tint 0.3s var(--e),
+      --press 0.3s var(--e);
+  }
+  .turning *:not(#theme, #theme *) {
+    transition: none !important;
+  }
+  #dusk {
+    transition: opacity var(--calm) var(--out);
+  }
+  html {
+    transition: --deep var(--gone) var(--e);
+  }
+  .dusky {
+    transition: --deep var(--calm) var(--out);
+  }
+  #haze,
+  #load {
+    transition:
+      opacity 0.2s var(--e),
+      visibility 0.2s;
+  }
+  .off + #dusk {
+    transition: opacity var(--gone) var(--e);
+  }
+  #stage > p {
+    transition: opacity 0.26s var(--e);
+  }
+  .off #stage > p {
+    transition: opacity 0.14s var(--e);
+  }
+  /* a photo grows out of its place and a note out of its link, together with the cross (flight.js). The caption appears on the way. up = there is no place to grow from */
+  #stage.up > * {
+    animation: rise var(--calm) var(--out);
+  }
+  /* search opens and closes with one motion, so it can turn back halfway. over = it comes from the chapters: the white sheet is already there */
+  #spot {
+    transition: opacity var(--calm) var(--out);
+  }
+  .panel {
+    transition: transform var(--calm) var(--out);
+  }
+  /* under a finger */
+  #spot.hand .panel {
+    transition: none;
+  }
+  #spot.off {
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--gone) var(--e);
+  }
+  #spot.off .panel {
+    transform: translateY(calc(var(--down, 0px) + 14px));
+    transition: transform var(--gone) var(--e);
+  }
+  #spot.over,
+  #spot.over .panel {
+    transition: none;
+  }
+  #floor {
+    transition: opacity var(--calm) var(--out);
+  }
+  #spot.off + #floor {
+    opacity: 0;
+    transition: opacity var(--gone) var(--e);
+  }
+  #spot.over + #floor {
+    transition: none;
+  }
+  #tip {
+    transform: translateY(5px);
+    transition:
+      opacity 0.16s var(--e),
+      transform 0.16s var(--e),
+      visibility 0.16s;
+  }
+  #tip.on {
+    transform: none;
+    transition:
+      opacity 0.28s var(--out),
+      transform 0.28s var(--out),
+      visibility 0s;
+  }
+  /* the old photo fades out later than the new one fades in, so the background never shows between them */
+  .reel img {
+    transition:
+      opacity 0.2s 0.16s var(--e),
+      visibility 0s 0.36s,
+      outline-color var(--grow);
+  }
+  .reel img.on {
+    z-index: 1;
+    transition:
+      opacity 0.22s var(--e),
+      visibility 0s,
+      outline-color var(--grow),
+      scale var(--press1),
+      transform var(--sink);
+  }
+  .says > div {
+    transition:
+      opacity 0.24s var(--e),
+      visibility 0.24s;
+  }
+  .says > div {
+    opacity: 0;
+  }
+  .says > .on {
+    opacity: 1;
+  }
+  /* the outline appears with the growth */
+  #res img,
+  .leaf .tile {
+    transition:
+      outline-color 0.24s ease-out,
+      transform 0.13s ease-out,
+      scale var(--press1);
+  }
+  figure > img {
+    transition:
+      transform var(--sink),
+      scale var(--press1),
+      opacity 0.26s var(--e),
+      outline-color var(--sink);
+  }
+  figcaption {
+    transition: transform var(--grow);
+  }
+  @media (hover: hover) {
+    figure:has(> img:hover) > figcaption {
+      transform: translateY(11px);
+    }
+    figure > img:hover {
+      transform: scale(1.02);
+      outline-color: var(--ink);
+    }
+  }
+  #below {
+    transition: color 0.16s var(--out);
+  }
+  #below svg {
+    transition: translate 0.22s cubic-bezier(0.3, 0, 0.3, 1);
+  }
+  #below svg + svg {
+    transition-delay: 0.07s;
+  }
+  button {
+    transition:
+      scale var(--press1),
+      opacity 0.2s ease-in-out,
+      visibility 0.2s;
+  }
+  #shut {
+    transition: scale var(--press1);
+  } /* visibility without a transition: with it the cross blinked before a photo was ready */
+  #theme,
+  #ask {
+    transition:
+      translate var(--gone) var(--e),
+      scale var(--press1),
+      opacity var(--gone) var(--e),
+      visibility var(--gone);
+  }
+  :is(.fanned, .seeking) #theme,
+  .fanned #ask {
+    transition:
+      translate var(--calm) var(--out),
+      scale var(--press1),
+      opacity var(--calm) var(--out),
+      visibility 0s;
+  }
+  /* the header and the corner buttons come and go softly: they start slowly too, not only stop */
+  .head {
+    transition: transform var(--glide);
+  }
+  #deck {
+    transition:
+      background-color var(--gone) var(--e),
+      transform 0.34s var(--out),
+      scale var(--press1),
+      opacity var(--glide),
+      translate var(--glide),
+      visibility var(--glide);
+  }
+  #down {
+    transition:
+      transform 0.34s var(--out),
+      opacity var(--glide),
+      translate var(--glide),
+      scale var(--press1),
+      visibility var(--glide);
+  }
+  /* search on a phone: the theme button goes up and down together with the keyboard */
+  .handy #dock {
+    transition: transform var(--keys);
+  }
+  .handy .seeking #theme {
+    transition:
+      transform var(--keys),
+      translate var(--calm) var(--out),
+      scale var(--press1),
+      opacity 0.12s linear,
+      visibility 0s;
+  }
+  .handy #dock.low #theme {
+    transition:
+      transform var(--keys),
+      scale var(--press1),
+      opacity 0.12s linear 0.08s,
+      visibility 0s 0.2s;
+  }
+  .handy #dock.still #theme {
+    transition: none;
+  }
+  /* the bold moves from one chapter to another softly */
+  .leaf .t,
+  .leaf b {
+    transition:
+      font-weight 0.24s var(--e),
+      letter-spacing 0.24s var(--e),
+      color 0.24s var(--e),
+      background-color 0.24s var(--e);
+  }
+  /* the answer to a press (press.js), rule 2.12 in rules/approved.md. A button sinks into its own center. A picture that opens something sinks less, and the opening goes on from there. Words that open something get a darker ground, words without a ground get paler. Everything answers in the same time and comes back in the same time */
+  :is(.pressed, .held),
+  :is(.pressed, .held) .tile,
+  #res :is(.pressed, .held) img {
+    --press1: 0.13s cubic-bezier(0.3, 0, 0.3, 1);
+  }
+  :is(.pressed, .held) .tile,
+  #res :is(.pressed, .held) img,
+  img:is(.pressed, .held) {
+    scale: 0.955;
+  }
+  :is(.pressed, .held):is(.ref, .in) {
+    background: var(--press);
+  }
+  button.pressed:not(#below, #res *) {
+    scale: 0.84;
+  }
+  /* two arrows, one dips after the other */
+  #below.pressed {
+    color: var(--ink);
+  }
+  #below.pressed svg {
+    translate: 0 7px;
+  }
+  .next a,
+  .open,
+  #res .t,
+  #logo span {
+    transition: opacity var(--press1);
+  }
+  .next .pressed,
+  .open.pressed,
+  #res :is(.pressed, .held) .t,
+  #logo:is(.pressed, .held) span {
+    opacity: 0.5;
+  }
+  /* on a computer it comes and goes together with search */
+  #logo {
+    transition: opacity var(--calm) var(--out);
+  }
+  .away .head {
+    transform: translateY(-100%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
+}
