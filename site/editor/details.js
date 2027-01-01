@@ -84,7 +84,13 @@ const fieldsFor = (data, id, fixed) => {
           : { hint: 'The end of the link, in Latin letters', changed: () => (own = true) }),
       },
       { k: 'date', says: 'Date', type: 'date' },
-      { k: 'language', says: 'Language of the article', kind: 'pick', options: LANGUAGES, changed: () => (chosen = true) },
+      {
+        k: 'language',
+        says: 'Language of the article',
+        kind: 'pick',
+        options: LANGUAGES,
+        changed: () => (chosen = true),
+      },
       {
         k: 'photo',
         says: 'Cover',

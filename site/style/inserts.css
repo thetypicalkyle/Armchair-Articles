@@ -1,6 +1,7 @@
 /* blocks between the text (inserts.js) */
 /* slanted words have a true slanted font, the browser doesn't bend the straight one */
-.run i,
+/* div: the whole page has the class run too */
+div.run i,
 .quote,
 figcaption i {
   font-style: italic;
@@ -99,7 +100,6 @@ ul.points li::marker {
   width: 12px;
   height: 12px;
   border: 0;
-  border-radius: 0;
   background: var(--ink);
 }
 .sound > span {
@@ -199,8 +199,8 @@ ul.points li::marker {
   scale: 0.985;
 }
 @media (hover: hover) {
-  .card[href]:hover .foot {
-    color: var(--ink);
+  .card[href]:hover .foot svg {
+    translate: 2px -2px;
   }
 }
 /* PDF: its pages in a small window of their own */

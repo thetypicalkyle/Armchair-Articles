@@ -3,11 +3,21 @@
 import { bodyClass, el } from '../engine/core.js';
 export { askLogin, signOut };
 
-const MIX = 'ae3bfafe9ee22da101ee749fb8f26b3fc43e447077cbeb3fceec1d51e0df938b',
+/* two spellings of the password are right, and capital letters don't matter */
+const MIXES = [
+    'efffac5fa1f9dfce579aace8ff6e445254f7125dfdcff46cc312efc2d9047de2',
+    '12268affb84c79cdf490c3f52038e6dda4d0cfebec16251e20fcca068040e6ff',
+  ],
   WEEK = 7 * 864e5;
 const mixed = async (name, password) => {
   const bytes = t => new TextEncoder().encode(t),
-    key = await crypto.subtle.importKey('raw', bytes(name.trim() + '\n' + password), 'PBKDF2', false, ['deriveBits']),
+    key = await crypto.subtle.importKey(
+      'raw',
+      bytes((name.trim() + '\n' + password.trim()).toLowerCase()),
+      'PBKDF2',
+      false,
+      ['deriveBits'],
+    ),
     out = await crypto.subtle.deriveBits(
       { name: 'PBKDF2', hash: 'SHA-256', salt: bytes('armchair-articles-editor'), iterations: 600000 },
       key,
@@ -56,7 +66,7 @@ const askLogin = () =>
       e.preventDefault();
       const button = f.querySelector('button');
       button.disabled = true;
-      const right = (await mixed(f.username.value, f.password.value)) === MIX;
+      const right = MIXES.includes(await mixed(f.username.value, f.password.value));
       button.disabled = false;
       if (!right) {
         f.querySelector('p').textContent = 'The name or the password is wrong.';

@@ -49,7 +49,7 @@ const shelf = byId('shelf'),
     };
   },
   PICS = ARTICLES.map(flapOf);
-/* one more cover at the place no: an article has been added (the editor) */
+/* one more cover at the place no (the editor) */
 const addFlap = (d, no) => {
   PICS.splice(no, 0, flapOf(d, no));
   PICS.forEach((p, i) => (p.i = i));

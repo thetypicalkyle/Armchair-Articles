@@ -1,19 +1,7 @@
 /* what is kept on this device: the drafts, their photos and videos, and the key of GitHub. Everything that is written is here a moment later, without the internet.
    A draft: key = its name in the store, id = the address of its article, article = the whole article as in its file, changed = when it was written last, published = the time of the last publishing, files = the addresses of its photos and videos that only this device has, sent = the mark of its copy on GitHub (drafts.js) */
 import { own } from '../engine/core.js';
-export {
-  loadStore,
-  drafts,
-  draftOf,
-  keepDraft,
-  dropDraft,
-  keepFile,
-  dropFile,
-  fileOf,
-  theKey,
-  setKey,
-  storeFails,
-};
+export { loadStore, drafts, draftOf, keepDraft, dropDraft, keepFile, dropFile, fileOf, theKey, setKey, storeFails };
 
 const drafts = [];
 let base = null,
