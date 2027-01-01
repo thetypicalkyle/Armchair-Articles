@@ -1,5 +1,5 @@
 /* how one page turns into another */
-import { bodyClass, byId, cover, find, main, root } from './core.js';
+import { apple, bodyClass, byId, cover, find, main, root } from './core.js';
 import { chapter, chapters } from './state.js';
 import { chapterAt } from './address.js';
 import {
@@ -143,7 +143,9 @@ function slidePage(h, start = { opacity: 1, transform: 'none' }, via = null, fir
   if (deep) document.body.style.minHeight = root.scrollHeight + 'px';
   if (via) placeSearch();
   /* an article is frozen a little longer than the window: an iPhone shows the page also behind its address bar. Without this there was an empty strip under the bar, and at the end of the motion it jumped into the photo that belongs there (bug 97) */
-  const under = 240;
+  const under = 240,
+    /* how far both pages go: as far as the phone shows them, and that is also behind its address bar. They went by the height of the window, so the article stopped there and its upper part vanished behind the bar in one frame (bug 165) */
+    reach = H + (apple ? Math.min(under, Math.max(0, window.screen.height - H)) : 0);
   from.style.cssText = `position:absolute;z-index:1;top:${edge + (via ? 0 : y1)}px;left:${b.left}px;width:${b.width}px;height:${H - edge + (via ? -8 : old ? under : 0)}px;overflow:hidden`;
   from.hidden = false;
   from.classList.add('froze');
@@ -164,11 +166,11 @@ function slidePage(h, start = { opacity: 1, transform: 'none' }, via = null, fir
       from.animate(
         [
           { ...far(begin), opacity: start.opacity },
-          { ...far(dir * H), opacity: 1 },
+          { ...far(dir * reach), opacity: 1 },
         ],
         t,
       ),
-      to.animate([far(-dir * H), far(0)], t),
+      to.animate([far(-dir * reach), far(0)], t),
     ],
     extra = [];
   if (!via) {

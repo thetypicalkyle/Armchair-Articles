@@ -15,7 +15,7 @@ import {
 import { loadArticle } from './library.js';
 import { chapter, chapters, putInPage, setChapter } from './state.js';
 import { addressOfLink, chapterAt, currentAddress, fullAddress, splitAddress, writeAddress } from './address.js';
-import { afterTransition, calm, transition } from './motion.js';
+import { afterTransition, calm, dissolve, transition } from './motion.js';
 import { hideReady, makeReady, prepareNext } from './ready.js';
 import { holdPressed, loading, newWish, whenArrived, whenDrawn } from './wait.js';
 import { hideHint } from './text.js';
@@ -176,7 +176,8 @@ function beginTransition(h, fresh) {
   if (!transition && c && !calm.matches && bodyClass.contains('seeking')) return slidePage(h, undefined, spot);
   closeSearch();
   if (transition) return transition.turn(h, c);
-  if (calm.matches || c === chapter) return showPage(h);
+  if (c === chapter) return showPage(h);
+  if (calm.matches) return dissolve(() => showPage(h));
   /* open search or the chapter list already covers the old chapter, so only the arrival of the new one is shown */
   /* first = there is no reading place, so the article is opened for the first time or again after a long break. It opens slower, from its title: this is how the reader sees that it is the beginning */
   if (!chapter !== !c)

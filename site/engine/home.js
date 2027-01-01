@@ -5,7 +5,7 @@ import { loadNear } from './covers.js';
 import { byId, cover, el, handheld, root, ROOT } from './core.js';
 import { forgetTold, noMouse, readLabels, tellLater, tells, toneOf, wordsOf } from './labels.js';
 import { ARTICLES } from './library.js';
-import { calm, transition } from './motion.js';
+import { calm, dissolve, transition } from './motion.js';
 import { painter } from './painter.js';
 import { prepareNext } from './ready.js';
 import { article } from './state.js';
@@ -85,7 +85,13 @@ function turnTo(i) {
   flow.to = keepInRow(i);
   flow.still = [flow.mx, flow.my];
   flow.on = false;
-  moveShelf();
+  const move = () => {
+    flow.at = flow.to;
+    moveShelf();
+    drawShelf();
+  };
+  /* less motion: the covers melt into each other. A wheel that a finger has moved goes on from there, for everyone */
+  calm.matches && Number.isInteger(flow.at) ? dissolve(move) : moveShelf();
 }
 function moveShelf() {
   if (!ticking) {
@@ -121,11 +127,6 @@ function shelfFrame(now) {
   /* soft < 1: the spring goes a little past its place and comes back, this is how a thing let go feels alive */
   const spring = (o, k, to, K, fine = 0.0006, soft = 1) => {
     const v = 'v' + k;
-    if (calm.matches) {
-      o[k] = to;
-      o[v] = 0;
-      return;
-    }
     if (o[k] === to && !o[v]) return;
     const damp = 2 * soft * Math.sqrt(K);
     for (let i = 0; i < steps; i++) {

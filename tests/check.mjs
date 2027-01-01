@@ -144,6 +144,15 @@ for (const { article, entry } of A || []) {
     ].filter(Boolean);
   });
 }
+/* Chrome knows svh and dvh since 108. Without another height the home page had no picture in an older one (bug 157) */
+await test('1.8', 'a height only new browsers know has one for the older ones', () =>
+  L.filter(f => f.endsWith('.css')).flatMap(f => {
+    const S = read(f).split('\n');
+    return S.filter((x, i) => /\d[sdl]vh/.test(x) && !/@supports|--vh: 1svh/.test(x) && !/\dvh;/.test(S[i - 1])).map(
+      x => `${f}: ${x.trim()}`,
+    );
+  }),
+);
 await test('1.4', 'No emoji', () =>
   L.filter(f => /\.(js|css|html|json)$/.test(f)).filter(f => /\p{Extended_Pictographic}(?<![©®™↔↗▶])/u.test(read(f))),
 );
@@ -643,6 +652,38 @@ else {
         return e.slice(0, 12);
       }),
     );
+    await t('5.10', 'the photos of a set have one form, so there is never a strip around one', () =>
+      js(() =>
+        [...document.querySelectorAll('.reel')].flatMap(x => {
+          const [w, h] = article.data.photos[x.querySelector('img').dataset.img],
+            r = Math.max(TALL, w / h);
+          return [
+            ...(Math.abs(parseFloat(x.style.aspectRatio) - r) > 0.01 ? ['the first photo does not give the form'] : []),
+            ...[...x.querySelectorAll('img')]
+              .filter(i => getComputedStyle(i).objectFit !== 'cover')
+              .map(i => i.dataset.img),
+          ];
+        }),
+      ),
+    );
+    if (phone)
+      await t('1.11', 'a chapter shorter than the screen has the button of the chapter list', () =>
+        js(async () => {
+          visit('race');
+          await idle();
+          const away = [...chapter.a.children].slice(1).filter(x => !x.matches('.next'));
+          away.forEach(x => (x.style.display = 'none'));
+          scrollTo(0, 0);
+          restartHeader();
+          checkEnd(true);
+          await nap(500);
+          const r = deck.getBoundingClientRect(),
+            there = deck.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2));
+          away.forEach(x => (x.style.display = ''));
+          checkEnd(true);
+          return there ? '' : 'no button';
+        }),
+      );
     await js(
       "visit('flight'); idle().then(async () => { for (let i = 0; i < 3; i++) { scrollTo(0, 1e6); await nap(250); } })",
     );
@@ -3286,7 +3327,7 @@ else {
             for (const y of [root, document.body, x]) {
               const s = getComputedStyle(y);
               if (s.overscrollBehaviorY !== 'auto') e.push(`${h || 'home'}: the pull at the edge is switched off`);
-              if (!/auto|manipulation|pan-y/.test(s.touchAction))
+              if (!/auto|manipulation|pan-y|pan-down/.test(s.touchAction))
                 e.push(`${h || 'home'}: touch-action ${s.touchAction}`);
             }
             if (swipe(x, 200, 260).some(v => v)) e.push(`${h || 'home'}: a pull down is taken from the browser`);
@@ -3489,43 +3530,67 @@ else {
         },
       );
     if (phone)
-      await t('3.5', 'a keyboard that stops the phone for a moment does not make the page jump', async () => {
+      await t('3.5', 'an iPhone that stops for its keyboard makes the page neither jump nor stand still', async () => {
         const e = [],
-          T = (type, y) => p.cmd('Input.dispatchTouchEvent', { type, touchPoints: y == null ? [] : [{ x: 200, y }] });
-        await js(async () => {
+          z = await open(w, h, true),
+          T = (type, y) => z.cmd('Input.dispatchTouchEvent', { type, touchPoints: y == null ? [] : [{ x: 200, y }] });
+        await z.cmd('Emulation.setUserAgentOverride', {
+          userAgent:
+            'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1',
+        });
+        await z.load();
+        await z.js(async () => {
           localStorage.pulled = 1;
-          visit('');
-          await idle();
-          /* an iPhone stands still for about so long when a field gets or loses the focus (bug 153) */
-          window.busy = () =>
+          /* an iPhone stands still for about so long when it gets its keyboard ready, and then tells that it rises (bug 153). A field that asks for no keyboard costs nothing */
+          window.rises = 0;
+          const stand = up =>
             setTimeout(() => {
               for (const a = performance.now(); performance.now() - a < 90;);
+              if (!up) return;
+              rises++;
+              window.visualViewport.dispatchEvent(new Event('resize'));
             }, 4);
-          for (const x of [lure, find]) for (const k of ['focus', 'blur']) x.addEventListener(k, busy);
+          let up = false;
+          const look = () => {
+            const now = [lure, find].includes(document.activeElement) && document.activeElement.inputMode !== 'none';
+            if (now !== up) stand((up = now));
+          };
+          for (const x of [lure, find]) {
+            x.addEventListener('focus', look);
+            x.addEventListener('blur', () => setTimeout(look));
+            new MutationObserver(look).observe(x, { attributeFilter: ['inputmode'] });
+          }
         });
-        for (let i = 0; i < 4; i++) {
-          await js(
-            'window.L = []; (function l() { L.push([performance.now(), spot.hidden ? null : spot.getBoundingClientRect().top]); window.ll = requestAnimationFrame(l); })()',
-          );
-          const d = i % 2 ? 1 : -1;
-          await T('touchStart', i % 2 ? 200 : 600);
-          for (let k = 1; k <= 12; k++) {
-            await T('touchMove', (i % 2 ? 200 : 600) + d * k * 13);
+        const film =
+            'window.L = []; (function l() { L.push([spot.hidden ? null : spot.getBoundingClientRect().top, !!pulling?.hand]); window.ll = requestAnimationFrame(l); })()',
+          fast = [13, 30, 13, 30, 20, 20];
+        for (let i = 0; i < 6; i++) {
+          await z.js(film);
+          const back = i % 2,
+            d = back ? 1 : -1;
+          await T('touchStart', back ? 200 : 600);
+          for (let k = 1; k * fast[i] <= 180; k++) {
+            await T('touchMove', (back ? 200 : 600) + d * k * fast[i]);
             await nap(12);
           }
           await T('touchEnd');
-          await nap(1100);
-          const L = await js('cancelAnimationFrame(ll); L');
-          for (let k = 1; k < L.length; k++) {
-            const [a, b] = [L[k - 1], L[k]];
-            if (a[1] === null || b[1] === null) continue;
-            const far = Math.abs(b[1] - a[1]);
-            if (far > 110) e.push(`${i % 2 ? 'back' : 'there'}: ${Math.round(far)} pixels in one frame`);
-          }
+          await z.js('nap(1100)');
+          const L = (await z.js('cancelAnimationFrame(ll); L')).filter(x => x[0] !== null),
+            n = back ? 'back' : 'there',
+            far = Math.max(...L.slice(1).map((x, k) => Math.abs(x[0] - L[k][0]))),
+            /* the last place under the finger, and how long the page stays there (bug 156) */
+            last = L.findLastIndex(x => x[1]),
+            still = L.slice(last + 1).findIndex(x => Math.abs(x[0] - L[last][0]) > 1);
+          if (far > 110) e.push(`${n}: ${Math.round(far)} pixels in one frame`);
+          if (last < 0 || still < 0) e.push(n + ': the finger does not move the page');
+          if (still > 1) e.push(`${n}: the page stands still for ${still} frames when the finger has passed the point`);
+          const field = await z.js('[document.activeElement.id, rises, bodyClass.contains("seeking")].join()');
+          if (field !== (back ? `,${(i + 1) / 2},false` : `find,${i / 2 + 1},true`))
+            e.push(`${n}: field, keyboards, search: ${field}`);
         }
         /* taken by a finger in the middle of its way, the page goes on from there (bug 155) */
         for (const back of [false, true]) {
-          await js(
+          await z.js(
             `window.L = []; (function l() { L.push(pulling?.p); window.ll = requestAnimationFrame(l); })(); ${back ? 'closeSearch' : 'openSearch'}(); nap(10)`,
           );
           await T('touchStart', 300);
@@ -3533,19 +3598,137 @@ else {
             await T('touchMove', 300 + (back ? -5 : 5) * k);
             await nap(12);
           }
-          const held = await js('!!pulling?.hand');
+          const held = await z.js('!!pulling?.hand');
           await T('touchEnd');
-          await js('idle()');
-          const L = await js('cancelAnimationFrame(ll); L.filter(p => p != null)'),
+          await z.js('idle()');
+          const L = await z.js('cancelAnimationFrame(ll); L.filter(p => p != null)'),
             far = Math.max(...L.slice(1).map((p, i) => Math.abs(p - L[i])));
           if (!held) e.push('a finger does not take the page on its way');
           if (far > 0.2) e.push(`taken on its way the page jumps by ${far.toFixed(2)}`);
         }
-        await js(
-          'for (const x of [lure, find]) for (const k of ["focus", "blur"]) x.removeEventListener(k, busy); closeSearch(); idle()',
-        );
+        e.push(...z.errors);
+        await z.close();
         return [...new Set(e)];
       });
+    if (phone)
+      await t(
+        '2.20',
+        'an article on its way home leaves the whole screen of an iPhone, also behind the address bar',
+        async () => {
+          const z = await open(w, h, true);
+          await z.cmd('Emulation.setUserAgentOverride', {
+            userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) Safari/604.1',
+          });
+          await z.cmd('Emulation.setDeviceMetricsOverride', {
+            width: w,
+            height: h,
+            screenWidth: w,
+            screenHeight: h + 160,
+            deviceScaleFactor: 1,
+            mobile: true,
+          });
+          await z.load('moon/#flight');
+          const e = await z.js(async () => {
+            const e = [],
+              far = async (n, go) => {
+                let end = 0;
+                go();
+                for (const a = performance.now(); performance.now() - a < 900; await new Promise(requestAnimationFrame))
+                  if (transition) end = Math.max(end, main.getBoundingClientRect().top);
+                await idle();
+                if (end < screen.height - 6) e.push(`${n}: ${Math.round(end)} of ${screen.height}`);
+              };
+            await far('leaves', () => visit(''));
+            await far('comes', () => visit('flight'));
+            return e;
+          });
+          await z.close();
+          return e;
+        },
+      );
+    if (phone)
+      await t(
+        '2.22',
+        'a phone asked for less motion: the swipe works, everything fades and nothing flies',
+        async () => {
+          const e = [],
+            z = await open(w, h, true),
+            less = v =>
+              z.cmd('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: v }] }),
+            swipe = async (a, b) => {
+              const T = (type, y) =>
+                z.cmd('Input.dispatchTouchEvent', { type, touchPoints: y == null ? [] : [{ x: 200, y }] });
+              await T('touchStart', a);
+              for (let k = 1; k <= 8; k++) {
+                await T('touchMove', a + ((b - a) * k) / 8);
+                await nap(12);
+              }
+              await T('touchEnd');
+              await z.js('nap(900)');
+            };
+          await less('reduce');
+          await z.load();
+          await swipe(600, 400);
+          if (!(await z.js("bodyClass.contains('seeking') && document.activeElement === find")))
+            e.push('a swipe up does not open search');
+          await swipe(200, 400);
+          if (await z.js("bodyClass.contains('seeking') || !spot.hidden")) e.push('a swipe down does not lead back');
+          /* the browser itself never takes a swipe up */
+          if (!/pan-down/.test(await z.js('getComputedStyle(cover).touchAction')))
+            e.push('a slow phone may scroll instead');
+          e.push(
+            ...(await z.js(async () => {
+              const e = [],
+                /* what runs in the next moments: fades, and things that move */
+                look = async (n, f) => {
+                  let fades = 0;
+                  const moves = new Set();
+                  await f();
+                  for (
+                    const a = performance.now();
+                    performance.now() - a < 400;
+                    await new Promise(requestAnimationFrame)
+                  )
+                    for (const x of document.getAnimations()) {
+                      if (
+                        x.timeline !== document.timeline ||
+                        x.playState !== 'running' ||
+                        x.transitionProperty === 'scale'
+                      )
+                        continue;
+                      for (const k of x.effect.getKeyframes()) {
+                        if ('opacity' in k) fades++;
+                        if (
+                          !/^(none|matrix\(1, 0, 0, 1, 0, 0\))$/.test(k.transform ?? 'none') ||
+                          (k.translate ?? 'none') !== 'none'
+                        )
+                          moves.add(x.effect.target?.id || x.effect.target?.className || x.effect.target?.tagName);
+                      }
+                    }
+                  if (!fades) e.push(n + ': comes at once, without a fade');
+                  if (moves.size) e.push(`${n}: moves ${[...moves].slice(0, 3)}`);
+                  await idle();
+                };
+              await look('article', () => visit('race'));
+              if (chapter?.id !== 'race') e.push('the article does not open');
+              await look('list', () => deck.click());
+              await look('list closes', () => deck.click());
+              const i = chapter.a.querySelector('figure>img');
+              i.scrollIntoView({ block: 'center' });
+              await nap(300);
+              await look('photo', () => i.click());
+              await look('photo closes', () => closeViewer());
+              await look('home', () => visit(''));
+              await look('search', () => openSearch());
+              await look('search closes', () => closeSearch());
+              return e;
+            })),
+            ...z.errors,
+          );
+          await z.close();
+          return e;
+        },
+      );
     if (phone)
       await t('3.5', 'on the way to search the browser moves everything by itself, and every part ends softly', () =>
         js(async () => {
@@ -3676,6 +3859,36 @@ else {
           closeSearch();
           await idle();
           while (transition) await nap(30);
+          return e;
+        }),
+    );
+    await t(
+      '1.12',
+      'the ground of the page gets dark and light together with what dims it, at any place of the page',
+      () =>
+        js(async () => {
+          const e = [],
+            same = n => {
+              const [a, b] = [root, byId('dusk')].map(x => {
+                const s = getComputedStyle(x);
+                return [s.transitionDuration, s.transitionDelay, s.transitionTimingFunction].join(' ');
+              });
+              if (a !== b) e.push(`${n}: the ground ${a}, the dark ${b}`);
+            };
+          visit('flight');
+          await idle();
+          for (const y of [0, 1500]) {
+            scrollTo(0, y);
+            await nap(100);
+            chapter.a.querySelectorAll('figure>img')[1].click();
+            await idle();
+            root.classList.add('dusky');
+            same(`open at ${y}`);
+            closeViewer();
+            root.classList.remove('dusky');
+            same(`closes at ${y}`);
+            await idle();
+          }
           return e;
         }),
     );
@@ -4032,6 +4245,68 @@ else {
     on.pop();
     e.push(...z.errors);
     await z.close();
+    return e;
+  });
+  await test('2.14', 'a lost answer of the network is asked for again, the page is not loaded anew', async () => {
+    const z = await open(390, 844, true);
+    let lost = 0;
+    on.push(m => {
+      if (m.method === 'Fetch.requestPaused')
+        z.cmd(lost++ ? 'Fetch.continueRequest' : 'Fetch.failRequest', {
+          requestId: m.params.requestId,
+          ...(lost === 1 && { errorReason: 'ConnectionReset' }),
+        }).catch(() => {});
+    });
+    await z.cmd('Fetch.enable', { patterns: [{ urlPattern: '*/articles/moon/v*' }] });
+    await z.load('', true);
+    const got = await z
+      .js(
+        "(async () => { window.same = true; visit('moon/#race'); for (let i = 0; i < 60 && !chapter; i++) await nap(50); return window.same && chapter?.id; })()",
+      )
+      .catch(() => 'nothing, the page was loaded anew');
+    on.pop();
+    await z.close();
+    return !lost ? 'nothing was asked for' : got !== 'race' ? 'it opens ' + got : '';
+  });
+  /* YouTube is played by a small page that answers as slowly as a bad connection. A video gets its sound only when it stands still */
+  await test('4.8', 'a YouTube video never begins by itself, also on a slow connection', async () => {
+    const e = [];
+    for (const [start, stop] of [
+      [200, 1500],
+      [6500, 30],
+    ]) {
+      const z = await open(1440, 900),
+        player = `<script>let id, want = false, sound = true, coming;
+          const say = (event, info) => parent.postMessage(JSON.stringify({ event, info, id }), '*'),
+            set = s => { if (s === 1 && sound) parent.postMessage('played alone', '*'); say('onStateChange', s); };
+          addEventListener('message', e => { const { event, func } = JSON.parse(e.data);
+            if (event === 'listening' && !id) { id = JSON.parse(e.data).id; say('onReady', null); }
+            if (func === 'mute') sound = false;
+            if (func === 'unMute') { sound = true; if (want) parent.postMessage('played alone', '*'); }
+            if (func === 'playVideo') { want = true; coming = setTimeout(set, ${start}, 1); }
+            if (func === 'cueVideoById') { clearTimeout(coming); want = false; set(5); }
+            if (func === 'pauseVideo') setTimeout(() => { want = false; set(2); }, ${stop});
+            if (func === 'seekTo') setTimeout(() => { want = true; set(1); }, ${stop} + 600); });</script>`;
+      on.push(m => {
+        if (m.method === 'Fetch.requestPaused')
+          z.cmd('Fetch.fulfillRequest', {
+            requestId: m.params.requestId,
+            responseCode: 200,
+            responseHeaders: [{ name: 'Content-Type', value: 'text/html' }],
+            body: Buffer.from(player).toString('base64'),
+          }).catch(() => {});
+      });
+      await z.cmd('Network.setBlockedURLs', { urls: ['*ytimg*'] });
+      await z.cmd('Fetch.enable', { patterns: [{ urlPattern: '*youtube*/embed*' }] });
+      await z.load('moon/#race');
+      const got = await z.js(
+        `(async () => { const L = []; addEventListener('message', e => e.data === 'played alone' && L.push(1)); const c = chapters.find(c => c.a.querySelector('.yt')); visit(c.way); await idle(); c.a.querySelector('.yt').scrollIntoView({ block: 'center' }); await nap(${start + stop + 1800}); return [L.length, players.filter(p => p.state?.() === 'ready').length]; })()`,
+      );
+      if (got[0]) e.push(`plays by itself (${start}, ${stop})`);
+      if (!got[1]) e.push(`the player is never shown (${start}, ${stop})`);
+      on.pop();
+      await z.close();
+    }
     return e;
   });
   /* there is one article now, so a second one is made up in the page: the same chapters with the same names, but its text is late */

@@ -7,6 +7,7 @@ import { checkEnd } from './header.js';
 import { pulling } from './pull.js';
 export {
   calm,
+  dissolve,
   EASE,
   SOFT,
   SCROLL,
@@ -30,6 +31,11 @@ const calm = matchMedia('(prefers-reduced-motion:reduce)'),
   SCROLL = 'cubic-bezier(.3,.5,.1,1)',
   /* the home page and an article: it starts softly, so the covers are seen while they part, and lands softly */
   PAGE = 'cubic-bezier(.5,.1,.3,1)';
+/* for those who asked for less motion: one look of the page melts into the next, nothing moves. The browser does it itself, an older one changes the page at once */
+const dissolve = change => {
+  if (!document.startViewTransition) return change();
+  document.startViewTransition(change).ready.catch(() => {});
+};
 /* transition = the one between pages that runs now. Only one runs at a time, a new wish turns it: transition.goal = the chapter it leads to (null = home), transition.turn = leads it elsewhere */
 let transition = null;
 const setTransition = m => (transition = m);

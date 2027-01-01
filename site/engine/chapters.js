@@ -93,16 +93,16 @@ const poseStyle = p =>
 /* the browser moves a chapter as a ready picture. A slanted picture is blurred when its pixels are as large as those of the screen, and that is the case on most monitors. So Chrome has to draw it finer. It takes the size from the largest scale in the animation, also when that is never reached: the animation is twice as long as the list, and at its far end the chapter would be this many times larger. Then the letters are as sharp as standing text, at rest and in motion (bug 92) */
 const drawScale = () => (!navigator.userAgentData || devicePixelRatio > 2.5 ? 1 : devicePixelRatio < 2 ? 2 : 1.5);
 let scrollDriven = false;
-/* only the points between which the way is not straight, and nothing of a chapter that can't be seen. The browser carries all points of all chapters through every frame of the scroll. An article of 26 chapters had 2300 of them, and Safari fell behind a long throw (bug of 1 January 2027). FINE = the error nobody sees: half a pixel, a part of a degree, of the size and of the opacity */
-const FINE = { x: 0.4, dy: 0.4, turn: 0.08, s: 0.002, o: 0.02 },
+/* only the points between which the way is not straight, and nothing of a chapter that can't be seen. The browser carries all points of all chapters through every frame of the scroll. An article of 26 chapters had 2300 of them, and Safari fell behind a long throw (bug of 1 January 2027). UNSEEN = the error nobody sees: half a pixel, a part of a degree, of the size and of the opacity */
+const UNSEEN = { x: 0.4, dy: 0.4, turn: 0.08, s: 0.002, o: 0.02 },
   bendsOf = P => {
     const K = [0],
       wrong = (a, b) => {
         for (let i = a + 1; i < b; i++)
-          for (const k in FINE)
+          for (const k in UNSEEN)
             if (
               (P[i].o || k === 'o') &&
-              Math.abs(P[a][k] + ((P[b][k] - P[a][k]) * (i - a)) / (b - a) - P[i][k]) > FINE[k]
+              Math.abs(P[a][k] + ((P[b][k] - P[a][k]) * (i - a)) / (b - a) - P[i][k]) > UNSEEN[k]
             )
               return true;
       };

@@ -191,14 +191,11 @@ const closeSearch = () => {
   spot.classList.add('off');
   searchCloses();
   clearTimeout(hideT);
-  hideT = setTimeout(
-    () => {
-      spot.hidden = true;
-      spot.classList.remove('off');
-      closingMotion(0);
-    },
-    calm.matches ? 0 : 260,
-  );
+  hideT = setTimeout(() => {
+    spot.hidden = true;
+    spot.classList.remove('off');
+    closingMotion(0);
+  }, 260);
   focusBefore?.focus?.({ preventScroll: true });
 };
 const drawThumb = u => {

@@ -1,7 +1,7 @@
 /* while a page is read: the header, the corner buttons and the button down */
 import { bodyClass, byId, root, view } from './core.js';
 import { chapter } from './state.js';
-import { calm, transition } from './motion.js';
+import { calm, dissolve, transition } from './motion.js';
 import { hideHint } from './text.js';
 import { easeSoftly } from './flight.js';
 import { pressedAt, seenPress, SINK } from './press.js';
@@ -32,7 +32,7 @@ for (const k of ['wheel', 'touchstart', 'pointerdown', 'keydown'])
 const lowest = () => root.scrollHeight - innerHeight;
 byId('down').onclick = () => {
   if (transition || !chapter) return;
-  if (calm.matches) return scrollTo(0, lowest());
+  if (calm.matches) return dissolve(() => scrollTo(0, lowest()));
   /* the way begins when the button has sunk, otherwise it is gone before its press is seen */
   const a = chapter;
   seenPress().then(

@@ -73,24 +73,22 @@ const showFirstPage = () => {
   showPage(h);
   /* the page of an article gets the home page ready when it has all it needs itself */
   const home = c ? loaded.then(prepareHome) : prepareHome();
-  if (!calm.matches) {
-    /* the page appears when its first photo, or the covers of the home page, and its letters are here, not piece by piece */
-    const x = (chapter ? main : cover).animate([{ opacity: 0 }, { opacity: 1 }], {
-      duration: 300,
-      easing: EASE,
-      fill: 'backwards',
+  /* the page appears when its first photo, or the covers of the home page, and its letters are here, not piece by piece */
+  const x = (chapter ? main : cover).animate([{ opacity: 0 }, { opacity: 1 }], {
+    duration: 300,
+    easing: EASE,
+    fill: 'backwards',
+  });
+  if (!L?.every(isDrawn)) {
+    x.pause();
+    /* fonts.ready: every letter that is on the page now has its font */
+    Promise.all([
+      L ? whenDecoded(L, 1500) : Promise.race([home, nap(1500)]),
+      Promise.race([document.fonts?.ready, nap(1500)]),
+    ]).then(() => {
+      x.play();
+      if (!chapter && !calm.matches) turnIn();
     });
-    if (!L?.every(isDrawn)) {
-      x.pause();
-      /* fonts.ready: every letter that is on the page now has its font */
-      Promise.all([
-        L ? whenDecoded(L, 1500) : Promise.race([home, nap(1500)]),
-        Promise.race([document.fonts?.ready, nap(1500)]),
-      ]).then(() => {
-        x.play();
-        if (!chapter) turnIn();
-      });
-    }
   }
   root.classList.add('run');
   /* after a reload the page opens at the same place */

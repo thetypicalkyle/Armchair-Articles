@@ -2,7 +2,6 @@
    The cross and the caption belong to the photo in its own size. As soon as it is larger they are gone, and it covers the place where they were (zoom.css).
    The place of the photo is four numbers: x, y = how far its middle is from where it opened, s = how many times larger, a = how far it is turned. Every hand and every motion changes only them, so one goes on from where the other stopped */
 import { mac, view } from './core.js';
-import { calm } from './motion.js';
 import { easeSoftly, rectOf } from './flight.js';
 import { closeViewer, closing, stage, stageTop } from './viewer.js';
 export { stopZoom, unzoom, zoomNow, wasDragged, tapPhoto, moveZoomAlong };
@@ -100,7 +99,7 @@ const glideTo = (wx, wy, s, ms = 340) => {
   Object.assign(zoom, { x: from.x, y: from.y, s: from.s });
   let t = 0;
   zoomRun(dt => {
-    t = calm.matches ? 1 : Math.min(1, t + dt / ms);
+    t = Math.min(1, t + dt / ms);
     const p = t === 1 ? 1 : easeSoftly(t);
     for (const k of ['x', 'y', 's', 'a']) zoom[k] = p === 1 ? to[k] : from[k] + (to[k] - from[k]) * p;
     return t < 1;

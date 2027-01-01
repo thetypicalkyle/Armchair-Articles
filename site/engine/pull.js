@@ -1,6 +1,6 @@
 /* on a phone and an upright iPad search lies under the home page. It is pulled up with a finger: at first the page gives way slowly, and after some effort it snaps to search at once. Pulled down, search goes back. A tap on the words at the lower edge does the same.
    Both pages, the title that shrinks into the logo, the strip behind it and the words at the edge all stand where p puts them. p says how far they are, 0 is home and 1 is search, and a spring or the finger moves p. So the motion can turn back at any point */
-import { apple, bodyClass, byId, cover, find, handheld, onNewWidth, spot, view } from './core.js';
+import { apple, bodyClass, byId, cover, find, handheld, nap, onNewWidth, spot, view } from './core.js';
 import { chapter } from './state.js';
 import { chapterAt } from './address.js';
 import { calm, endTransition, lockScroll, setTransition, springPath, transition } from './motion.js';
@@ -22,29 +22,38 @@ const words = below.firstElementChild,
   GONE_AT = 0.3;
 let pulling = null;
 /* A phone opens the keyboard only for a field that gets the focus right in the tap or the swipe, and it moves the page to that field. So the focus first goes to an empty field that already stands in the right place, and to the real one when the page has arrived.
-   The very first keyboard is special: an iPhone loads it only then, and everything on the screen stands still for up to a second (bug 138). So the first time the field asks for no keyboard, and for the real one as soon as nothing moves any more */
-let keyboardWarm = false;
+   An iPhone draws nothing while it gets its keyboard ready: up to a tenth of a second each time, and up to a second the very first time (bugs 138, 153). What moves must never stand still for that. So there are two orders, and it depends only on whether something moves already.
+   A tap: nothing moves yet. The keyboard is asked for first, and the page goes with the news that it rises.
+   A finger: the page moves already, so it goes on at once. The field asks for no keyboard at first (quiet), and for the real one when the page is nearly there. The very first keyboard always comes this way, also after a tap */
+let keyboardWarm = !apple,
+  risen = null;
 try {
-  keyboardWarm = !!sessionStorage.keyboard;
+  keyboardWarm ||= !!sessionStorage.keyboard;
 } catch {}
-const focusWaitingField = () => {
-    lure.inputMode = keyboardWarm ? '' : 'none';
+const NEARLY = 0.97,
+  focusWaitingField = fromHand => {
+    risen = null;
+    lure.inputMode = apple && (fromHand || !keyboardWarm) ? 'none' : '';
     lure.focus({ preventScroll: true });
   },
-  focusSearchField = () => {
-    if (document.activeElement !== lure) return;
-    const go = () => document.activeElement === lure && find.focus({ preventScroll: true });
-    if (keyboardWarm) return go();
+  wakeKeyboard = () => {
+    if (lure.inputMode !== 'none' || document.activeElement !== lure) return;
     keyboardWarm = true;
     try {
       sessionStorage.keyboard = 1;
     } catch {}
+    risen = Promise.race([
+      new Promise(f => window.visualViewport.addEventListener('resize', f, { once: true })),
+      nap(1200),
+    ]);
     lure.inputMode = '';
-    window.visualViewport?.addEventListener('resize', go, { once: true });
-    setTimeout(go, 1200);
+  },
+  focusSearchField = async () => {
+    wakeKeyboard();
+    await risen;
+    if (!pulling && document.activeElement === lure) find.focus({ preventScroll: true });
   };
-/* The page goes only when everything that stops the phone is over. Otherwise it stands still on its way and then jumps to where it should be by the clock, a third of the screen in one frame, seen in a recording (bug 153).
-   Two things stop it. The change between home and search is drawn: two frames. And an iPhone gets its keyboard ready in the moment when it is asked for, for up to a tenth of a second. So the keyboard is asked for first, and the page goes with the news that it rises, the same news that starts the theme button: page, keyboard and button begin together. If no keyboard comes, the page goes after six frames. Frames are counted and not the time, because a phone that stands still draws none */
+/* A tap waits until everything that stops the phone is over. Otherwise the page stands still on its way and then jumps to where it should be by the clock, a third of the screen in one frame, seen in a recording (bug 153). The change between home and search is drawn: two frames. With a keyboard the page goes with the news that it rises, the same news that starts the theme button: page, keyboard and button begin together. If no keyboard comes, the page goes after six frames. Frames are counted and not the time, because a phone that stands still draws none */
 const phoneIsFree = keyboard =>
   new Promise(done => {
     let frames = keyboard && apple ? 6 : 2;
@@ -115,6 +124,7 @@ const followMotion = (P, path) =>
     if (pulling !== P || P.path !== path) return;
     P.p = clamp(path(motionTime(P)), 0, 1);
     P.title.thicken(P.p);
+    if (P.goal && P.p > NEARLY) wakeKeyboard();
     if (P.title.moved()) P.moves.forEach(([, y], i) => P.ride[i].effect.setKeyframes(wayOf(P, y)));
     followMotion(P, path);
   });
@@ -130,13 +140,15 @@ const stopMotion = () => {
   P.path = null;
   return v;
 };
-const playMotion = (path, ms) => {
+/* fromHand = a finger has moved the page until now. Then the clock of the way runs from this moment. Otherwise the browser starts it itself, two frames later: nobody sees that after a tap, but under a finger it is a stop */
+const playMotion = (path, ms, fromHand) => {
   const P = pulling,
     n = Math.ceil(ms / 16);
   P.stops = Array.from({ length: n + 1 }, (_, k) => clamp(path((k * ms) / n), 0, 1));
   P.stops[n] = P.goal;
   P.path = path;
   P.ride = P.moves.map(([x, y]) => x.animate(wayOf(P, y), { duration: ms, easing: 'linear', fill: 'both' }));
+  if (fromHand) for (const a of P.ride) a.startTime = document.timeline.currentTime;
   P.ride[0].onfinish = () => pulling === P && landNow();
   followMotion(P, path);
 };
@@ -169,9 +181,10 @@ onNewWidth(() => {
   pulling.goal = +bodyClass.contains('seeking');
   landNow();
 });
-/* speed = of the finger */
+/* speed = of the finger that has sent the page, in pages per second */
 const sendTo = async (goal, speed = 0) => {
   const P = pulling,
+    fromHand = P.hand,
     v = stopMotion() || speed,
     change = goal !== +bodyClass.contains('seeking');
   P.goal = goal;
@@ -179,15 +192,16 @@ const sendTo = async (goal, speed = 0) => {
   const wish = (P.wish = {});
   if (change) {
     if (goal) {
-      focusWaitingField();
+      if (!fromHand) focusWaitingField();
       searchOpens();
       rememberPull();
     } else searchCloses();
-    await phoneIsFree(!!goal);
+    /* under a finger the page is on its way already and goes on in the very next frame (bug 156) */
+    if (!fromHand) await phoneIsFree(!!goal);
     /* meanwhile a finger has taken the page again, or it was sent elsewhere */
     if (pulling !== P || P.wish !== wish) return;
   }
-  playMotion(springPath(P.p, v, goal), 640);
+  playMotion(springPath(P.p, v, goal), 640, fromHand);
 };
 const dropFocus = () => {
   find.blur();
@@ -195,7 +209,9 @@ const dropFocus = () => {
 };
 /* true = this file does it */
 function pullSearch(open) {
-  if (chapter || !handheld.matches || calm.matches || (transition && !pulling)) return false;
+  if (chapter || !handheld.matches || (transition && !pulling)) return false;
+  /* asked for less motion: after a tap search only fades in. A finger moves the page itself, so a swipe is the same for everyone */
+  if (calm.matches && !pulling) return false;
   if (!pulling) buildPull(open ? 0 : 1);
   if (open) pauseVideos();
   else dropFocus();
@@ -212,18 +228,18 @@ below.onclick = () => openSearch();
     at = 0,
     turn = 0,
     from = 0,
+    trail = [],
     snapped = false;
+  /* the speed of the finger over its last 50 milliseconds, one step alone says little. The page takes it over and is never slower than a calm pull */
+  const send = () => {
+    const [[a, b], [c, d]] = [trail[0], trail.at(-1)];
+    sendTo(1 - from, (from ? -1 : 1) * clamp((d - b) / Math.max(1, c - a) / (pulling.H / 1000), 1.2, 6));
+  };
   const start = e => {
     own = null;
     snapped = false;
-    if (
-      e.touches.length > 1 ||
-      chapter ||
-      !handheld.matches ||
-      calm.matches ||
-      !view.hidden ||
-      (transition && !pulling)
-    ) {
+    trail = [];
+    if (e.touches.length > 1 || chapter || !handheld.matches || !view.hidden || (transition && !pulling)) {
       own = false;
       return;
     }
@@ -240,6 +256,7 @@ below.onclick = () => openSearch();
     const dx = e.touches[0].clientX - x0,
       dy = e.touches[0].clientY - y0,
       d = from ? dy : -dy;
+    trail = [...trail.filter(x => e.timeStamp - x[0] < 50), [e.timeStamp, d]];
     if (own === null) {
       /* only the way to search belongs to us, and Safari has to be told at the very first movement. Down on the home page is its own pull to reload (bug 101) */
       if (d > 0 && Math.abs(dy) > Math.abs(dx) && e.cancelable) e.preventDefault();
@@ -268,7 +285,7 @@ below.onclick = () => openSearch();
     if (snapped || !pulling) return;
     if (d > FULL_PULL) {
       snapped = true;
-      sendTo(1 - from, (from ? -1 : 1) * 1.2);
+      send();
       return;
     }
     /* the page goes on from where the finger took it, also in the middle of a motion. Before, it jumped to where a pull begins (bug 155). A finger tells its place more often than the screen can show it */
@@ -282,10 +299,13 @@ below.onclick = () => openSearch();
   const stop = e => {
     if (!own) return;
     own = null;
-    if (snapped || !pulling) return;
-    const d = (from ? 1 : -1) * (e.changedTouches[0].clientY - y0),
-      quick = e.type === 'touchend' && d > 45 && d / (e.timeStamp - t0) > 0.6;
-    sendTo(quick ? 1 - from : from);
+    const d = (from ? 1 : -1) * (e.changedTouches[0].clientY - y0);
+    if (!snapped && pulling) {
+      if (e.type === 'touchend' && d > 45 && d / (e.timeStamp - t0) > 0.6) send();
+      else sendTo(from);
+    }
+    /* the last moment in which a phone lets a field have the focus. The page is on its way by now. If the finger stayed until it had arrived, the real field is there already */
+    if (!from && bodyClass.contains('seeking')) pulling ? focusWaitingField(true) : find.focus({ preventScroll: true });
   };
   for (const x of [cover, spot]) {
     x.addEventListener('touchstart', start, { passive: true });

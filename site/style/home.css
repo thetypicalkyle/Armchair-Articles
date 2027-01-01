@@ -2,20 +2,20 @@
 /* one screen, nothing to scroll. The four spaces are equal: over the title, under it, over the caption and under the date. The browser divides between them what the title, the picture and the caption leave free, but never less than --gap.
    Letters have empty space over and under them in their line, the negative margins take it back, so the spaces are equal to the eye */
 #cover {
-  --big: min(6.2vw, 12svh);
-  --cap: clamp(24px, min(calc(1.15vw + 17px), 4.6svh), 44px);
-  --gap: clamp(20px, 5.2svh, 64px);
+  --big: min(6.2vw, calc(12 * var(--vh)));
+  --cap: clamp(24px, min(calc(1.15vw + 17px), calc(4.6 * var(--vh))), 44px);
+  --gap: clamp(20px, calc(5.2 * var(--vh)), 64px);
   --lines: 1;
   --rows: 1;
   --H: min(
     calc(
-      100svh - var(--gap) * 4 - var(--big) * (0.95 * var(--rows) - 0.22) - var(--cap) * (1.12 * var(--lines) - 0.25) -
-        32px - var(--foot, 0px)
+      calc(100 * var(--vh)) - var(--gap) * 4 - var(--big) * (0.95 * var(--rows) - 0.22) - var(--cap) *
+        (1.12 * var(--lines) - 0.25) - 32px - var(--foot, 0px)
     ),
-    62svh,
+    calc(62 * var(--vh)),
     680px
   );
-  height: 100svh;
+  height: calc(100 * var(--vh));
   overflow: clip;
   padding: 0 var(--edge);
   display: grid;
@@ -132,6 +132,11 @@
   --foot: 24px;
   padding-bottom: var(--foot);
   position: relative;
+  /* the browser itself never moves the home page up, so a swipe up always belongs to pull.js. Without this line an Android waits for the answer of the page only for a moment, and a slow phone may take the swipe for itself (bug 157). Safari doesn't know these words and always asks the page first */
+  touch-action: pan-x pan-down pinch-zoom;
+}
+.handy .over {
+  touch-action: pan-x pan-up pinch-zoom;
 }
 .handy #below {
   display: block;

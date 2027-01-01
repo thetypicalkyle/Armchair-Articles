@@ -225,18 +225,16 @@ mark:before {
 .hit.gone {
   clip-path: inset(0 0 0 100%);
 }
-@media (prefers-reduced-motion: no-preference) {
-  .hit.lit {
-    transition: clip-path 0.42s var(--out);
-  }
-  .hit.gone {
-    transition: clip-path 0.4s var(--e);
-  }
-  .clear,
-  #dock {
-    transition: opacity 0.4s var(--e);
-  }
-  body.glowing :is(.panel, #dock) {
-    transition: opacity 0.16s var(--e);
-  }
+.hit.lit {
+  transition: clip-path 0.42s var(--out);
+}
+.hit.gone {
+  transition: clip-path 0.4s var(--e);
+}
+.clear,
+#dock {
+  transition: opacity 0.4s var(--e);
+}
+body.glowing :is(.panel, #dock) {
+  transition: opacity 0.16s var(--e);
 }

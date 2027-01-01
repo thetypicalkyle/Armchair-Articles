@@ -58,11 +58,8 @@ const giveBack = i => {
   i.style.transition = '';
 };
 
-/* Behind the clock an iPhone goes by the ground of the page. Over the very top of a page it is all that is seen there, and further down Safari mixes its color into the edge: with a light ground a light cloud hung over a dark window. So while the dark is over a page, the ground is dark too (.dusky in viewer.css). Further down the article covers the ground, so there it changes at once and nothing is drawn anew on every frame (bugs 124, 132) */
-const shadeTop = on => {
-  root.classList.toggle('covered', scrollY >= 130);
-  root.classList.toggle('dusky', !!on && apple);
-};
+/* Behind the clock and the address bar an iPhone goes by the ground of the page. Over the very top of a page it is all that is seen there, and further down Safari mixes its color into both edges. So while the dark is over a page, the ground is dark too, and it comes and goes together with the dark, at any place of the page (.dusky in viewer.css, bugs 124, 132). Further down it once changed in one step, to save the phone some drawing. Safari looks at the edges when the ground changes: the article was still dark then, so it kept its dark shade there for a second or two after the photo had closed (bug 158) */
+const shadeTop = on => root.classList.toggle('dusky', !!on && apple);
 /* something else is opened while a window still closes: the window gets home faster and only then the next one opens. Before, it vanished on its way (bug 107) */
 let afterClosing = null,
   wordsT = 0;
@@ -171,8 +168,8 @@ const closeViewer = back => {
   shadeTop();
   const f = ((!waiting && flyOpen(stage.firstElementChild, last, true, closeButton)) ||
     [...stage.children].map(x =>
-      x.animate([{}, { opacity: 0, transform: 'translateY(14px)' }], {
-        duration: calm.matches || waiting ? 1 : 220,
+      x.animate([{}, { opacity: 0, ...(!calm.matches && { transform: 'translateY(14px)' }) }], {
+        duration: waiting ? 1 : 220,
         easing: EASE,
         fill: 'forwards',
       }),

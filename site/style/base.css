@@ -50,6 +50,8 @@
   --show: 'Noto Serif Display', 'Playfair Display', Didot, 'Bodoni MT', Georgia, serif;
   --text: 'Source Serif 4', 'Iowan Old Style', Georgia, serif;
   --sans: Jost, 'Century Gothic', 'Segoe UI', Arial, sans-serif;
+  /* a hundredth of the height that is always free, also with the address bar open. Chrome before 108 and Safari before 15.4 don't know it and take the whole height: without this line the home page had no picture there */
+  --vh: 1vh;
   --pad: clamp(20px, 5vw, 72px);
   --edge: clamp(20px, 2.2vw, 40px);
   --gap: 72px;
@@ -58,6 +60,11 @@
   --s2: 15px;
   --d3: clamp(25px, 2.3vw, 32px);
   --d2: clamp(32px, 2.9vw, 42px);
+}
+@supports (height: 1svh) {
+  :root {
+    --vh: 1svh;
+  }
 }
 [data-theme='dark'] {
   --paper: #121212;
@@ -164,7 +171,7 @@ body {
   overflow-x: clip;
   position: relative;
   min-height: 100vh;
-  min-height: 100svh;
+  min-height: calc(100 * var(--vh));
 }
 button,
 input {

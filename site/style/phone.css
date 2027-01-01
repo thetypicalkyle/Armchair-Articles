@@ -20,12 +20,15 @@
     text-align: center;
   }
   #cover {
-    --gap: clamp(47px, 6svh, 64px);
-    --big: min(14.6vw, 9.5svh);
-    --cap: min(8.4vw, 5.4svh);
+    --gap: clamp(47px, calc(6 * var(--vh)), 64px);
+    --big: min(14.6vw, calc(9.5 * var(--vh)));
+    --cap: min(8.4vw, calc(5.4 * var(--vh)));
     --rows: 2;
     --lines: 2;
-    --H: min(calc(100svh - var(--gap) * 4 - var(--big) * 1.68 - var(--cap) * 1.99 - 32px - var(--foot, 0px)), 92vw);
+    --H: min(
+      calc(100 * var(--vh) - var(--gap) * 4 - var(--big) * 1.68 - var(--cap) * 1.99 - 32px - var(--foot, 0px)),
+      92vw
+    );
   }
   #about b {
     white-space: normal;
