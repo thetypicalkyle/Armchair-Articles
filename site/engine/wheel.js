@@ -134,6 +134,23 @@ void main() {
   color = vec4(img, 1.) * pic + (vec4(paper, 1.) * (gap - pic) + vec4(ink, 1.) * (line - gap) + vec4(0., 0., 0., shade)) * hot;
   color *= solid;
 }`,
+  /* a label: in the middle of the lower edge, half over it, z = how far before the cover */
+  TAG = `#version 300 es
+precision highp float;
+in vec2 p; uniform mat4 M; uniform vec2 size; uniform float W, bend, z, side; out vec2 at;
+void main() {
+  at = vec2(p.x + .5, p.y + .5);
+  float x = p.x * 128. / W, k = bend * x;
+  vec2 b = abs(bend) < 1e-4 ? vec2(x, 0.) : vec2(sin(k), 1. - cos(k)) / bend;
+  /* nearer, but not larger or lower: at rest it lies exactly on the edge, only a turn shows that it is in front */
+  float near = (M * vec4(0., 0., z * W, 1.)).w / (M * vec4(0., 0., 0., 1.)).w;
+  vec4 q = M * vec4((b.x * W + side * W) * near, (W * .625 + p.y * 40.) * near, b.y * W + z * W, 1.);
+  gl_Position = vec4(q.x * 2. / size.x, -q.y * 2. / size.y, 0., q.w);
+}`,
+  TAG2 = `#version 300 es
+precision highp float; precision highp sampler2DArray;
+in vec2 at; uniform sampler2DArray marks; uniform float layer, solid; out vec4 color;
+void main() { color = texture(marks, vec3(at, layer), -.5) * solid; }`,
   FULL = `#version 300 es
 in vec2 p; void main() { gl_Position = vec4(p * 2., 0., 1.); }`,
   SOFT2 = `#version 300 es
@@ -150,7 +167,8 @@ void main() {
   for (int i = 0; i < 16; i++) { float k = r * sqrt((float(i) + .5) / 16.), f = float(i) * 2.39996; sum += textureLod(drawn, (gl_FragCoord.xy + k * vec2(cos(f), sin(f))) / size, lod); }
   color = sum / 16. * a;
 }`;
-const band = { el: null, draw: null, dpr: 1 };
+/* letters = counts up when the fonts have come, then the labels are written anew */
+const band = { el: null, draw: null, dpr: 1, letters: 0 };
 /* the files themselves: a picture of the page says another size than it has (srcset), and every cover was drawn too close */
 band.load = names =>
   Promise.all(
@@ -202,8 +220,9 @@ band.make = images => {
     return { pr, at };
   };
   const one = program(COVER, COVER2),
-    two = program(FULL, SOFT2);
-  if (!one || !two) return;
+    two = program(FULL, SOFT2),
+    tag = program(TAG, TAG2);
+  if (!one || !two || !tag) return;
   /* 32 parts of a strip, a little larger than the cover: there is room for the outline and the shadow */
   const strip = [];
   for (let i = 0; i <= 32; i++) strip.push(i / 32 - 0.5, -0.5, i / 32 - 0.5, 0.5);
@@ -216,6 +235,10 @@ band.make = images => {
   gl.uniform1i(one.at.covers, 1);
   gl.useProgram(two.pr);
   gl.uniform1i(two.at.drawn, 2);
+  gl.useProgram(tag.pr);
+  gl.uniform1i(tag.at.marks, 3);
+  gl.activeTexture(gl.TEXTURE3);
+  gl.bindTexture(gl.TEXTURE_2D_ARRAY, gl.createTexture());
   gl.activeTexture(gl.TEXTURE1);
   /* the covers, cut to the same part as on the page */
   const pen = Object.assign(document.createElement('canvas'), { width: 800, height: 1000 }).getContext('2d'),
@@ -260,21 +283,32 @@ band.make = images => {
     gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, drawn, 0);
   };
   const colors = () => {
-    const now = root.dataset.theme || 'light';
+    const now = (root.dataset.theme || 'light') + band.letters;
     if (now === look) return;
     look = now;
-    [paper, ink] =
-      now === 'dark'
-        ? [
-            [18, 18, 18],
-            [236, 236, 236],
-          ]
-        : [
-            [255, 255, 255],
-            [18, 18, 18],
-          ];
+    [paper, ink] = root.dataset.theme
+      ? [
+          [18, 18, 18],
+          [236, 236, 236],
+        ]
+      : [
+          [255, 255, 255],
+          [18, 18, 18],
+        ];
+    const A = gl.TEXTURE_2D_ARRAY;
+    gl.activeTexture(gl.TEXTURE3);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+    gl.texImage3D(A, 0, gl.RGBA8, 512, 160, 3, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    marksDrawn(`rgb(${paper})`, `rgb(${ink})`).forEach((m, i) =>
+      gl.texSubImage3D(A, 0, 0, 0, i, 512, 160, 1, gl.RGBA, gl.UNSIGNED_BYTE, m),
+    );
+    gl.generateMipmap(A);
+    gl.texParameteri(A, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+    for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(A, k, gl.CLAMP_TO_EDGE);
+    if (fine) gl.texParameterf(A, fine.TEXTURE_MAX_ANISOTROPY_EXT, 8);
+    gl.activeTexture(gl.TEXTURE2);
   };
-  /* L = the covers from the farthest to the front one: {M, bend, i, dim, hot, o}, clear = the cover under the mouse: from, to, how much */
+  /* L = the covers from the farthest to the front one: {M, bend, i, dim, hot, o, mark, side}, clear = the cover under the mouse: from, to, how much */
   band.draw = (w, W, L, rush, clear) => {
     sized();
     colors();
@@ -284,9 +318,11 @@ band.make = images => {
     gl.bindFramebuffer(gl.FRAMEBUFFER, sheet);
     gl.clear(gl.COLOR_BUFFER_BIT);
     gl.enable(gl.BLEND);
-    gl.useProgram(one.pr);
-    gl.uniform2f(at.size, c.width / px, c.height / px);
-    gl.uniform1f(at.W, W);
+    for (const g of [tag, one]) {
+      gl.useProgram(g.pr);
+      gl.uniform2f(g.at.size, c.width / px, c.height / px);
+      gl.uniform1f(g.at.W, W);
+    }
     gl.uniform1f(at.dot_, px);
     gl.uniform3fv(
       at.paper,
@@ -304,6 +340,16 @@ band.make = images => {
       gl.uniform1f(at.hot, q.hot);
       gl.uniform1f(at.solid, q.o);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 66);
+      if (q.mark < 0) continue;
+      gl.useProgram(tag.pr);
+      gl.uniformMatrix4fv(tag.at.M, false, q.M.toFloat32Array());
+      gl.uniform1f(tag.at.bend, q.bend);
+      gl.uniform1f(tag.at.z, 0.085);
+      gl.uniform1f(tag.at.side, q.side);
+      gl.uniform1f(tag.at.layer, q.mark);
+      gl.uniform1f(tag.at.solid, q.o);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 66);
+      gl.useProgram(one.pr);
     }
     gl.disable(gl.BLEND);
     gl.generateMipmap(gl.TEXTURE_2D);
@@ -319,209 +365,150 @@ band.make = images => {
   };
 };
 
-/* the title is typed anew when another article comes to the front: a wave goes from left to right, in front of it is the old title, behind it the new one, and in the wave a few letters run. The new title is the real text from the first moment, only uncovered letter by letter, so nothing can jump at the end. The line with the date only changes over softly */
-const WAVE = 380,
-  LEAD = 70;
-/* the lines of a text and the middle of every letter in them, from the left upper corner of its box */
-const linesOf = box => {
-  const home = box.getBoundingClientRect(),
+/* a text that can be typed anew. Every letter stands in a box of its own, as wide as in the plain text, so the text has one size, one weight and one place, at rest and in motion, and nothing is replaced at the end */
+const TYPE = { glide: 380, wave: 340, run: 150 };
+function setText(box, text) {
+  box.textContent = text;
+  box.setAttribute('aria-label', text);
+  const size = parseFloat(getComputedStyle(box).fontSize),
     n = box.firstChild,
     r = document.createRange(),
-    L = [];
-  for (let i = 0; i < n.data.length; i++) {
-    r.setStart(n, i);
-    r.setEnd(n, i + 1);
-    const b = r.getBoundingClientRect();
-    if (!b.width || /\s/.test(n.data[i])) continue;
-    let line = L.at(-1);
-    if (!line || b.left - home.left < line.at(-1).x) L.push((line = []));
-    line.push({ c: n.data[i], x: b.left - home.left + b.width / 2, l: b.left - home.left, r: b.right - home.left });
-  }
-  return { L, h: home.height / Math.max(1, L.length), w: home.width };
-};
-/* only the part of every line before the wave (left) or after it */
-const partOf = ({ L, h, w }, x, left) => {
-  const P = [];
-  L.forEach((line, i) => {
-    const on = line.filter(c => (left ? c.x <= x : c.x > x)),
-      e = left ? (on.length ? on.at(-1).r + (on.length === line.length ? 20 : 0) : -20) : on.length ? on[0].l : w + 20;
-    P.push(
-      `${e.toFixed(1)}px ${(i * h - (i ? 0 : 20)).toFixed(1)}px`,
-      `${e.toFixed(1)}px ${((i + 1) * h + (i === L.length - 1 ? 20 : 0)).toFixed(1)}px`,
-    );
+    edge = [...text].map((c, i) => {
+      r.setStart(n, i);
+      r.setEnd(n, i + 1);
+      return r.getBoundingClientRect();
+    });
+  box.letters = [];
+  /* the page is not shown yet: it is written again when it is */
+  if (!edge[0]?.width) return box.removeAttribute('aria-label');
+  box.textContent = '';
+  let word = null;
+  [...text].forEach((c, i) => {
+    if (/\s/.test(c)) {
+      box.append(c);
+      word = null;
+      return;
+    }
+    if (!word) box.append((word = el('span', 'syl')));
+    const next = /\S/.test(text[i + 1] || ' ') ? edge[i + 1].left : edge[i].right,
+      b = el('i');
+    b.textContent = b.c = c;
+    b.style.width = (next - edge[i].left) / size + 'em';
+    word.append(b);
+    box.letters.push(b);
   });
-  const side = left ? '-40px' : w + 40 + 'px';
-  return `polygon(${side} -20px,${P},${side} ${(L.length * h + 20).toFixed(1)}px)`;
-};
-let typed = null;
-function retype(change) {
-  const [title, line] = about.children,
-    quick = calm.matches || document.hidden || move || !title.offsetWidth;
-  typed?.();
-  if (quick) return change();
-  /* the old title stays at its place as a copy */
-  const copy = x => {
-      const b = x.getBoundingClientRect(),
-        k = x.cloneNode(true);
-      k.setAttribute('aria-hidden', 'true');
-      return { b, k };
-    },
-    gone = [copy(title), copy(line)],
-    old = linesOf(title),
-    was = old.L.length && title.getBoundingClientRect().left;
-  change();
-  const home = about.getBoundingClientRect(),
-    now = linesOf(title),
-    left = title.getBoundingClientRect().left;
-  for (const { b, k } of gone) {
-    k.style.cssText = `position:absolute;margin:0;left:${b.left - home.left}px;top:${b.top - home.top}px;width:${b.width}px;pointer-events:none`;
-    about.append(k);
-  }
-  const top = title.offsetTop,
-    runners = el('span', 'runners');
-  runners.setAttribute('aria-hidden', 'true');
-  about.append(runners);
-  const from = Math.min(was, left) - LEAD,
-    to = Math.max(was + old.w, left + now.w) + 4,
-    A = { duration: 150, easing: 'linear', fill: 'both' },
-    fades = [
-      gone[1].k.animate([{ opacity: 1 }, { opacity: 0 }], A),
-      line.animate([{ opacity: 0 }, { opacity: 1 }], { ...A, delay: 130, duration: 200 }),
-    ],
-    t0 = performance.now();
-  let id = 0,
-    turn = 0;
-  const end = () => {
-      cancelAnimationFrame(id);
-      typed = null;
-      title.style.clipPath = '';
-      for (const f of fades) f.cancel();
-      for (const { k } of gone) k.remove();
-      runners.remove();
-    },
-    step = t => {
-      const g = near01((t - t0) / WAVE),
-        x = from + (to - from) * g;
-      if (g >= 1) return end();
-      title.style.clipPath = partOf(now, x - left, true);
-      gone[0].k.style.clipPath = partOf(old, x + LEAD - was, false);
-      /* the letters in the wave change a few times, not on every frame */
-      if (t - turn > 45) {
-        turn = t;
-        runners.replaceChildren(
-          ...now.L.flatMap((l, i) =>
-            l
-              .filter(c => c.x > x - left && c.x < x - left + LEAD)
-              .map(c => {
-                const run = /\d/.test(c.c) ? '0123456789' : /[A-ZА-Я]/.test(c.c) ? 'ABCDEHKNORSTX' : 'aceghnorsuvxz',
-                  s = el('i');
-                s.textContent = run[Math.floor(Math.random() * run.length)];
-                s.style.cssText = `left:${(c.x + left - home.left).toFixed(1)}px;top:${(top + i * now.h).toFixed(1)}px;opacity:${(0.8 * (1 - (c.x - x + left) / LEAD)).toFixed(2)}`;
-                return s;
-              }),
-          ),
-        );
-      }
-      id = requestAnimationFrame(step);
-    };
-  typed = end;
-  title.style.clipPath = partOf(now, from - left, true);
-  id = requestAnimationFrame(step);
 }
-
-/* the marks: New, Reading, Finished. A square tab in the look of the chapter list, half out of the lower edge of its cover, on every cover that has something to say. It belongs to its cover and goes wherever that goes. Reading has a line that shows how far. When the mouse rests on a cover, the tab says a little more: where the reading goes on, or the name of a side article */
-const markOf = d => {
-  if (d.mark === undefined) {
-    const i = stopped ? chapters.findIndex(c => c.id === stopped.id) : -1;
-    return i < 0
-      ? ['fresh', 'New']
-      : ['going', 'Reading', 'Continue from Chapter ' + (i + 1), (i + 0.5) / chapters.length];
-  }
-  return { new: ['fresh', 'New'], read: ['done', 'Finished'] }[d.mark] || ['', ''];
-};
-const tabs = el('div');
-tabs.id = 'tabs';
-by('row').append(tabs);
-/* more = the mouse rests on it */
-function tell(p, more) {
-  const [kind, word, extra, part] = markOf(p.d),
-    says = more ? (p.i === mid() ? extra || word : p.d.h) : word,
-    key = kind + says + (part || '');
-  if (!p.tab) {
-    p.tab = el('div', 'tab', '<b></b>');
-    tabs.append(p.tab);
-  }
-  if (p.tab.key === key) return;
-  const b = p.tab.firstChild,
-    first = !p.tab.key;
-  p.tab.key = key;
-  p.tab.className = 'tab ' + (kind || 'plain') + (says ? '' : ' mute') + (says === word ? '' : ' told');
-  p.tab.style.setProperty('--part', part || 0);
-  const wide = t => {
-    b.textContent = t;
-    b.style.position = 'absolute';
-    const w = Math.ceil(b.offsetWidth);
-    b.style.position = '';
-    return w;
+/* while it runs, a letter is replaced by others of about the same width */
+const LIKE = ['0123456789', 'ijltfr', 'mw', 'ABCDEGHKNORSTUVX', 'aceghknopsuvxyz'],
+  other = c => {
+    if (!/[\p{L}\d]/u.test(c)) return c;
+    const L = LIKE.find(x => x.includes(c)) || (c === c.toLowerCase() ? LIKE[4] : LIKE[3]);
+    return L[Math.floor(Math.random() * L.length)];
+  },
+  middleOf = b => {
+    const q = b.getBoundingClientRect();
+    return q.left + q.width / 2;
   };
-  if (word) p.wide = wide(word) + 22;
-  if (says) p.tab.style.width = (p.room = wide(says) + 22) + 'px';
-  if (!first && says && !calm.matches)
-    b.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, easing: 'ease-out' });
+/* the old letters turn into the new ones, from left to right, each through a few others, and on the way they move to their new places. What is too much is deleted from the end, what is missing is typed */
+function retype(box, text) {
+  if (box.getAttribute('aria-label') === text) return;
+  box.stop?.();
+  const old = (box.letters || []).filter(b => b.style.opacity !== '0').map(b => ({ c: b.textContent, x: middleOf(b) }));
+  setText(box, text);
+  const L = box.letters;
+  if (calm.matches || document.hidden || move || !old.length || !L.length) return;
+  const home = box.getBoundingClientRect(),
+    beat = TYPE.wave / Math.max(L.length, old.length),
+    /* what has no pair goes along with the last letter that has one, so letters never run over each other */
+    last = Math.min(L.length, old.length) - 1,
+    shift = old[last].x - middleOf(L[last]),
+    all = L.map((b, i) => ({
+      b,
+      c: b.c,
+      old: old[i]?.c,
+      dx: old[i] ? old[i].x - middleOf(b) : shift,
+      from: i * beat,
+      no: -1,
+    })),
+    more = old.slice(L.length).map(({ c, x }, i, A) => {
+      const b = el('i', 'extra');
+      b.textContent = c;
+      b.style.left = x - home.left + 'px';
+      box.append(b);
+      return { b, till: ((A.length - i) * TYPE.glide * 0.5) / A.length };
+    }),
+    t0 = performance.now();
+  let id = 0;
+  const step = t => {
+    t = Math.max(0, t - t0);
+    const way = 1 - softly(near01(t / TYPE.glide));
+    for (const q of all) {
+      const no = Math.floor(((t - q.from) / TYPE.run) * 3),
+        now = no < 0 ? -1 : Math.min(3, no);
+      if (now !== q.no) {
+        q.no = now;
+        q.b.textContent = now === 3 ? q.c : other(q.c);
+        q.b.style.opacity = '';
+      }
+      if (q.no < 0) q.old ? (q.b.textContent = q.old) : (q.b.style.opacity = 0);
+      q.b.style.transform = way && q.dx ? `translateX(${(q.dx * way).toFixed(2)}px)` : '';
+    }
+    for (const q of more) {
+      if (t > q.till) q.b.remove();
+      else q.b.style.translate = `${(shift * (way - 1)).toFixed(2)}px`;
+    }
+    if (t < Math.max(TYPE.glide, TYPE.wave + TYPE.run)) id = requestAnimationFrame(step);
+    else box.stop = null;
+  };
+  box.stop = () => {
+    cancelAnimationFrame(id);
+    box.stop = null;
+  };
+  step(t0);
 }
 
-/* x, y = the middle of the lower edge, span = how much of the cover is seen, lean = how the edge slopes. A tab that has no room between its neighbors is not shown, only the ones right beside the front always are */
-function seatTab(p, x, y, far, span, lean, c) {
-  if (!p.tab) tell(p);
-  const front = Math.max(0, 1 - far),
-    k = 0.8 + 0.2 * front,
-    open = p.i === talk,
-    w = (p.room || 0) * k,
-    room = near01((span - (p.wide || 0) * k + 26) / 8),
-    S = p.tab.style;
-  /* a long name stays on the screen */
-  if (open) x = Math.max(-c + w / 2 + 12, Math.min(c - w / 2 - 12, x));
-  S.opacity = flow.slow ? 0 : open ? 1 : near01(p.q.o * 1.5 - 0.5) * Math.max(room, near01((1.9 - far) * 2));
-  S.zIndex = open ? 300 : 200 - Math.round(far * 10);
-  /* it lies a little over the cover, so a tilt moves it more */
-  S.transform = `translate(${(x + c + p.ry * 0.7).toFixed(2)}px,${(y + PH / 2 - p.rx * 0.5).toFixed(2)}px) translate(-50%,-50%) skewY(${(open ? 0 : Math.atan(lean) * Math.min(1, far)).toFixed(4)}rad) scale(${k.toFixed(3)}) perspective(300px) rotateX(${p.rx.toFixed(2)}deg) rotateY(${p.ry.toFixed(2)}deg)`;
-}
-/* the tab opens when the mouse has stayed on a cover for a moment. A mouse that only passes by changes nothing */
-let talk = -1,
-  tabTimer = 0,
-  lastOn = -1;
-function rested(i) {
-  if (flow.finger || flow.drag?.moved) i = -1;
-  if (i === lastOn) return;
-  lastOn = i;
-  clearTimeout(tabTimer);
-  if (talk >= 0 && talk !== i) {
-    const was = PICS[talk];
-    talk = -1;
-    tell(was);
-  }
-  if (i >= 0)
-    tabTimer = setTimeout(() => {
-      talk = i;
-      tell(PICS[i], true);
-      place();
-    }, 320);
-}
+/* the marks: New, Reading, Finished. A square label in the look of the chapter list. It is a part of its cover: the painter draws both with the same matrix, the label a little nearer to the reader. So it tilts, bends, blurs and hides with its cover, and a tilt moves it a little more than the picture behind it */
+const MARKS = ['New', 'Reading', 'Finished'],
+  markOf = d => (d.mark === undefined ? +!!stopped : ({ new: 0, read: 2 }[d.mark] ?? -1)),
+  /* the line under the title. Where the reader has stopped stands there at once */
+  lineOf1 = d => {
+    const i = d.mark === undefined && stopped ? chapters.findIndex(c => c.id === stopped.id) : -1;
+    return [d.date[1], i < 0 ? d.more : `Chapter ${i + 1} of ${chapters.length}`, d.lang];
+  };
+/* the three labels as pictures, four times their size, with an empty edge all around that keeps them smooth when they tilt */
+const marksDrawn = (paper, ink) =>
+  MARKS.map((t, i) => {
+    const c = Object.assign(document.createElement('canvas'), { width: 512, height: 160 }),
+      g = c.getContext('2d');
+    g.font = `560 68px ${getComputedStyle(root).getPropertyValue('--show')}`;
+    g.letterSpacing = '1px';
+    const w = Math.round(g.measureText(t).width) + 88;
+    g.fillStyle = i < 2 ? ink : paper;
+    g.fillRect(256 - w / 2, 16, w, 128);
+    g.fillStyle = g.strokeStyle = i < 2 ? paper : ink;
+    g.globalAlpha = i < 2 ? 1 : 0.65;
+    g.lineWidth = 1.4;
+    g.textAlign = 'center';
+    g.fillText(t, 256, 103);
+    g.strokeText(t, 256, 103);
+    return c;
+  });
 
 /* which wheel: only for the test, to compare them */
+const SHAPES = [...Object.keys(WHEELS), 'fan', 'fan2'];
 let wheel = null,
   shape = 'records';
 try {
-  shape = WHEELS[localStorage.wheel] ? localStorage.wheel : shape;
+  shape = SHAPES.includes(localStorage.wheel) ? localStorage.wheel : shape;
 } catch {}
 {
   const m = /[?&]wheel=(\w+)/.exec(location.search)?.[1];
-  if (WHEELS[m]) shape = m;
+  if (SHAPES.includes(m)) shape = m;
 }
 const choice = el(
   'div',
   '',
-  '<button data-w="records">Records</button><button data-w="toward">Toward you</button><button data-w="away">Away from you</button>',
+  '<button data-w="records">Records</button><button data-w="toward">Toward you</button><button data-w="away">Away from you</button><button data-w="fan">Fan, left to right</button><button data-w="fan2">Fan, right to left</button>',
 );
 choice.id = 'pick';
 by('cover').append(choice);
@@ -533,7 +520,9 @@ choice.addEventListener('click', e => {
     localStorage.wheel = k;
   } catch {}
   fit();
-  if (!calm.matches) rowEl.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 360, easing: 'ease-out' });
+  if (!calm.matches)
+    for (const x of [slats, rowEl, about])
+      x.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 360, easing: 'ease-out' });
 });
 
 /* the first moment on the site: the title comes from above, the caption from below, the wheel turns in and stops at the article */

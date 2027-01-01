@@ -92,14 +92,12 @@ function say() {
   PICS.forEach(p => p.a.classList.toggle('hot', p.i === under || p.i === flow.kept));
   const i = flow.drag?.moved ? wrap(Math.round(flow.at)) : mid();
   if (i === said || (said >= 0 && (flow.drag?.moved ? flow.rush > 0.2 : Math.abs(flow.to - flow.at) > 1.3))) return;
-  const { d } = PICS[i],
-    change = () => {
-      about.classList.toggle('long', d.h.length > 38);
-      about.firstChild.textContent = d.h;
-      about.children[1].innerHTML = `<time datetime="${d.date[0]}">${d.date[1]}</time><span>${d.more}</span><span>${d.lang}</span>`;
-    };
-  said < 0 ? change() : retype(change);
   said = i;
+  const { d } = PICS[i],
+    line = about.children[1];
+  if (!line.children.length) line.append(el('span'), el('span'), el('span'));
+  retype(about.firstChild, d.h);
+  lineOf1(d).forEach((t, k) => retype(line.children[k], t));
 }
 function stir() {
   if (!ticking) {
@@ -156,6 +154,7 @@ function tick(now) {
     spring(p, 'ry', lean * p.ty, K, 0.01, soft);
     if (!down && !p.s && !p.rx && !p.ry) p.touched = false;
   }
+  if (fanned()) moveLens(spring);
   const was = under;
   place();
   if (was !== under) rest++;
@@ -173,6 +172,7 @@ const spotOf = (M, x, y, z = 0) => {
   return [q.x / q.w, q.y / q.w];
 };
 function place() {
+  if (fanned()) return placeFan();
   if (!shelf.clientWidth || !PW || !wheel) return;
   const { at, mx } = flow,
     c = shelf.clientWidth / 2,
@@ -188,8 +188,6 @@ function place() {
   }
   const near = [...PICS].sort((a, b) => Math.abs(a.d1) - Math.abs(b.d1));
   /* from the front one to the farthest: what lies nearer covers what is behind it */
-  let left = Infinity,
-    right = -Infinity;
   for (const p of near) {
     const { q, d1 } = p,
       far = Math.abs(d1),
@@ -203,10 +201,7 @@ function place() {
       seen = q.o > 0.02 && l < c && r > -c && r > l && E - q.z * PW > PW * 0.3,
       S = p.a.style;
     if (p.seen !== seen) S.visibility = (p.seen = seen) ? '' : 'hidden';
-    if (!seen) {
-      if (p.tab) p.tab.style.opacity = 0;
-      continue;
-    }
+    if (!seen) continue;
     const u = (mx - c - (l + r) / 2) / Math.max(1, (r - l) / 2),
       high = ly + (ry - ly) * (near01((mx - c - l) / (r - l)) || 0),
       v = my / high;
@@ -232,38 +227,43 @@ function place() {
     const z = 100 - Math.round(far * 10),
       dim = 1 - 0.26 * side * (1 - p.h);
     if (p.z !== z) S.zIndex = p.z = z;
-    L.push({ M, bend: q.bend, i: p.i, dim, hot: p.h, o: q.o });
+    L.push({
+      M,
+      bend: q.bend,
+      i: p.i,
+      dim,
+      hot: p.h,
+      o: q.o,
+      mark: markOf(p.d),
+      side: 0.27 * Math.max(-1, Math.min(1, d1)),
+    });
     /* without the chip the page shows the covers itself */
     if (!band.draw && p.dim !== dim * q.o) S.opacity = p.dim = dim * q.o;
     if (p.h > 0.01) p.span = [l - 12 - (r - l) * 0.2, r + 12 + (r - l) * 0.2, Math.min(1, p.h * 1.5)];
-    /* the tab stands in the middle of what is seen of the lower edge */
-    const a = Math.max(-c, l > left && l < right ? right : l),
-      b = Math.min(c, r < right && r > left ? left : r),
-      x = own ? spotOf(M, 0, PH / 2)[0] : (a + b) / 2,
-      y = own ? spotOf(M, 0, PH / 2)[1] : ly + ((ry - ly) * (x - l)) / (r - l);
-    left = Math.min(left, l);
-    right = Math.max(right, r);
-    seatTab(p, x, y, far, b - a, (ry - ly) / (r - l), c);
   }
   const clear = PICS.reduce((m, p) => (p.h > 0.01 && p.seen && (!m || p.h > m[2]) ? p.span : m), null);
   band.draw?.(wheel, PW, L.reverse(), flow.rush, clear || [0, 0, 0]);
   under = flow.on && !flow.drag?.moved ? hit : -1;
   shelf.style.cursor = under >= 0 ? 'pointer' : '';
-  rested(under);
   say();
 }
 /* the caption is a part of the layout: without its text the title stands lower. After a direct opening of an article the page was measured before that, and at the end of the way home the title jumped up (bug 74) */
 const fit = () => {
+  /* after reading, the same article may say another chapter */
+  said = -1;
   say();
   const r = rowEl.offsetHeight;
+  cover.classList.toggle('slanted', fanned());
+  root.classList.toggle('leftdeck', shape === 'fan');
+  choice.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.w === shape));
   if (!shelf.clientWidth || !r) return;
+  if (fanned()) return fitFan();
   PH = r;
   PW = Math.round(r * 0.4) * 2;
   const wide = shelf.clientWidth,
     c = band.el;
   wheel = WHEELS[shape](wide / 2 / PW, wide < innerHeight);
   STEP = PW * wheel.step;
-  choice.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.w === shape));
   rowEl.style.setProperty('--W', PW + 'px');
   rowEl.classList.toggle('drawn', !!band.draw);
   if (c) {
@@ -274,13 +274,17 @@ const fit = () => {
     c.width = Math.round(wide * band.dpr);
     c.height = Math.round(h * band.dpr);
   }
-  PICS.forEach(p => tell(p));
   place();
 };
 new ResizeObserver(fit).observe(shelf);
-/* the tabs are as wide as their words, and a word gets its width with its font */
+/* the letters get their widths with their font */
 document.fonts?.ready.then(() => {
-  for (const p of PICS) if (p.tab) p.tab.key = '';
+  band.letters++;
+  for (const x of [about.firstChild, ...about.children[1].children]) {
+    const t = x.getAttribute('aria-label');
+    x.stop?.();
+    if (t) setText(x, t);
+  }
   fit();
 });
 const nose = e => {
@@ -290,10 +294,10 @@ const nose = e => {
 addEventListener('pointermove', e => {
   const D = flow.drag;
   if (D && D.id === e.pointerId) {
-    const dx = e.clientX - D.x;
+    const dx = along(e) - D.x;
     if (!D.moved && Math.abs(dx) > 6) {
       D.moved = true;
-      D.x = e.clientX;
+      D.x = along(e);
       return;
     }
     if (D.moved) {
@@ -315,7 +319,8 @@ addEventListener('pointermove', e => {
   flow.on = !page.contains('seeking');
   flow.mx = x;
   flow.my = y;
-  if (under >= 0 || (y > -PH * 1.1 && y < 12)) stir();
+  if (fanned()) aimFan(e.clientX, e.clientY);
+  if (fanned() || under >= 0 || (y > -PH * 1.1 && y < 12)) stir();
 });
 root.addEventListener('pointerleave', e => {
   /* a finger also leaves when it is lifted, and that is not the end of the press */
@@ -343,11 +348,13 @@ const calmed = () => {
   say();
 };
 /* scrolling by hand: a finger, a held mouse button or two fingers sideways on a trackpad */
-shelf.addEventListener('pointerdown', e => {
-  if (e.button || PICS.length < 2) return;
-  flow.slid = false;
-  flow.drag = { id: e.pointerId, x: e.clientX, at: flow.at, t: e.timeStamp, v: 0, moved: false };
-});
+const along = e => (fanned() ? e.clientY : e.clientX),
+  grab = e => {
+    if (e.button || PICS.length < 2) return;
+    flow.slid = false;
+    flow.drag = { id: e.pointerId, x: along(e), at: flow.at, t: e.timeStamp, v: 0, moved: false };
+  };
+for (const x of [shelf, slats]) x.addEventListener('pointerdown', grab);
 const drop = e => {
   const D = flow.drag;
   if (!D || D.id !== e.pointerId) return;
@@ -369,6 +376,12 @@ cover.addEventListener(
   e => {
     if (PICS.length < 2 || e.ctrlKey) return;
     e.preventDefault();
+    if (fanned()) {
+      flow.to += ((e.deltaY + e.deltaX) * (e.deltaMode ? 33 : 1)) / 100;
+      clearTimeout(flow.free);
+      flow.free = setTimeout(() => turnFan(Math.round(flow.to)), 140);
+      return stir();
+    }
     if (Math.abs(e.deltaX) <= Math.abs(e.deltaY)) {
       /* the wheel of a mouse: one notch is one article */
       if (e.timeStamp - flow.last > 200) flow.sum = 0;
@@ -401,3 +414,4 @@ shelf.addEventListener('click', e => {
     visit(PICS[i].d.to);
   }
 });
+resume();
