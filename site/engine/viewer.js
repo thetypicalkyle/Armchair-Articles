@@ -187,7 +187,23 @@ const closeViewer = back => {
   last?.focus?.({ preventScroll: true });
   if (back !== false) dropBackStep();
 };
+/* a link to another place of the site in a window: first the window goes home, then the page goes there. The window leaves with a step back of the browser, so the new address is written after that step */
+const goAfterClosing = a => {
+  closeViewer();
+  const go = () =>
+    whenShut(() => {
+      a.click();
+      a.remove();
+    });
+  apple ? go() : addEventListener('popstate', () => setTimeout(go), { once: true });
+};
 view.addEventListener('click', e => {
+  const inner = e.target.closest('a:not([target])');
+  if (inner && !e.ctrlKey && !e.metaKey && !e.shiftKey) {
+    e.preventDefault();
+    e.stopPropagation();
+    return goAfterClosing(Object.assign(document.body.appendChild(el('a')), { href: inner.href, hidden: true }));
+  }
   if (e.target.closest('#shut')) closeViewer();
   else if (wasDragged()) return;
   else if (e.target.closest('.pic')) tapPhoto(e);

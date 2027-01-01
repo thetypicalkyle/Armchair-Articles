@@ -1,6 +1,6 @@
 /* the home page: the wheel of articles. One number turns it, flow.at. Every cover is a link that stands where the law of the wheel says (wheel.js), and the painter draws it there (painter.js). Here is everything that moves and how it looks now. What the mouse, a finger and the keys do with it: turning.js */
 import { drawCaption } from './caption.js';
-import { chapterCount } from './content.js';
+import { infoLine } from './content.js';
 import { loadNear } from './covers.js';
 import { byId, cover, el, handheld, root, ROOT } from './core.js';
 import { forgetTold, noMouse, readLabels, tellLater, tells, toneOf, wordsOf } from './labels.js';
@@ -11,6 +11,7 @@ import { prepareNext } from './ready.js';
 import { article } from './state.js';
 import { lens, near01, pointUnder, seenAt, wheelOf } from './wheel.js';
 export {
+  addFlap,
   shelf,
   PICS,
   flow,
@@ -36,17 +37,23 @@ export {
 const shelf = byId('shelf'),
   rowEl = byId('row'),
   /* d = the article, a = its link, place = how far from the front it stands, q = its place on the wheel, label = what its label says. Each has its own h (how far it is raised), rx and ry (tilt), s (how deep it is pressed), here (its picture has come) and told (its label says how much is read), all moved by springs, v = their speeds. tx and ty = where it wants to tilt. rate = how fast it leaves with the page */
-  PICS = ARTICLES.map((d, i) => {
+  flapOf = (d, i) => {
     const a = el('a', 'flap', '<img alt="" draggable="false">');
     a.href = ROOT + d.id + '/';
-    a.setAttribute('aria-label', [d.title, d.date[1], chapterCount(d)].join(', '));
+    a.setAttribute('aria-label', infoLine(d).join(', '));
     a.draggable = false;
     rowEl.append(a);
     return {
       ...{ d, a, i, place: 0, q: null, label: null, came: false, rate: 1, touched: false, tx: 0, ty: 0 },
       ...{ h: 0, vh: 0, rx: 0, vrx: 0, ry: 0, vry: 0, s: 0, vs: 0, here: 0, vhere: 0, told: 0, vtold: 0 },
     };
-  });
+  },
+  PICS = ARTICLES.map(flapOf);
+/* one more cover at the place no: an article has been added (the editor) */
+const addFlap = (d, no) => {
+  PICS.splice(no, 0, flapOf(d, no));
+  PICS.forEach((p, i) => (p.i = i));
+};
 /* at = the article in front now (a fraction while it turns), to = where it turns, mx and my = mouse from the left edge and from the bottom of the covers, on = the mouse counts, still = it has not moved since then, rush = how fast the wheel turns, 0 to 1, dark = 0 to 1, the colors between the two themes */
 const flow = {
   at: 0,
@@ -66,13 +73,13 @@ const flow = {
   vdark: 0,
 };
 /* with many articles the wheel has no end: at and to grow without limit, wrapNo returns the number of the article, slotOf its place nearest to the front */
-const endNo = PICS.length - 1,
-  endless = PICS.length > 8,
+const endNo = () => PICS.length - 1,
+  endless = () => PICS.length > 8,
   wrapNo = v => ((v % PICS.length) + PICS.length) % PICS.length,
-  nearest = v => (endless ? wrapNo(v + PICS.length / 2) - PICS.length / 2 : v),
-  keepInRow = (v, more = 0) => (endless ? v : Math.max(-more, Math.min(endNo + more, v))),
+  nearest = v => (endless() ? wrapNo(v + PICS.length / 2) - PICS.length / 2 : v),
+  keepInRow = (v, more = 0) => (endless() ? v : Math.max(-more, Math.min(endNo() + more, v))),
   middle = () => wrapNo(keepInRow(Math.round(flow.to))),
-  slotOf = i => (endless ? flow.to + nearest(i - flow.to) : i);
+  slotOf = i => (endless() ? flow.to + nearest(i - flow.to) : i);
 let underPointer = -1,
   ticking = 0,
   lastFrame = 0,
@@ -328,7 +335,7 @@ const touchFlap = (at, opens = false) => {
 /* an article covers the page: the next time the covers stand as if nobody had touched them, and the one that was read is in front, also when it was opened from the search or by its own address */
 const resetShelf = () => {
   flow.kept = underPointer = -1;
-  flow.at = flow.to = slotOf(PICS.findIndex(p => p.d === article));
+  flow.at = flow.to = slotOf(PICS.findIndex(p => p.d === (article.newest || article)));
   flow.vat = 0;
   forgetTold();
   for (const p of PICS) p.told = p.vtold = p.h = p.vh = p.rx = p.vrx = p.ry = p.vry = p.s = p.vs = 0;

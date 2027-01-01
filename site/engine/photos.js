@@ -29,7 +29,7 @@ const photoElement = (b, data) => {
     c = plain(b.caption || ''),
     [w, h, y = 50] = data.photos[b.photo];
   setPhoto(i, b.photo, w);
-  i.alt = c;
+  i.alt = b.alt || c;
   i.loading = 'lazy';
   i.decoding = 'async';
   i.style.setProperty('--ar', w / h);

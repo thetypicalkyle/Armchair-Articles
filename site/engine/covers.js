@@ -1,5 +1,5 @@
 /* the pictures of the covers. The one in front comes first and in full size, the ones beside it small, and when the page has all it needs, the large ones of those that stand near. So the page is there at once, also on a slow connection, and a site with a hundred articles loads only what is looked at */
-import { keepTrying, loaded, nap, ROOT } from './core.js';
+import { fileUrl, keepTrying, loaded, nap } from './core.js';
 import { isStill } from './home.js';
 import { painter } from './painter.js';
 export { loadCovers, loadNear, showPlain };
@@ -17,7 +17,7 @@ let all = [],
 const getPicture = async url => {
   for (let pause = 300; ; pause *= 2) {
     try {
-      const r = await fetch(ROOT + url);
+      const r = await fetch(fileUrl(url));
       if (r.ok) return await createImageBitmap(await r.blob());
     } catch {}
     await nap(pause);
@@ -67,5 +67,5 @@ async function loadNear() {
 /* without the chip: the pictures of the page itself */
 const showPlain = (L, images) =>
   images.forEach((x, i) => {
-    if (!x.src) keepTrying(x).src = ROOT + L[i].large;
+    if (!x.src) keepTrying(x).src = fileUrl(L[i].large);
   });

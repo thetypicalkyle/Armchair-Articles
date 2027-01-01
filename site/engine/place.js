@@ -1,5 +1,5 @@
 /* reading place: the chapter, the block at the top of the screen and how much of it is already read. Blocks and not pixels, so the place is right on a screen of any size and after the text changes a little */
-import { bodyClass, firstTime } from './core.js';
+import { bodyClass, firstTime, PLACE } from './core.js';
 import { ARTICLES } from './library.js';
 import { article, chapter, chapters } from './state.js';
 import { afterTransition, transition } from './motion.js';
@@ -8,9 +8,12 @@ import { restartHeader } from './header.js';
 import { near01 } from './wheel.js';
 export { placeIn, lastRead, progressOf, seenFrom, LINE, savePlace, letGoOfPlace, goToPlace };
 
+/* the editor remembers places of its own: who writes an article isn't reading it */
+const PLACES = PLACE ? 'placesEdit' : 'places',
+  FINISHED = PLACE ? 'finishedEdit' : 'finished';
 const readPlaces = () => {
   try {
-    return JSON.parse(localStorage.places) || {};
+    return JSON.parse(localStorage[PLACES]) || {};
   } catch {
     return {};
   }
@@ -20,7 +23,7 @@ let places = readPlaces();
 try {
   if (localStorage.place) {
     places[ARTICLES.find(a => a.first)?.id] ??= JSON.parse(localStorage.place);
-    localStorage.places = JSON.stringify(places);
+    localStorage[PLACES] = JSON.stringify(places);
     localStorage.removeItem('place');
   }
 } catch {}
@@ -35,7 +38,7 @@ const lastRead = () =>
 /* the articles that were read to the end */
 let finished = [];
 try {
-  const was = JSON.parse(localStorage.finished);
+  const was = JSON.parse(localStorage[FINISHED]);
   if (Array.isArray(was)) finished = was;
 } catch {}
 /* for the label of an article (labels.js). An article that was only opened and stands at its very start is not being read yet, its part is 0. One read to the end stays finished until it is read again from an earlier place. part = null: there is no place in it, opened = something of it was read once */
@@ -77,8 +80,8 @@ const savePlace = () => {
     places[article.id] = { id: chapter.id, i, k, part, at: Date.now() };
   }
   try {
-    localStorage.places = JSON.stringify(places);
-    localStorage.finished = JSON.stringify(finished);
+    localStorage[PLACES] = JSON.stringify(places);
+    localStorage[FINISHED] = JSON.stringify(finished);
   } catch {}
 };
 /* returnedTo = the place just returned to. If a font arrives a little later, the lines move and the place is found again, until the reader moves on */

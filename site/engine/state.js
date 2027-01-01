@@ -2,7 +2,7 @@
 import { main } from './core.js';
 import { buildArticle } from './article.js';
 import { listChapters } from './chapters.js';
-export { chapter, setChapter, article, chapters, chaptersOf, putInPage, source };
+export { rebuild, chapter, setChapter, article, chapters, chaptersOf, putInPage, source };
 
 let chapter;
 const setChapter = c => (chapter = c);
@@ -19,6 +19,18 @@ const putInPage = a => {
   main.lang = a.language;
   main.replaceChildren(...chapters.map(c => c.a));
   listChapters();
+};
+/* the chapters are made anew from the data: one was added, moved or removed (the editor). The open one stays open, unless it is the one that is gone */
+const rebuild = a => {
+  const c = chapter?.article === a && a.data.chapters.indexOf(chapter.data);
+  a.built = null;
+  if (a !== article) return;
+  article = null;
+  putInPage(a);
+  if (c !== false && c >= 0) {
+    setChapter(chapters[c]);
+    chapter.a.hidden = false;
+  }
 };
 /* a source of the open article */
 const source = k => article.data.sources[k];

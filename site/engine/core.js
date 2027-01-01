@@ -16,6 +16,9 @@ export {
   apple,
   handheld,
   ROOT,
+  PLACE,
+  own,
+  fileUrl,
   firstTime,
   markOpened,
   photoUrl,
@@ -63,7 +66,12 @@ const handheld = {
 handy();
 
 /* the root of the site. Every file is asked for from here: the page may lie in the folder of an article, and its address changes while the reader goes around */
-const ROOT = new URL(root.dataset.root || './', location.href).pathname;
+const ROOT = new URL(root.dataset.root || './', location.href).pathname,
+  /* the editor is the same site at other addresses: /moon/edit/ instead of /moon/. Empty for a reader */
+  PLACE = root.dataset.place || '';
+/* files that are not on the site yet, by their addresses: only the editor puts something here */
+const own = new Map(),
+  fileUrl = f => own.get(f.split('?')[0]) || ROOT + f;
 /* START (content.js) was raised: the site begins anew once on this device.
    firstTime = the article has not been opened from the home page since then, so the first time it opens slowly, from its title. Until that no reading place is written: a tab left open on a chapter would write one at once, and the slow opening would never be seen (bug 82) */
 let firstTime = false;
@@ -82,8 +90,8 @@ const markOpened = () => {
   } catch {}
 };
 /* photos: the needed size in the article, small ones in lists. wide = the width of the photo itself */
-const photoUrl = f => ROOT + photoFile(f),
-  smallUrl = f => ROOT + photoFile(f, 300);
+const photoUrl = f => fileUrl(photoFile(f)),
+  smallUrl = f => fileUrl(photoFile(f, 300));
 /* a phone loses its connection for a moment all the time. A picture whose loading broke off tries again, each time after a longer pause. Before, it stayed an empty place until the page was opened anew (bug 134) */
 const keepTrying = i => {
   let pause = 300;
@@ -93,7 +101,7 @@ const keepTrying = i => {
 const setPhoto = (i, f, wide, sizes = '(max-width:700px) 100vw, 820px') => {
   if (wide > 900) {
     i.sizes = sizes;
-    i.srcset = `${ROOT + photoFile(f, 900)} 900w, ${photoUrl(f)} ${wide}w`;
+    i.srcset = `${fileUrl(photoFile(f, 900))} 900w, ${photoUrl(f)} ${wide}w`;
   }
   i.src = photoUrl(f);
   return keepTrying(i);

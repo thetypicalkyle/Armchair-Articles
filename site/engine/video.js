@@ -1,9 +1,9 @@
 /* video: nothing starts by itself, only one plays */
-import { el, photoUrl, ROOT } from './core.js';
+import { el, fileUrl, photoUrl } from './core.js';
 import { afterTransition } from './motion.js';
 import { figure } from './text.js';
 import { loadAhead } from './photos.js';
-export { players, pauseVideos, scrolledAt, nearScreen, videoFile, dropSparePlayers, youtubePlayer };
+export { players, pauseVideos, scrolledAt, nearScreen, videoFile, dropSparePlayers, youtubePlayer, vimeoPlayer };
 
 let serial = 0;
 const players = [],
@@ -27,7 +27,7 @@ const nearScreen = new IntersectionObserver(
 );
 function videoFile(b, data) {
   const v = el('video');
-  v.src = `${ROOT}media/${b.video}.mp4`;
+  v.src = fileUrl(`media/${b.video}.mp4`);
   v.dataset.poster = photoUrl('p_' + b.video);
   loadAhead.observe(v);
   v.preload = 'none';
@@ -234,5 +234,33 @@ function youtubePlayer(b, under) {
   };
   nearScreen.observe(f);
   f.me = me;
+  return f;
+}
+/* Vimeo: its own player, loaded when the reader comes near. It tells when it plays, so the other videos stop, and stops when another one plays */
+const VIMEO = 'https://player.vimeo.com';
+function vimeoPlayer(b, data) {
+  const w = el('div', 'yt'),
+    f = figure(w, b, data);
+  let fr = null;
+  const say = (method, value) => fr?.contentWindow?.postMessage(JSON.stringify({ method, value }), VIMEO),
+    me = { pause: () => say('pause'), b, info: () => ({ state: 0 }) };
+  players.push(me);
+  if (b.shape) f.style.setProperty('--ar', b.shape.replace(':', '/'));
+  f.seen = on => {
+    if (!on || fr) return;
+    fr = el('iframe');
+    fr.title = 'Video';
+    fr.allow = 'fullscreen; picture-in-picture; encrypted-media';
+    fr.allowFullscreen = true;
+    fr.src = `${VIMEO}/video/${b.id}?dnt=1${b.key ? '&h=' + b.key : ''}${b.from ? '#t=' + b.from + 's' : ''}`;
+    w.append(fr);
+  };
+  addEventListener('message', e => {
+    if (e.origin !== VIMEO || e.source !== fr?.contentWindow) return;
+    const { event } = typeof e.data === 'string' ? JSON.parse(e.data) : e.data;
+    if (event === 'ready') say('addEventListener', 'play');
+    if (event === 'play') pauseVideos(me);
+  });
+  nearScreen.observe(f);
   return f;
 }

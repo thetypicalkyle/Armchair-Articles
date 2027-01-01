@@ -1,5 +1,5 @@
 /* the title and the line under the covers. They always name the article in front */
-import { chapterCount } from './content.js';
+import { infoLine } from './content.js';
 import { byId, el } from './core.js';
 import { flow, keepInRow, middle, PICS, wrapNo } from './home.js';
 import { askAhead } from './ready.js';
@@ -22,7 +22,5 @@ function drawCaption(anew) {
   askAhead(i);
   const { d } = PICS[i];
   lines[1].dateTime = d.date[0];
-  [d.title, d.date[1], chapterCount(d), `(${d.language.toUpperCase()})`].forEach((t, k) =>
-    anew ? setText(lines[k], t) : retype(lines[k], t),
-  );
+  infoLine(d).forEach((t, k) => (anew ? setText(lines[k], t) : retype(lines[k], t)));
 }

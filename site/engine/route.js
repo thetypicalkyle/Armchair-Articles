@@ -12,6 +12,7 @@ import {
   spot,
   whenDecoded,
 } from './core.js';
+import { guest } from './guest.js';
 import { loadArticle } from './library.js';
 import { chapter, chapters, putInPage, setChapter } from './state.js';
 import { addressOfLink, chapterAt, currentAddress, fullAddress, splitAddress, writeAddress } from './address.js';
@@ -59,7 +60,10 @@ function showPage(h, jump) {
   endHighlight();
   if (chapter !== c) {
     pauseVideos();
-    if (c) putInPage(c.article);
+    if (c) {
+      putInPage(c.article);
+      guest.chapter?.(c);
+    }
     chapters.forEach(x => {
       x.a.hidden = x !== c;
       x.leaf?.classList.toggle('cur', x === c);

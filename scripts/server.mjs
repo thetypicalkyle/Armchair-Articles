@@ -20,6 +20,9 @@ const TYPE = {
   '.svg': 'image/svg+xml',
   '.ico': 'image/x-icon',
   '.mp4': 'video/mp4',
+  '.pdf': 'application/pdf',
+  '.mp3': 'audio/mpeg',
+  '.m4a': 'audio/mp4',
 };
 export const files = dir =>
   fs
@@ -60,9 +63,17 @@ export const serve = (port = 0, dir = SITE) =>
         return r.writeHead(200, { 'Content-Type': TYPE['.js'], 'Cache-Control': 'no-store' }).end(stamp());
       if (dir === SITE && !/^(media|fonts|style)\/|^icon/.test(p))
         try {
-          const text = fresh()[p];
-          if (text != null)
-            return r.writeHead(200, { 'Content-Type': TYPE[path.extname(p)], 'Cache-Control': 'no-cache' }).end(text);
+          const files = fresh(),
+            known = files[p] != null,
+            /* GitHub shows the page 404.html for an address that doesn't exist */
+            text = known ? files[p] : files['404.html'];
+          if (known || !/\.(?!html)\w+$/.test(p))
+            return r
+              .writeHead(known ? 200 : 404, {
+                'Content-Type': TYPE[path.extname(p)] || TYPE['.html'],
+                'Cache-Control': 'no-cache',
+              })
+              .end(text);
         } catch (e) {
           console.log('  ' + e.message);
           return r.writeHead(500).end(e.message);

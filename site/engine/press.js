@@ -23,7 +23,7 @@ const SINK = 150,
     x = 0,
     y = 0,
     hand = false;
-  const PRESS = '.flap,figure>img,.reel img,.ref,.in,.open,.leaf,.next a,button';
+  const PRESS = '.flap,figure>img,.reel img,.ref,.in,.open,.card,.leaf,.next a,button';
   const on = () => {
     clearTimeout(wait);
     wait = 0;

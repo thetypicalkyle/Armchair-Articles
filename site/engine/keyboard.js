@@ -27,7 +27,10 @@ const stepChapter = d => {
   const n = chapters[chapters.indexOf(at) + d];
   if (n) visit(n.way);
 };
+/* somebody writes here (the editor): the keys belong to the text */
+const writing = e => !!e.target.closest?.('[contenteditable=true],input:not([type=range]):not(#find),textarea');
 addEventListener('keydown', e => {
+  if (e.defaultPrevented) return;
   if (!view.hidden && !closing) {
     if (e.key === 'Escape') {
       e.preventDefault();
@@ -35,7 +38,7 @@ addEventListener('keydown', e => {
     }
     const n = stage.querySelector('.read'),
       d = { ArrowDown: 60, ArrowUp: -60, PageDown: 400, PageUp: -400 }[e.key];
-    if (n && d) {
+    if (n && d && !writing(e)) {
       e.preventDefault();
       n.scrollBy({ top: d, behavior: 'smooth' });
     }
@@ -77,7 +80,8 @@ addEventListener('keydown', e => {
     }
     return;
   }
-  if (e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || e.target.closest?.('input,video,.cmp,.duo')) return;
+  if (e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || writing(e) || e.target.closest?.('input,video,.cmp,.duo'))
+    return;
   if (e.key === '/' || e.code === 'Slash') {
     e.preventDefault();
     openSearch();

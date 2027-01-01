@@ -3,6 +3,7 @@ import { bodyClass, byId, cover, root } from './core.js';
 import { transition } from './motion.js';
 import { neverMind, visit } from './route.js';
 import { chapter } from './state.js';
+import { guest } from './guest.js';
 import {
   coverHeight,
   inFront,
@@ -24,15 +25,20 @@ let slid = false;
 /* the cover a click belongs to */
 const pressedNo = (e, own) =>
   !e.detail ? own : inFront(...fromShelf(e)) ? middle() : underPointer >= 0 ? underPointer : own;
-for (const { a, i } of PICS) {
-  a.addEventListener('click', e => {
-    if (e.ctrlKey || e.metaKey || e.shiftKey) return;
-    if (slid || i !== middle() || pressedNo(e, i) !== i) e.preventDefault();
-  });
-  a.addEventListener('focus', () => {
-    if (a.matches(':focus-visible') && i !== middle()) turnTo(slotOf(i));
-  });
-}
+const ownNo = e => PICS.findIndex(p => p.a === e.target.closest('.flap'));
+shelf.addEventListener('focusin', e => {
+  const i = ownNo(e);
+  if (i >= 0 && PICS[i].a.matches(':focus-visible') && i !== middle()) turnTo(slotOf(i));
+});
+/* opens the article in front, or does what the editor wants with it */
+const openFront = e => {
+  const { d } = PICS[middle()];
+  if (guest.press?.(d)) return e.preventDefault();
+  if (!e.target.closest('.flap') || ownNo(e) !== middle()) {
+    e.preventDefault();
+    visit(d.id + '/');
+  }
+};
 addEventListener('pointermove', e => {
   const D = flow.drag;
   if (D && D.id === e.pointerId) {
@@ -135,16 +141,13 @@ cover.addEventListener(
   },
   { passive: false },
 );
-byId('about').addEventListener('click', () => visit(PICS[middle()].d.id + '/'));
-/* the mouse clicks the raised picture, even if its corner has tilted away and nothing is under the pointer */
+byId('about').addEventListener('click', openFront);
+/* the mouse clicks the raised picture, even if its corner has tilted away and nothing is under the pointer. A cover at the side comes to the front first */
 shelf.addEventListener('click', e => {
-  if (slid || e.ctrlKey || e.metaKey || e.shiftKey) return;
-  const own = PICS.findIndex(p => p.a === e.target.closest('.flap')),
+  if (e.ctrlKey || e.metaKey || e.shiftKey) return;
+  const own = ownNo(e),
     i = pressedNo(e, own);
-  if (i < 0) return;
-  if (i !== middle()) turnTo(slotOf(i));
-  else if (own !== i) {
-    e.preventDefault();
-    visit(PICS[i].d.id + '/');
-  }
+  if (slid || i !== middle()) e.preventDefault();
+  if (slid || i < 0) return;
+  i === middle() ? openFront(e) : turnTo(slotOf(i));
 });

@@ -4,7 +4,8 @@ import { kindOf } from './content.js';
 import { el, setPhoto, whenDecoded } from './core.js';
 import { caption, captionOf, escapeHtml, figure, markup, sourceLink, typography } from './text.js';
 import { loadAhead, photoElement, TALL } from './photos.js';
-import { videoFile, youtubePlayer } from './video.js';
+import { videoFile, vimeoPlayer, youtubePlayer } from './video.js';
+import { articleCard, card, list, pdf, quote, sound } from './inserts.js';
 export { buildBlock };
 
 /* comparison slider */
@@ -204,9 +205,16 @@ const BLOCKS = {
   photos: photoReel,
   video: videoFile,
   youtube: (b, data) => youtubePlayer(b, captionOf(b, data)),
+  vimeo: vimeoPlayer,
   compare: comparison,
   experiment: experiment,
   bars,
   table,
+  quote,
+  list,
+  sound,
+  card,
+  article: articleCard,
+  pdf,
 };
 const buildBlock = (b, data) => BLOCKS[kindOf(b)](b, data);

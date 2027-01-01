@@ -5,6 +5,7 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { prepare } from './images.mjs';
 import { build } from './build.mjs';
+import { takeFromSite } from './take.mjs';
 import { ROOT, host } from './tools.mjs';
 
 const [note = 'Update the test site'] = process.argv.slice(2).filter(a => !a.startsWith('--')),
@@ -17,8 +18,11 @@ const [note = 'Update the test site'] = process.argv.slice(2).filter(a => !a.sta
   },
   version = new Date().toISOString().replace(/\D/g, '').slice(0, 14);
 
-await prepare();
 git(ROOT, 'fetch', '-q', 'origin', 'main');
+/* what the author has published from the editor since the last time belongs to the site too */
+const taken = takeFromSite('origin/main');
+if (taken.length) console.log(`From the editor: ${taken.join(', ')}. Commit it with the source.`);
+await prepare();
 git(ROOT, 'worktree', 'add', '-q', '--detach', OUT, 'origin/main');
 try {
   for (const f of fs.readdirSync(OUT)) if (f !== '.git') fs.rmSync(path.join(OUT, f), { recursive: true });

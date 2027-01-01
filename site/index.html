@@ -4,7 +4,7 @@
 <!-- the template of every page. scripts/page.js fills in what differs: the title, the card for chats, what loads first and the list of the articles -->
 <meta charset="utf-8">
 <!-- the browser loads and runs only what is listed here. Rules and the list of addresses: rules/global-check.md. After a change in a script inside this file its sha256 has to change too, the check prints the new one -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-Y5JlG5M35jTBtk+tVWs17xrTB28x3lCGAhyezMTNsAc=' 'sha256-hNZ8xRW5hEibh+kjINug6H26YbujAiMZlIcAeqOcLcs='; style-src 'self'; style-src-attr 'unsafe-inline'; font-src 'self'; media-src 'self'; img-src 'self' data: https://i.ytimg.com https://commons.wikimedia.org https://upload.wikimedia.org https://images-assets.nasa.gov; connect-src 'self' https://images-api.nasa.gov; frame-src https://www.youtube.com https://www.youtube-nocookie.com; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-Y5JlG5M35jTBtk+tVWs17xrTB28x3lCGAhyezMTNsAc=' 'sha256-hNZ8xRW5hEibh+kjINug6H26YbujAiMZlIcAeqOcLcs='; style-src 'self'; style-src-attr 'unsafe-inline'; font-src 'self'; media-src 'self'; img-src 'self' data: https://i.ytimg.com https://commons.wikimedia.org https://upload.wikimedia.org https://images-assets.nasa.gov; connect-src 'self' https://images-api.nasa.gov; frame-src https://www.youtube.com https://www.youtube-nocookie.com https://player.vimeo.com; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Armchair Articles</title>
 <meta name="color-scheme" content="light dark">
@@ -16,6 +16,7 @@
 <link rel="stylesheet" href="style/header.css">
 <link rel="stylesheet" href="style/home.css">
 <link rel="stylesheet" href="style/article.css">
+<link rel="stylesheet" href="style/inserts.css">
 <link rel="stylesheet" href="style/chapters.css">
 <link rel="stylesheet" href="style/search.css">
 <link rel="stylesheet" href="style/viewer.css">

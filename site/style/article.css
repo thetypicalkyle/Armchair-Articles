@@ -53,6 +53,10 @@ h2 {
 .run p + p {
   margin-top: 0.85em;
 }
+/* a text shorter than its large first letter keeps what comes next away from it */
+.run:has(.drop) {
+  display: flow-root;
+}
 /* the drop cap is cropped to its height, so selecting it doesn't cover the next lines */
 .drop {
   float: left;
@@ -386,6 +390,9 @@ video {
 .bars {
   padding: clamp(24px, 3vw, 40px);
   background: var(--soft);
+}
+.bars h3:empty {
+  display: none;
 }
 .bars h3 {
   font: 400 var(--d3)/1.14 var(--show);

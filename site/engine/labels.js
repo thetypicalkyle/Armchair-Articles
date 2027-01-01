@@ -1,5 +1,6 @@
 /* the label of a cover: where the reader is with the article. New = it came out less than a month ago and nothing of it was read yet. In progress = the reader went on from its very start, under the mouse it says how much is read. Finished = read to the end. The label is a part of the cover: the painter draws it with the same matrix, so it tilts, bends, gets soft and hides with the cover */
 import { root } from './core.js';
+import { guest } from './guest.js';
 import { isStill, middle, moveShelf, PICS } from './home.js';
 import { painter } from './painter.js';
 import { progressOf } from './place.js';
@@ -10,6 +11,7 @@ const MONTH = 30 * 864e5;
 const isNew = a => !progressOf(a).opened && Date.now() - new Date(a.date[0]) < MONTH;
 /* part = 0 to 1, how much is read, more = the words under the mouse */
 const labelOf = a => {
+  if (guest.label) return guest.label(a);
   const { part, finished } = progressOf(a);
   if (finished) return { says: 'Finished' };
   if (part) return { says: 'In progress', part, more: Math.max(1, Math.min(99, Math.round(part * 100))) + '%' };
@@ -31,8 +33,9 @@ const TONES = {
   ],
 };
 /* dark = 0 to 1, between the two themes */
-const toneOf = ({ says }, dark) => {
-  const [day, night] = TONES[says],
+/* like = a label with the look of another one */
+const toneOf = ({ says, like }, dark) => {
+  const [day, night] = TONES[like || says],
     t = day.map((v, i) => (v + (night[i] - v) * dark) / 255);
   return { tone: t.slice(0, 2), full: t.slice(2), shadow: 0.34 * (1 - dark) };
 };

@@ -47,19 +47,30 @@ export async function prepare() {
     }
   }
   /* an article knows the sizes of its photos, so the page keeps room for them before they load. The sizes of new ones are added here */
-  const articles = JSON.parse(fs.readFileSync(path.join(ARTICLES, 'list.json'), 'utf8')).map(({ id, version }) => {
-      const file = path.join(ARTICLES, id, `v${version}.json`);
-      return { id, file, article: JSON.parse(fs.readFileSync(file, 'utf8')) };
-    }),
+  const articles = JSON.parse(fs.readFileSync(path.join(ARTICLES, 'list.json'), 'utf8')).map(
+      ({ id, version, versions = [] }) => {
+        const read = v => JSON.parse(fs.readFileSync(path.join(ARTICLES, id, `v${v}.json`), 'utf8'));
+        return {
+          id,
+          file: path.join(ARTICLES, id, `v${version}.json`),
+          article: read(version),
+          older: versions.filter(v => v.version !== version).map(v => read(v.version)),
+        };
+      },
+    ),
     fresh = articles.filter(a => photosIn(a.article).some(n => !a.article.photos[n] && names.includes(n))),
+    /* an article written in the editor comes with its copies and covers, its originals are not here */
     cards = articles.filter(({ id, article: { cover } }) => {
+      if (!names.includes(cover.photo)) return false;
       const key = id + '-card';
       now[key] = `${now[cover.photo]} ${cover.at}`;
       return done[key] !== now[key] || CUTS.some(c => !fs.existsSync(path.join(TO, id + c.end)));
     });
   /* copies of deleted photos are removed too */
   const wanted = new Set([
-    ...names.flatMap(n => ['', '-900', '-300'].map(end => n + end + '.webp')),
+    ...[...names, ...articles.flatMap(a => [a.article, ...a.older].flatMap(photosIn))].flatMap(n =>
+      ['', '-900', '-300'].map(end => n + end + '.webp'),
+    ),
     ...articles.flatMap(a => CUTS.map(c => a.id + c.end)),
   ]);
   for (const f of fs.readdirSync(TO)) if (!wanted.has(f)) fs.rmSync(path.join(TO, f));

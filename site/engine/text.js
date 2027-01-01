@@ -1,5 +1,6 @@
 /* the text of an article is only text: nothing in it can become a part of the page's code */
-import { apple, el, main, tip } from './core.js';
+import { HIDDEN, shown } from './content.js';
+import { apple, el, main, ROOT, tip } from './core.js';
 import { chapter, source } from './state.js';
 import { deepLink, noteFor, siteName, sourceKind } from './links.js';
 export { escapeHtml, typography, sourceLink, markup, captionOf, caption, figure, hideHint };
@@ -18,18 +19,24 @@ const typography = t => {
     .replace(/ (?=[—–])/g, '\u00a0')
     .replace(/ (?=(бы|же|ли)(?![А-Яа-яё]))/g, '\u00a0');
 };
-/* text markup: [phrase](^source), [word](#chapter). data = the article it stands in */
+/* text markup: [phrase](^source), [word](#chapter), [word](/article/#chapter), *slanted*. A star or a bracket that means itself has \\ before it. data = the article it stands in */
 const sourceLink = (w, k, data) => {
   const s = data.sources[k];
-  if (!s || !/^https?:/.test(s.url)) {
+  if (!s || !(s.blocks || /^https?:/.test(s.url))) {
     console.error('no source', k);
     return w;
   }
-  return `<a class="ref" data-k="${k}" href="${deepLink(s, noteFor(s, w))}" target="_blank" rel="noopener">${w}</a>`;
+  return `<a class="ref" data-k="${k}" ${s.url ? `href="${deepLink(s, noteFor(s, w))}"` : 'role="button" tabindex="0"'} target="_blank" rel="noopener">${w}</a>`;
 };
 const markup = (t, data) =>
-  typography(t).replace(/\[([^\]]+)\]\((\^|#)([^)]+)\)/g, (_, w, sign, name) =>
-    sign === '^' ? sourceLink(w, name, data) : `<a class="in" href="#${name.replace(/\u2060/g, '')}">${w}</a>`,
+  shown(
+    typography(t.replace(/\\([*[\]])/g, (_, c) => HIDDEN[c]))
+      .replace(/\*([^*]+)\*/g, '<i>$1</i>')
+      .replace(/\[([^\]]+)\]\(([\^#/])([^)]+)\)/g, (_, w, sign, name) =>
+        sign === '^'
+          ? sourceLink(w, name, data)
+          : `<a class="in" href="${sign === '/' ? ROOT : '#'}${name.replace(/\u2060/g, '')}">${w}</a>`,
+      ),
   );
 /* the source of a photo is shown in the open viewer. On the page it is needed only when there is nothing to open */
 const captionOf = (b, data) => {
@@ -60,7 +67,7 @@ const showHint = a => {
     r = R[0],
     z = R[R.length - 1];
   tip.firstChild.textContent = s.title;
-  tip.lastChild.textContent = siteName(s.url);
+  tip.lastChild.textContent = siteName(s.url) || '';
   const w = tip.offsetWidth,
     h = tip.offsetHeight;
   tip.style.left = Math.max(12, Math.min(innerWidth - w - 28, r.left)) + 'px';

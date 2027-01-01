@@ -7,7 +7,7 @@ import { ARTICLES } from './library.js';
 import { SOFT } from './motion.js';
 import { painter } from './painter.js';
 import { lastRead, progressOf } from './place.js';
-export { prepareHome, turnIn };
+export { prepareHome, turnIn, fill };
 
 /* how many covers go past before the wheel stops for the first time. The first ones pass while the page is still coming, so they are more than are really seen */
 const SPIN = Math.min(5, PICS.length / 2);

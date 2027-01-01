@@ -9,13 +9,46 @@ import { flyOpen } from './flight.js';
 import { centerViewer, closeButton, closing, fillViewer, lendPhoto, shadeTop, stage, whenShut } from './viewer.js';
 import { photoFrame, revealPhoto, sayPhotoFailed, setPhotoSize, whenLoaded } from './photos.js';
 import { nearScreen, players, youtubePlayer } from './video.js';
-export { sourceLine, photoAddress, openSource };
+import { kindOf } from './content.js';
+import { layOut } from './article.js';
+import { buildBlock } from './blocks.js';
+export { sourceLine, photoAddress, openSource, growOpen };
 
 /* under everything that opens: a quiet underlined line to the source. It doesn't look like the links in the text and says what it does */
 const sourceLine = (s, n) =>
+  s.url &&
   `<span class="credit"><a class="open" href="${deepLink(s, n)}" target="_blank" rel="noopener">Open ${siteName(s.url)}${n?.page ? ', page\u00a0' + n.page : ''}</a></span>`;
+/* a window written in the editor: blocks, the same as in a chapter. The answer is the window and what ends its videos and sounds when it has closed */
+const builtNote = s => {
+  const a = el(
+      'article',
+      'note built',
+      `<div class="read" tabindex="-1">${s.title ? `<h3>${typography(s.title)}</h3>` : ''}</div>`,
+    ),
+    was = players.length;
+  layOut(
+    a.firstChild,
+    s.blocks.map(b => [kindOf(b), buildBlock(b, article.data)]),
+  );
+  const mine = players.slice(was);
+  return [a, () => letPlayersGo(mine)];
+};
+const letPlayersGo = L => {
+  for (const p of L) {
+    p.pause();
+    players.splice(players.indexOf(p), 1);
+    setTimeout(() => p.drop?.(), 600); /* after the window has closed */
+  }
+};
 /* note: a sheet with what exactly the source says and a page cutout. It is as high as its text, a long one scrolls inside. The line to the source stands under it, like under a photo */
 const openNote = (s, from) => {
+  if (s.blocks) {
+    const [a, end] = builtNote(s);
+    a.lang = article.language;
+    fillViewer(a, sourceLine(s, s), from, end);
+    centerViewer();
+    return growOpen(a, from);
+  }
   const n = noteFor(s, from.textContent) || { text: '' },
     [w, h] = article.data.photos[n.photo] || [],
     a = el(
@@ -84,10 +117,8 @@ async function openSource(k, from) {
         typography(s.title) + sourceLine(s),
       );
     fillViewer(f, '', from, () => {
-      f.me.pause();
       nearScreen.unobserve(f);
-      players.splice(players.indexOf(f.me), 1);
-      setTimeout(f.me.drop, 600); /* after the window has closed */
+      letPlayersGo([f.me]);
     });
     growOpen(f, from);
     /* the player is heavy to load, so it starts after the window has opened */ return setTimeout(

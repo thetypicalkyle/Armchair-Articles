@@ -1,0 +1,322 @@
+/* blocks between the text (inserts.js) */
+/* slanted words have a true slanted font, the browser doesn't bend the straight one */
+.run i,
+.quote,
+figcaption i {
+  font-style: italic;
+}
+.quote > p:first-child {
+  font-size: 1.24em;
+  line-height: 1.46;
+  font-style: italic;
+  text-wrap: pretty;
+}
+.quote .by {
+  margin-top: 12px;
+  font: 400 var(--s2)/1.45 var(--sans);
+  color: var(--mut);
+}
+.row > .quote {
+  padding-left: clamp(20px, 3.6vw, 44px);
+}
+.points {
+  margin: 0;
+  padding-left: 1.3em;
+}
+.run > * + .points,
+.run > .points + * {
+  margin-top: 0.85em;
+}
+.points li + li {
+  margin-top: 0.4em;
+}
+.points li::marker {
+  font-variant-numeric: lining-nums;
+}
+ul.points li::marker {
+  content: '•  ';
+}
+/* what leads out of the site */
+.out {
+  width: 0.72em;
+  height: 0.72em;
+  margin-left: 0.4em;
+}
+.foot {
+  color: var(--mut);
+  font: 400 var(--s1)/1.4 var(--sans);
+  letter-spacing: 0.03em;
+}
+/* sound */
+.sound {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 14px 22px 14px 14px;
+  background: var(--soft);
+}
+.sound button {
+  flex: none;
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  background: var(--ink);
+  color: var(--paper);
+}
+.sound svg {
+  width: 20px;
+  height: 20px;
+  fill: currentColor;
+  stroke: none;
+}
+.sound .stay,
+.sound.on .go {
+  display: none;
+}
+.sound.on .stay {
+  display: inline;
+}
+.sound input {
+  flex: 1;
+  min-width: 0;
+  height: 32px;
+  margin: 0;
+  appearance: none;
+  background:
+    linear-gradient(var(--ink), var(--ink)) 0 / var(--p, 0) 2px no-repeat,
+    linear-gradient(var(--press), var(--press)) 0 / 100% 2px no-repeat;
+  background-position: 0 50%;
+  cursor: pointer;
+}
+.sound input::-webkit-slider-thumb {
+  appearance: none;
+  width: 12px;
+  height: 12px;
+  background: var(--ink);
+}
+.sound input::-moz-range-thumb {
+  width: 12px;
+  height: 12px;
+  border: 0;
+  border-radius: 0;
+  background: var(--ink);
+}
+.sound > span {
+  flex: none;
+  min-width: 2.6em;
+  text-align: right;
+  font: 400 var(--s2)/1 var(--sans);
+  font-variant-numeric: tabular-nums;
+  color: var(--mut);
+}
+/* cards */
+.card {
+  display: grid;
+  grid-template-columns: 168px minmax(0, 1fr);
+  align-items: stretch;
+  color: var(--ink);
+  text-decoration: none;
+  background: var(--soft);
+}
+.card.page {
+  grid-template-columns: 230px minmax(0, 1fr);
+}
+.card.page:not(:has(> img)) {
+  grid-template-columns: minmax(0, 1fr);
+}
+.card.film {
+  grid-template-columns: minmax(0, 1fr);
+}
+.card.gone {
+  display: none;
+}
+.card img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.card.book img {
+  aspect-ratio: 2 / 3;
+}
+.card.article img {
+  aspect-ratio: 4 / 5;
+}
+.card.page img {
+  aspect-ratio: 4 / 3;
+}
+.card.film img {
+  aspect-ratio: 16 / 9;
+}
+.blank {
+  display: grid;
+  place-content: center;
+  padding: 18px;
+  aspect-ratio: 2 / 3;
+  background: #121212;
+  color: #fff;
+  font: 400 23px/1.16 var(--show);
+  text-align: center;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  overflow: hidden;
+}
+.film .blank {
+  aspect-ratio: 16 / 9;
+  font-size: clamp(28px, 4vw, 46px);
+}
+.words-of {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: clamp(18px, 2.6vw, 28px);
+}
+.words-of b {
+  font: 400 clamp(23px, 2vw, 28px)/1.16 var(--show);
+  -webkit-text-stroke: 0.25px currentColor;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+.words-of small {
+  margin-top: 8px;
+  font: 400 var(--s2)/1.4 var(--sans);
+  color: var(--mut);
+}
+.words-of > span:not(.foot) {
+  margin-top: 12px;
+  font-size: 17px;
+  line-height: 1.5;
+}
+.words-of .foot {
+  margin-top: auto;
+  padding-top: 16px;
+}
+.card {
+  transition: scale var(--press1);
+}
+.card.pressed {
+  scale: 0.985;
+}
+@media (hover: hover) {
+  .card[href]:hover .foot {
+    color: var(--ink);
+  }
+}
+/* PDF: its pages in a small window of their own */
+.pdf {
+  position: relative;
+  background: var(--soft);
+}
+.pages {
+  height: min(70vh, 620px);
+  overflow: hidden auto;
+  padding: 22px clamp(20px, 12%, 110px);
+  cursor: pointer;
+  outline-offset: -2px;
+}
+.pages img {
+  display: block;
+  width: 100%;
+  height: auto;
+  background: #fff;
+  box-shadow: 0 0 0 1px var(--line);
+}
+.pages img + img {
+  margin-top: 16px;
+}
+.pages p {
+  margin-top: 18px;
+  text-align: center;
+  font: 400 var(--s2)/1.4 var(--sans);
+  color: var(--mut);
+}
+.pdf a.lab {
+  text-decoration: none;
+  pointer-events: auto;
+  background: var(--ink);
+  color: var(--paper);
+}
+.pdf .lab.l {
+  box-shadow: 0 0 0 1px var(--line);
+}
+/* which version of an article this is */
+.version {
+  margin-top: 18px;
+  font: 400 var(--s2)/1.4 var(--sans);
+  color: var(--mut);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+.versions .read > div {
+  margin-top: 26px;
+}
+.versions small {
+  margin-left: 14px;
+  font: 400 var(--s2)/1.4 var(--sans);
+  color: var(--mut);
+}
+.versions div p + p {
+  margin-top: 6px;
+}
+.versions b {
+  font-weight: 400;
+}
+/* blocks in the window of a link: its column is narrower, and nothing in it opens a second window */
+.built .row {
+  margin: 28px 0;
+}
+.built .row:last-child {
+  margin-bottom: 0;
+}
+.built .run {
+  font-size: inherit;
+}
+.built .run p:first-child {
+  margin-top: 0;
+}
+.built h3 + .row {
+  margin-top: 18px;
+}
+.built h2 {
+  font-size: clamp(24px, 2.2vw, 30px);
+  margin-bottom: 12px;
+}
+.note.built figure > img {
+  margin-top: 0;
+  border: 0;
+  cursor: default;
+}
+[data-theme='dark'] .note.built img {
+  filter: none;
+}
+.note.built .card img,
+.note.built .pages img,
+.note.built .reel img {
+  margin-top: 0;
+  border: 0;
+}
+.note.built .card img,
+.note.built .reel img {
+  height: 100%;
+}
+.built figcaption,
+.built .says {
+  text-align: left;
+  color: var(--mut);
+}
+@media (max-width: 700px) {
+  .card,
+  .card.page {
+    grid-template-columns: 112px minmax(0, 1fr);
+  }
+  .sound,
+  .pdf {
+    margin-left: calc(var(--pad) * -1);
+    margin-right: calc(var(--pad) * -1);
+  }
+  .pages {
+    padding: 14px 20px;
+  }
+}

@@ -16,10 +16,17 @@ const say = (name, r) => {
 };
 /* every file of the site names what it takes from the others and what it gives them, so each is checked alone */
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lint-')),
-  parts = fs
-    .readdirSync(path.join(SITE, 'engine'))
-    .map(f => [f, fs.readFileSync(path.join(SITE, 'engine', f), 'utf8')]);
+  partsOf = folder =>
+    fs
+      .readdirSync(path.join(SITE, folder))
+      .filter(f => f.endsWith('.js'))
+      .map(f => [f, fs.readFileSync(path.join(SITE, folder, f), 'utf8')]),
+  parts = partsOf('engine'),
+  /* the editor is a program of its own around the site: its files are checked alone */
+  editor = partsOf('editor');
+fs.mkdirSync(path.join(dir, 'editor'));
 for (const [f, text] of parts) fs.writeFileSync(path.join(dir, f), text);
+for (const [f, text] of editor) fs.writeFileSync(path.join(dir, 'editor', f), text);
 /* and all together: two files may not use one name for different things, a reader and the check would take one for the other */
 fs.mkdirSync(path.join(dir, 'all'));
 fs.writeFileSync(
@@ -28,11 +35,11 @@ fs.writeFileSync(
     .map(([, text]) => text.replace(/^(import [\s\S]*?|export \{[\s\S]*?\});$/gm, x => x.replace(/[^\n]/g, '')))
     .join('\n'),
 );
-const gives = parts.flatMap(([f, text]) =>
+const gives = [...parts, ...editor].flatMap(([f, text]) =>
     (/^export \{([\s\S]*?)\};$/m.exec(text)?.[1].match(/[\w$]+/g) || []).map(n => [f, n]),
   ),
   taken = [
-    ...parts.map(p => p[1]),
+    ...[...parts, ...editor].map(p => p[1]),
     ...['build.mjs', 'page.js', 'article.js'].map(f => fs.readFileSync(path.join(ROOT, 'scripts', f), 'utf8')),
   ].flatMap(t => [...t.matchAll(/^import \{([\s\S]*?)\} from/gm)].flatMap(m => m[1].match(/[\w$]+/g))),
   spare = gives.filter(([, n]) => !taken.includes(n));
@@ -42,11 +49,11 @@ say('nothing is given that nobody takes', {
 });
 fs.writeFileSync(
   path.join(dir, 'eslint.config.mjs'),
-  `const names = 'window document location history navigator localStorage sessionStorage performance console getComputedStyle getSelection Range matchMedia requestAnimationFrame cancelAnimationFrame setTimeout clearTimeout setInterval clearInterval queueMicrotask fetch URL Image createImageBitmap DOMMatrix IntersectionObserver ResizeObserver addEventListener removeEventListener scrollTo scrollBy scrollX scrollY innerWidth innerHeight devicePixelRatio'.split(' '),
+  `const names = 'window document location history navigator localStorage sessionStorage performance console getComputedStyle getSelection Range matchMedia requestAnimationFrame cancelAnimationFrame setTimeout clearTimeout setInterval clearInterval queueMicrotask fetch URL Image createImageBitmap DOMMatrix IntersectionObserver ResizeObserver addEventListener removeEventListener crypto structuredClone indexedDB Blob TextEncoder OffscreenCanvas atob btoa URLSearchParams scrollTo scrollBy scrollX scrollY innerWidth innerHeight devicePixelRatio'.split(' '),
   globals = Object.fromEntries(names.map(n => [n, 'readonly']));
 export default [
-  { files: ['*.js'], languageOptions: { ecmaVersion: 2024, sourceType: 'module', globals },
-    rules: { 'no-undef': 2, 'no-unused-vars': [2, { caughtErrors: 'none' }], 'no-dupe-keys': 2, 'no-redeclare': 2, 'no-unreachable': 2, 'no-self-assign': 2, 'no-const-assign': 2, 'no-import-assign': 2 } },
+  { files: ['*.js', 'editor/*.js'], languageOptions: { ecmaVersion: 2024, sourceType: 'module', globals },
+    rules: { 'no-undef': 2, 'no-unused-vars': [2, { caughtErrors: 'none', ignoreRestSiblings: true }], 'no-dupe-keys': 2, 'no-redeclare': 2, 'no-unreachable': 2, 'no-self-assign': 2, 'no-const-assign': 2, 'no-import-assign': 2 } },
   { files: ['all/*.js'], languageOptions: { ecmaVersion: 2024, sourceType: 'script', globals }, rules: { 'no-undef': 2, 'no-redeclare': 2 } },
 ];
 `,

@@ -1,5 +1,6 @@
 /* what will be needed next is made ready in advance: the article in front, the chapters beside the open one */
 import { bodyClass, loaded, main, spot, view } from './core.js';
+import { guest } from './guest.js';
 import { loadArticle } from './library.js';
 import { article, chapter, chapters, putInPage } from './state.js';
 import { chapterAt } from './address.js';
@@ -27,6 +28,7 @@ const hideReady = () => {
       if (chapter) return;
       putInPage(c.article);
     }
+    guest.chapter?.(c);
     c.a.hidden = false;
     const x = main.hidden ? main : c.a;
     x.classList.add('soon');

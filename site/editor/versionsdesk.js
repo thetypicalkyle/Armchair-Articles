@@ -1,0 +1,72 @@
+/* the versions of an article for its author: which one readers get, a new one from this text or from an empty page */
+import { el, fileUrl } from '../engine/core.js';
+import { escapeHtml } from '../engine/text.js';
+import { openPanel, tell } from './parts.js';
+import { chooseVersion } from './publish.js';
+import { draftFor, flush, touch } from './session.js';
+import { keepDraft } from './store.js';
+export { openVersionsDesk };
+
+const startVersion = async (a, from) => {
+  await flush();
+  const d = draftFor(a),
+    L = a.versions || [{ version: a.version }];
+  d.as = Math.max(...L.map(v => v.version)) + 1;
+  if (from === 'empty') {
+    const c = { id: 'chapter-1', title: '', blocks: [] };
+    d.article.chapters = [c];
+    d.auto = ['chapter-1'];
+  } else if (from) {
+    const old = await (await fetch(fileUrl(from.file))).json();
+    for (const k of Object.keys(d.article)) delete d.article[k];
+    Object.assign(d.article, old);
+  }
+  d.changed = Date.now();
+  touch();
+  await keepDraft(d);
+  await flush();
+  from ? location.reload() : tell(`This is version ${d.as} now. Readers keep the one they have until you publish.`);
+};
+const openVersionsDesk = a => {
+  const L = [...(a.versions || [{ version: a.version, date: a.date, file: a.file }])].reverse(),
+    body = el('div', 'plain version-list'),
+    button = (says, run) => {
+      const b = el('button', 'quiet', says);
+      b.type = 'button';
+      b.onclick = run;
+      return b;
+    },
+    panel = openPanel({ title: 'Versions', body });
+  for (const v of L) {
+    const row = el(
+      'div',
+      '',
+      `<p><b>Version ${v.version}</b> <small>${v.date[1]}${v.version === a.version ? ', readers get this one' : ''}</small></p>${v.says ? `<p>${escapeHtml(v.says)}</p>` : ''}`,
+    );
+    if (v.version !== a.version)
+      row.append(
+        button('Give it to readers', () => {
+          panel.close();
+          chooseVersion(a, v.version);
+        }),
+        button('Write on from it', () => {
+          panel.close();
+          startVersion(a, v);
+        }),
+      );
+    body.append(row);
+  }
+  body.append(el('h3', '', 'A new version'));
+  const ends = el('div');
+  ends.append(
+    button('From the text as it is now', () => {
+      panel.close();
+      startVersion(a);
+    }),
+    button('From an empty page', () => {
+      panel.close();
+      startVersion(a, 'empty');
+    }),
+  );
+  body.append(ends);
+};
