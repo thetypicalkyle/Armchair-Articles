@@ -93,6 +93,22 @@ const poseStyle = p =>
 /* the browser moves a chapter as a ready picture. A slanted picture is blurred when its pixels are as large as those of the screen, and that is the case on most monitors. So Chrome has to draw it finer. It takes the size from the largest scale in the animation, also when that is never reached: the animation is twice as long as the list, and at its far end the chapter would be this many times larger. Then the letters are as sharp as standing text, at rest and in motion (bug 92) */
 const drawScale = () => (!navigator.userAgentData || devicePixelRatio > 2.5 ? 1 : devicePixelRatio < 2 ? 2 : 1.5);
 let scrollDriven = false;
+/* only the points between which the way is not straight, and nothing of a chapter that can't be seen. The browser carries all points of all chapters through every frame of the scroll. An article of 26 chapters had 2300 of them, and Safari fell behind a long throw (bug of 1 January 2027). FINE = the error nobody sees: half a pixel, a part of a degree, of the size and of the opacity */
+const FINE = { x: 0.4, dy: 0.4, turn: 0.08, s: 0.002, o: 0.02 },
+  bendsOf = P => {
+    const K = [0],
+      wrong = (a, b) => {
+        for (let i = a + 1; i < b; i++)
+          for (const k in FINE)
+            if (
+              (P[i].o || k === 'o') &&
+              Math.abs(P[a][k] + ((P[b][k] - P[a][k]) * (i - a)) / (b - a) - P[i][k]) > FINE[k]
+            )
+              return true;
+      };
+    for (let b = 2; b < P.length; b++) if (wrong(K.at(-1), b)) K.push(b - 1);
+    return [...K, P.length - 1];
+  };
 /* the heavy part: where every chapter stands at every place of the list. It depends only on the size of the window, so it is made once and ahead of time, and the list opens at once */
 let surveyedFor = '';
 const measureList = () => {
@@ -121,15 +137,15 @@ const measureList = () => {
   if (window.ScrollTimeline && range)
     try {
       const timeline = new window.ScrollTimeline({ source: pan }),
-        N = Math.ceil(range * 5),
+        N = Math.ceil(range * 8),
         fine = drawScale();
       chapters.forEach((c, i) => {
         const P = Array.from({ length: N + 1 }, (_, k) => poseAt(i, range * (1 - k / N)));
-        const K = P.map((p, k) => ({ offset: k / N, transform: poseStyle(p), opacity: p.o.toFixed(3) })),
+        const K = bendsOf(P).map(k => ({ offset: k / N, transform: poseStyle(P[k]), opacity: P[k].o.toFixed(3) })),
           way = { timeline, fill: 'both', easing: 'linear' };
         if (fine > 1) {
           K.forEach(k => (k.offset /= 2));
-          K.push({ ...K[N], offset: 1, transform: poseStyle({ ...P[N], s: fine }) });
+          K.push({ ...K.at(-1), offset: 1, transform: poseStyle({ ...P[N], s: fine }) });
           way.rangeEnd = '200%';
         }
         c.tie = c.leaf.animate(K, way);

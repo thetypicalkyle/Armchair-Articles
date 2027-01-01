@@ -3862,25 +3862,29 @@ else {
       }),
     );
     if (w === 390)
-      await test('10.3', 'Phone: after a reload the article that is being read is in front, otherwise a new one', async () => {
-        const front = async store => {
-          await z.js(`localStorage.places = ${JSON.stringify(JSON.stringify(store))}`);
-          await z.load();
-          return z.js('[PICS[middle()].d.id, flow.to, PICS[middle()].label?.says].join()');
-        };
-        const at = Date.now(),
-          read = (id, part, days) => ({ id, i: 1, k: 0, part, at: at - days * 864e5 }),
-          e = [];
-        for (const [want, store] of [
-          ['pole', { bridges: read('storm', 0.4, 2), pole: read('start', 0.2, 1) }],
-          ['moon', { pole: read('start', 0.2, 9) }],
-          ['bridges', { moon: read('race', 0.2, 9) }],
-        ]) {
-          const got = await front(store);
-          if (!got.startsWith(want + ',')) e.push(`${want} should be in front, not ${got}`);
-        }
-        return e;
-      });
+      await test(
+        '10.3',
+        'Phone: after a reload the article that is being read is in front, otherwise a new one',
+        async () => {
+          const front = async store => {
+            await z.js(`localStorage.places = ${JSON.stringify(JSON.stringify(store))}`);
+            await z.load();
+            return z.js('[PICS[middle()].d.id, flow.to, PICS[middle()].label?.says].join()');
+          };
+          const at = Date.now(),
+            read = (id, part, days) => ({ id, i: 1, k: 0, part, at: at - days * 864e5 }),
+            e = [];
+          for (const [want, store] of [
+            ['pole', { bridges: read('storm', 0.4, 2), pole: read('start', 0.2, 1) }],
+            ['moon', { pole: read('start', 0.2, 9) }],
+            ['bridges', { moon: read('race', 0.2, 9) }],
+          ]) {
+            const got = await front(store);
+            if (!got.startsWith(want + ',')) e.push(`${want} should be in front, not ${got}`);
+          }
+          return e;
+        },
+      );
     if (w === 390)
       await test('5.7', 'Phone: a chapter shorter than the screen has the button of the chapter list', () =>
         z.js(async () => {
