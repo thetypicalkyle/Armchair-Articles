@@ -32,6 +32,7 @@ import { raiseDock } from './dock.js';
 import { nudge } from './pull.js';
 import { pressedAt, SEEN } from './press.js';
 export {
+  neverMind,
   landing,
   landAt,
   showPage,
@@ -116,14 +117,22 @@ const firstPhotos = (c, n) =>
     const found = landing?.node?.(c);
     return firstPhotos(c, found ? Math.max(0, [...c.a.children].findIndex(x => x.contains(found)) - 1) : seenFrom(c));
   };
-let lastPress = null;
+let lastPress = null,
+  aheadT = 0;
+/* the press became a swipe: nothing will open. The chapter that was laid out for it goes away now, while the finger has only begun, and not 0.9 seconds later in the middle of the throw. In a list of 26 chapters a throw takes longer than that, and it stopped there for a moment and then stood at its end */
+const neverMind = () => {
+  clearTimeout(aheadT);
+  if (!transition) hideReady();
+};
+addEventListener('pointercancel', neverMind);
 addEventListener(
   'pointerdown',
   e => {
     lastPress = e.target.closest?.('.flap,.leaf,#res button,.next a,.in') || null;
     const h = addressOfLink(lastPress);
     /* a moment later: first the press is seen */
-    if (h && !transition) setTimeout(() => transition || makeReady(chapterAt(h)), 60);
+    clearTimeout(aheadT);
+    if (h && !transition) aheadT = setTimeout(() => transition || makeReady(chapterAt(h)), 60);
   },
   { capture: true, passive: true },
 );

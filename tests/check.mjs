@@ -3886,6 +3886,43 @@ else {
         },
       );
     if (w === 390)
+      await test(
+        '4.14',
+        'Phone: a long swipe through 26 chapters, nothing is laid out or taken away under it',
+        async () => {
+          await z.js(async () => {
+            visit('alphabet/');
+            await idle();
+            await nap(300);
+            deck.click();
+            await nap(700);
+            window.worked = [];
+            const t0 = performance.now();
+            new MutationObserver(L => {
+              for (const m of L)
+                if (/soon/.test(m.target.className + m.oldValue)) worked.push(Math.round(performance.now() - t0));
+            }).observe(main, { subtree: true, attributeFilter: ['class'], attributeOldValue: true });
+          });
+          const touch = (type, y) =>
+            z.cmd('Input.dispatchTouchEvent', { type, touchPoints: y ? [{ x: w - 60, y }] : [] });
+          await touch('touchStart', h * 0.75);
+          await nap(90);
+          for (let i = 1; i <= 8; i++) await touch('touchMove', h * (0.75 - i * 0.06));
+          await touch('touchEnd');
+          await nap(1300);
+          return z.js(() => {
+            const late = worked.filter(t => t > 400),
+              points = chapters.reduce((n, c) => n + c.tie.effect.getKeyframes().length, 0),
+              e = [];
+            if (pan.scrollTop < 200) e.push('the list did not move');
+            if (late.length) e.push(`a chapter was laid out or taken away ${late} ms after the touch`);
+            if (points > 900) e.push(points + ' points of motion');
+            closeList();
+            return e;
+          });
+        },
+      );
+    if (w === 390)
       await test('5.7', 'Phone: a chapter shorter than the screen has the button of the chapter list', () =>
         z.js(async () => {
           visit('alphabet/#ink');

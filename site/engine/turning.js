@@ -1,7 +1,7 @@
 /* what turns the wheel on the home page and opens an article from it: the mouse, a finger, two fingers on a trackpad, the keyboard. The wheel itself is in home.js */
 import { bodyClass, byId, cover, root } from './core.js';
 import { transition } from './motion.js';
-import { visit } from './route.js';
+import { neverMind, visit } from './route.js';
 import { chapter } from './state.js';
 import {
   coverHeight,
@@ -43,6 +43,7 @@ addEventListener('pointermove', e => {
       D.x = e.clientX;
       D.at = flow.at;
       D.t = e.timeStamp;
+      neverMind();
       return;
     }
     if (D.moved) {
