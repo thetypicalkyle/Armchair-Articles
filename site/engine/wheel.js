@@ -9,32 +9,50 @@ const near01 = v => Math.max(0, Math.min(1, v)),
   /* 1 for the front cover, 0 for its neighbors and all others */
   frontOf = d => (Math.abs(d) < 1 ? 0.5 + 0.5 * Math.cos(Math.PI * d) : 0),
   WHEELS = {
-    /* the reader stands inside a ring: far ahead it is small, to the sides it comes closer and closer. S = how large it looks straight ahead, R = its radius. The distance of the reader belongs to the ring, so the edges of all covers together make one unbroken curve. The front cover has stepped out of it toward the reader.
-       Between the covers the same distance is seen everywhere (GAP), so on the ring itself it gets smaller to the sides */
+    /* the reader stands inside a large ring: ahead it is small, to the sides it comes closer. S = how large it looks straight ahead, R = its radius. The distance of the reader belongs to the ring, so the edges of all covers together make one unbroken curve. The front cover has stepped out of it toward the reader.
+       On every screen there are three covers on each side: the first one looks out from behind the front cover by SEEN, the second one is whole, the third one goes off the screen and is seen by SEEN too. Between them the same distance is seen everywhere (GAP) */
     toward(half) {
-      const S = 0.45,
-        R = 2.85,
+      const SEEN = 0.67,
         GAP = 0.022,
-        eye = 2 * R * S,
-        sizeAt = u => (S * 2) / (1 + Math.cos(u / R)),
+        S = (0.72 * (half - 0.5)) / 2.36,
+        sizeAt = (u, R) => (S * 2) / (1 + Math.cos(u / R)),
+        /* where the third cover leaves the screen, when the first one stands as it should */
+        try1 = R => {
+          const first = 2 * R * Math.atan(0.25 / (R * S)) - (1 - SEEN);
+          let u = first;
+          for (let i = 0; i < 2; i++) u += 1 + GAP / sizeAt(Math.min(u + 1, 2.4 * R), R);
+          return [first, 2 * R * S * Math.tan(Math.min(1.5, (u + SEEN) / (2 * R)))];
+        };
+      let R = 0,
+        a0 = 1,
+        b0 = 30;
+      for (let i = 0; i < 40; i++) {
+        R = (a0 + b0) / 2;
+        try1(R)[1] > half ? (a0 = R) : (b0 = R);
+      }
+      const eye = 2 * R * S,
+        END = R * 2.6,
         FINE = 50,
-        ring = [0];
-      for (let i = 0; i < 8 * FINE; i++)
-        ring.push(Math.min(R * 2.6, ring[i] + (1 + GAP / sizeAt(Math.min(ring[i], R * 2.6))) / FINE));
+        first = try1(R)[0] + 0.5,
+        ring = [];
+      /* the first cover stands at first, the others one width and one gap farther each */
+      for (let i = 0; i <= FINE; i++) ring.push((first * i) / FINE);
+      for (let i = FINE; i < 8 * FINE; i++) ring.push(Math.min(END, ring[i] + (1 + GAP / sizeAt(ring[i], R)) / FINE));
       return {
         eye,
         step: 0.55,
+        main: 0.07,
         grow: 0.05,
         turn: 0.06,
         /* the cover under the mouse lies over its neighbors, only not over the front one */
         rise: 1,
-        blur: [half * 0.45, half * 1.1],
+        blur: [half * 0.6, half * 1.3],
         at(d) {
           const far = Math.min(7.9, Math.abs(d)) * FINE,
             no = Math.floor(far),
             u = Math.sign(d) * (ring[no] + (ring[no + 1] - ring[no]) * (far - no)),
             t = u / R,
-            s = sizeAt(u),
+            s = sizeAt(u, R),
             front = frontOf(d),
             k = s + (1 - s) * front;
           return {
@@ -49,94 +67,142 @@ const near01 = v => Math.max(0, Math.min(1, v)),
         },
       };
     },
-    /* the fan: one line in the form of an S, from the upper left through the middle to the lower right, flat at both ends. So the corner with the search button stays free.
-       The page from left to right is cut into places, one for each cover, and a cover is as wide as its place. That is why covers never lie over each other, not at rest, not in a turn and not under the glass. The front cover has the largest place */
-    fan(half, up, low, px) {
+    /* the fan: the covers come from the upper left corner, pass the middle and go down before the search button. To both ends they get smaller in even steps, and they lean with the arc.
+       The arc is cut into places, one for each cover. Every place has the size of its cover, so covers never lie over each other.
+       The mouse works as in the chapter list and in the Dock, by one law for all covers, the front one too. glass = {t: the place under the mouse, a: how strong, off: how far from the middle of the cover it is up and down}. Size, place, light, outline and tilt all follow from these three numbers, so nothing can move with another speed than the rest */
+    fan(half, up, low) {
       const eye = 3,
-        GAP = 0.06,
-        SIDE = 0.52,
-        LESS = 0.17,
-        LONG = 1.05,
-        /* how far the front cover pushes the others away when it comes out under the mouse: as much as it grows and its corners turn */
-        OUT = 0.06,
-        /* so high and low that the third cover ends well above the search button */
-        A = Math.max(0.25, Math.min(0.62, (low - 105 * px - 0.24) / 0.915)),
-        /* the edge of a place: the cover d places from the front stands between edge(d - 0.5) and edge(d + 0.5) */
-        edge = t => {
-          const q = Math.abs(t),
-            front = q < 0.5 ? q + Math.sin(2 * Math.PI * q) / (2 * Math.PI) : 0.5,
-            others = q < 1 ? q : 1 + Math.log(1 + LESS * (q - 1)) / LESS;
-          return Math.sign(t) * (GAP * q + SIDE * others + (1 - SIDE) * front);
+        MAIN = 0.9,
+        /* the distance between covers is a part of their width */
+        WIDE = 1.1,
+        /* the front cover is a little smaller here, and the whole arc stands a little higher, so the title below has room */
+        LIFT = 0.03,
+        /* even steps: each cover is about two thirds of the one before. Round at the top, so that the front one is not a peak */
+        thick = t => Math.exp(-0.53 * (Math.hypot(t, 0.3) - 0.3)),
+        FINE = 40,
+        LAST = 14,
+        sum = [0];
+      /* a little past the last place, so that the last one has a size too */
+      for (let i = 0; i < (LAST + 2) * FINE; i++) sum.push(sum[i] + thick((i + 0.5) / FINE) / FINE);
+      const read = (T, v) => {
+          const i = Math.max(0, Math.min(T.length - 1.001, v)),
+            n = Math.floor(i);
+          return T[n] + (T[n + 1] - T[n]) * (i - n);
         },
-        F = edge(0.5),
-        ease = v => near01(v) ** 2 * (3 - 2 * near01(v)),
-        REACH = 0.85,
-        /* how much room the glass adds from its middle to a point that far away */
-        room = t => {
-          const q = Math.max(-REACH, Math.min(REACH, t));
-          return 0.5 * (q + (REACH / Math.PI) * Math.sin((Math.PI * q) / REACH));
+        unit = (MAIN * WIDE) / (2 * sum[FINE / 2]),
+        /* where a place ends on the arc, and the other way around */
+        edge = t => Math.sign(t) * unit * read(sum, Math.abs(t) * FINE),
+        placeAt = u => {
+          let a = 0,
+            b = LAST;
+          for (let i = 0; i < 24; i++) {
+            const m = (a + b) / 2;
+            edge(m) < Math.abs(u) ? (a = m) : (b = m);
+          }
+          return Math.sign(u) * a;
         },
-        /* the glass, as in the Dock: it stretches the page around the mouse, and the covers with it. The point under the mouse stays where it is, so a cover never runs away from it. Outward there is room. Between the mouse and the front cover there is none: what the cover under the mouse gets, the others there give, and the front cover moves aside a little.
-           glass = {x: where it is, g: how strong, h: how far the front cover has come out under the mouse}. Over the front cover the glass gets weaker and is gone in its middle, so nothing jumps on the way */
-        seen = (x, { x: m, g, h }) => {
-          const side = Math.sign(m) || 1,
-            X = x * side,
-            at = Math.abs(m),
-            K = g * (0.85 - 0.25 * near01((at - 0.8) / 0.8)) * ease((at - 0.1) / 0.65),
-            give = (0.04 * g * ease((at - F) / 0.3)) / (1 + 0.6 * (at - F)),
-            to =
-              at <= F
-                ? X >= F
-                  ? X + K * (room(X - at) - room(F - at))
-                  : X <= -F
-                    ? X - K * (room(at - X) - room(at + F))
-                    : X
-                : X >= at
-                  ? X + K * room(X - at)
-                  : X >= F
-                    ? X - K * room(at - X) + ((K * room(at - F) - give) * (at - X)) / (at - F)
-                    : X - give;
-          return to * side + Math.max(-1, Math.min(1, x / F)) * OUT * h;
+        sizeOf = t => (edge(t + 0.5) - edge(t - 0.5)) / WIDE,
+        /* the arc: nearly flat around the front cover, where the title stands below and the logo above, and steeper and steeper to both ends. Two points are given: where it comes in at the upper left, and where it leaves at the bottom before the search button */
+        SLOPE = 0.24,
+        IN = [0.92 * half, up - 0.14],
+        OUT = [0.72 * half, low + 0.05],
+        curve = ([x, y]) => Math.max(0.01, (y - SLOPE * x) / x ** 3),
+        bow = { '1': curve(OUT), '-1': curve(IN) },
+        DOTS = 50,
+        LONG = 5,
+        /* points of the arc from the middle to both ends: x, y and how much a cover leans there. A cover leans with the arc, but less, and the front one is straight. One step is measured along the lower edge of a cover and not along the arc: so covers never touch, whether the arc is flat or steep */
+        LEAN = 0.42,
+        from = Math.atan(SLOPE),
+        walk = side => {
+          const P = [[0, 0, 0]];
+          for (let i = 0; i < LONG * DOTS; i++) {
+            const [x, y, roll] = P[i],
+              r = from + roll / LEAN,
+              go = side / DOTS / Math.cos(r - roll),
+              x1 = x + go * Math.cos(r);
+            P.push([x1, y + go * Math.sin(r), LEAN * (Math.atan(SLOPE + 3 * bow[side] * x1 * x1) - from)]);
+          }
+          return P;
+        },
+        ARC = { '1': walk(1), '-1': walk(-1) },
+        point = u => {
+          const P = ARC[u < 0 ? -1 : 1],
+            i = Math.min(P.length - 1.001, Math.abs(u) * DOTS),
+            n = Math.floor(i);
+          return P[n].map((v, k) => v + (P[n + 1][k] - v) * (i - n));
+        },
+        round = v => near01(v) ** 2 * (3 - 2 * near01(v)),
+        bell = t => Math.exp(-((t / 1.1) ** 2)),
+        /* how much length the glass adds between the mouse and t */
+        more = (t, m) => {
+          const h = (t - m) / 8;
+          let q = 0;
+          for (let i = 0; i < 8; i++) {
+            const v = m + (i + 0.5) * h;
+            q += thick(v) * bell(v - m);
+          }
+          return q * h * unit;
+        },
+        /* the end of a place under the glass. What is under the mouse stays there and the middle of the arc stays too: between the two the covers share the room, outward they move apart */
+        seen = (t, { t: m, a: g }) => {
+          if (!g) return edge(t);
+          const K = g * (0.12 + 0.28 * round(Math.abs(m))),
+            side = Math.sign(m) || 1,
+            inner = Math.abs(m) < 1e-4 || t * side >= Math.abs(m) ? 0 : t * side <= 0 ? 1 : 1 - edge(t) / edge(m);
+          return edge(t) + K * (more(t, m) - inner * more(0, m));
         };
       return {
         eye,
-        step: 0.8,
+        step: 0.62,
+        main: 0,
         grow: 0,
         turn: 0,
-        blur: [half * 0.6, half * 1.4],
+        blur: [half * 0.75, half * 1.6],
         at(d, glass) {
-          const far = Math.abs(d),
-            a = edge(d - 0.5),
-            b = edge(d + 0.5),
-            a1 = seen(a, glass),
-            b1 = seen(b, glass),
-            front = far < 1 ? 1 - far + Math.sin(2 * Math.PI * far) / (2 * Math.PI) : 0,
-            s0 = b - a - GAP,
-            s = b1 - a1 - GAP - 2 * OUT * glass.h * front,
-            x = (a1 + b1) / 2,
-            line = Math.tanh(x / LONG),
-            /* above the middle a cover grows down and below it up: there the page is free, and the titles and the search button keep their room */
-            y = A * line - Math.sign(d) * (1 - front) * (s - s0) * 0.625;
+          const a1 = seen(d - 0.5, glass),
+            b1 = seen(d + 0.5, glass),
+            s = (b1 - a1) / WIDE,
+            [x, y, roll] = point((a1 + b1) / 2),
+            /* a larger cover grows to the side where the page is free: down on the left, up on the right */
+            out = Math.sign(d) * round(Math.abs(d)) * (s - sizeOf(d)) * 0.7;
           return {
-            x: x / s,
-            y: y / s,
+            x: (x + Math.sin(roll) * out) / s,
+            y: (y - LIFT - Math.cos(roll) * out) / s,
             z: zOf(eye, s),
             a: 0,
-            roll: 0.3 * Math.atan((A / LONG) * (1 - line * line)) * (1 - front),
+            roll,
             bend: 0,
-            o: near01(6 - far),
+            o: near01((s - 0.06) * 25),
           };
         },
-        /* which place the point x belongs to */
-        find(x) {
-          let a = 0,
-            b = 8;
-          for (let i = 0; i < 20; i++) {
+        /* which place a point of the page belongs to (t), how far up or down it lies on the cover there (off, -1 to 1), and how far it is from the nearest cover (out, 1 = at its edge). at = how far the wheel has turned. Covers lean less than the arc, so their corners reach out of its strip: that's why off and out are measured on the covers themselves and not along the arc */
+        find(x, y, at) {
+          let a = -LONG + 0.1,
+            b = LONG - 0.1;
+          const on = u => {
+            const [X, Y, q] = point(u),
+              dx = x - X,
+              dy = y + LIFT - Y;
+            return [dx * Math.cos(q) + dy * Math.sin(q), dy * Math.cos(q) - dx * Math.sin(q)];
+          };
+          for (let i = 0; i < 24; i++) {
             const m = (a + b) / 2;
-            edge(m) < Math.abs(x) ? (a = m) : (b = m);
+            on(m)[0] > 0 ? (a = m) : (b = m);
           }
-          return Math.sign(x) * a;
+          const t = placeAt(a);
+          let off = 0,
+            out = Infinity;
+          for (const k of [-1, 0, 1]) {
+            const d = Math.round(t + at) - at + k,
+              [u, v] = on((edge(d - 0.5) + edge(d + 0.5)) / 2).map((w, j) => w / sizeOf(d) / (j ? 0.625 : WIDE / 2));
+            out = Math.min(out, Math.max(Math.abs(u), Math.abs(v)));
+            off += v * round((0.68 - Math.abs(d - t)) / 0.36);
+          }
+          return { t, off, out };
         },
+        /* how much the cover d places away is meant: 1 in its middle, and at the border of two places both are half meant */
+        meant: (d, { t, a: g }) => g * round((0.68 - Math.abs(d - t)) / 0.36),
+        light: (d, { t, a: g }) => g * bell((d - t) * 1.3),
       };
     },
   };
@@ -526,11 +592,7 @@ try {
   const m = /[?&]wheel=(\w+)/.exec(location.search)?.[1];
   if (SHAPES.includes(m)) shape = m;
 }
-const choice = el(
-  'div',
-  '',
-  '<button data-w="toward">Toward you</button><button data-w="fan">Fan</button>',
-);
+const choice = el('div', '', '<button data-w="toward">Toward you</button><button data-w="fan">Fan</button>');
 choice.id = 'pick';
 by('cover').append(choice);
 choice.addEventListener('click', e => {
@@ -553,9 +615,12 @@ const coverReady = () =>
   });
 function turnIn() {
   if (calm.matches || cur) return;
-  flow.slow = true;
-  flow.at = flow.to - 3;
-  flow.vat = 0;
+  if (fanned()) leaveHome(false, true);
+  else {
+    flow.slow = true;
+    flow.at = flow.to - 3;
+    flow.vat = 0;
+  }
   const t = { duration: 1000, easing: 'cubic-bezier(.32,.72,0,1)', fill: 'backwards' },
     come = (x, y) =>
       x.animate(

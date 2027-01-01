@@ -1,4 +1,6 @@
-# Next round (user, 2027-01-01 04:21). Go on when the user says "continue"
+# Fifth round (user, 2027-01-01 04:21). Built, waits for the user's answer
+
+Next: the user looks and chooses or asks for changes. Only after the choice, and the user's word, the chosen wheel is joined with a copy of the present main site on the test site, then speed and all devices.
 
 Still only the prototype, a Windows computer in Chrome, test site only. Nothing is moved to the code of the main site yet.
 
