@@ -45,140 +45,77 @@
 #about > span > span {
   position: relative;
 }
-/* the fan of articles (engine/slant.js) */
-#slats {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-  user-select: none;
-  touch-action: none;
-}
-#cover:not(.slanted) #slats {
+/* the fan: every cover has its title beside its foot, on the free side of the arc. It is a part of the link, so it gets smaller, leans and tilts with the cover */
+.tale {
   display: none;
 }
-.slanted > :is(#shelf, #about) {
+.slanted #about {
   visibility: hidden;
 }
+/* covers on their way to the upper corner go behind the name of the site */
 .slanted h1 {
   position: relative;
   z-index: 1;
   pointer-events: none;
 }
-.slat {
+/* the covers are smaller than in the other wheels, and the middle lies lower: the arc needs the room above */
+.slanted #row {
+  height: calc(var(--H) * 0.84);
+  margin: calc(var(--H) * 0.235) 0 calc(var(--H) * -0.075);
+}
+.slanted .tale {
   position: absolute;
-  left: 0;
-  top: -75px;
-  height: 150px;
-  display: flex;
-  align-items: center;
-  gap: 30px;
-  color: var(--mut);
-  text-decoration: none;
-  outline: 0;
-  transform-origin: 0 50%;
-  -webkit-user-drag: none;
-}
-/* the outer edge of the cover lies on the arc */
-.fan .slat {
-  translate: -100% 0;
-  transform-origin: 100% 50%;
-}
-.fan2 .slat {
-  flex-direction: row-reverse;
-}
-/* nothing is empty between two articles, the mouse always hits one */
-.slat:before {
-  content: '';
-  position: absolute;
-  inset: -10px 0;
-}
-.slat .what {
-  position: relative;
-  white-space: nowrap;
-}
-.slat .name {
+  bottom: 0;
+  right: calc(100% + 26px);
   display: block;
-  font: 400 52px/1.2 var(--show);
-  letter-spacing: -0.01em;
-  -webkit-text-stroke-width: 0.25px;
-  transition:
-    font-weight 0.16s linear,
-    color 0.16s linear;
+  width: max-content;
+  max-width: 11em;
+  font: 450 calc(var(--cap) * 1.12) / 1.12 var(--show);
+  letter-spacing: -0.012em;
+  text-align: right;
+  text-wrap: balance;
+  color: var(--mut);
+  transition: color 0.16s linear;
 }
-/* only where the glass is there is room for the date */
-.slat .line {
-  position: absolute;
-  top: calc(100% + 3px);
-  right: 0;
+.slanted.fan2 .tale {
+  right: auto;
+  left: calc(100% + 26px);
+  text-align: left;
+}
+.slanted .main .tale,
+.slanted .hot .tale {
+  color: var(--ink);
+}
+.tale span {
   display: flex;
-  gap: 16px;
-  font: 400 20px/1.2 var(--sans);
+  justify-content: flex-end;
+  gap: 14px;
+  height: 1.2em;
+  margin-top: 9px;
+  font: 400 clamp(15px, 1.15vw, 18px)/1.2 var(--sans);
   letter-spacing: 0.02em;
   color: var(--mut);
   opacity: 0;
   transition: opacity 0.16s linear;
 }
-.fan2 .line {
-  right: auto;
-  left: 0;
+.fan2 .tale span {
+  justify-content: flex-start;
 }
-.slat .tile {
-  position: relative;
-  flex: none;
-  width: 150px;
-  height: 150px;
-  outline: calc(1.9px / var(--k, 1)) solid transparent;
-  outline-offset: calc(2.5px / var(--k, 1));
-}
-.slat img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: var(--at, 50%) 50%;
-  pointer-events: none;
-}
-/* the mark stands where the number stands in the chapter list */
-.slat .tile b {
-  position: absolute;
-  left: -1px;
-  bottom: -1px;
-  padding: 7px 12px 9px;
-  font: 500 24px/1 var(--show);
-  -webkit-text-stroke-width: 0.3px;
-  background: var(--paper);
-  color: var(--mut);
-}
-.slat .tile b:is(.m0, .m1) {
-  background: var(--ink);
-  color: var(--paper);
-}
-.slat:is(.cur, .hot) {
-  color: var(--ink);
-}
-.slat:is(.cur, .hot) .name {
-  font-weight: 620;
-}
-.slat:is(.cur, .hot) .line {
-  opacity: clamp(0, (var(--k, 1) - 0.4) * 6, 1);
-}
-.slat.hot .tile {
-  outline-color: var(--ink);
-}
-/* the fan ends in the lower right corner, so the search button stands on the other side */
-.leftdeck body.front:not(.seeking) #dock #deck {
-  right: auto;
-  left: calc(-100vw + 20px);
+.main .tale span {
+  opacity: 1;
 }
 /* only for the test: which wheel */
 #pick {
   position: absolute;
   z-index: 3;
   left: var(--edge);
-  top: 14px;
+  bottom: 12px;
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
+  gap: 18px;
+}
+.fan2 #pick {
+  left: auto;
+  right: 90px;
 }
 #pick button {
   padding: 4px 0;

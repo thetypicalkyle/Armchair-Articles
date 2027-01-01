@@ -8,12 +8,12 @@ Status, 2027-01-01: a prototype for choosing stands on the test site, source in 
 - `scripts/publish.mjs` needs a test target: no "Published" mark, no change of the backup.
 
 ## Wheel
-Three wheels and a fan in the real site, with a switch in the corner that is only for the test. The address takes `?wheel=records`, `toward`, `away`, `fan` or `fan2`. What the user asked for on 2027-01-01:
+Two wheels and a fan in the real site, with a switch in the corner that is only for the test. The address takes `?wheel=records`, `toward`, `fan` or `fan2`. What the user asked for on 2027-01-01:
 - All effects of the main site stay: hover, tilt, press, the growing of the cover into the article, pull up to search.
-- Records (liked most): covers stand with their edge to the reader, the front one turns its face. No colored edges. Large. Always the same number on both sides, now five, up to the edges of the screen.
-- Toward you: a perfectly even arc, the covers themselves are bent, the ends are soft.
-- Away from you: an even arc almost to the edges of the screen. On a computer long, with more room between the covers. Not even squares: each farther cover is turned more in perspective.
-- Blur: must not catch the eye. It follows the depth, like a lens: a little at rest, more while the wheel turns, sharp again when it stops. The front cover is always sharp.
+- Records (liked most): covers stand with their edge to the reader, the front one turns its face. No colored edges. Large. Always five on both sides, up to the edges of the screen. Since 03:20 on the same arc as "Toward you": they get larger and wider apart to the edges.
+- Toward you: the reader stands inside a real circle. Far ahead the ring is small, to the sides it comes closer. Seven covers and two more at the edges (03:20: more covers, closer, a visible arc). The front one has stepped out of the ring and is large.
+- Away from you: taken out (03:20), it made the site look empty.
+- Blur: each cover is soft or sharp as a whole, with its edges and its label. Under the mouse the whole cover gets sharp. A little at rest toward the ends, more while the wheel turns. The earlier blur lay over the finished picture, so a cover could be half sharp (turned down 03:20).
 - The title and the line under it are typed anew, letter by letter.
 
 One law for all three (user's second answer, 2027-01-01 02:20):
@@ -22,8 +22,7 @@ One law for all three (user's second answer, 2027-01-01 02:20):
 - The title always names the front article. It is typed anew only when another article comes to the front, once also on a longer way.
 - The title and the line under it always have one place, one size, one weight and one spacing, for every article. Every letter stands in a box of its own as wide as in the plain text. On a change the old letters run through a few others, turn into the new ones and move to their places (`retype` in `wheel.js`). No wipe, no fade.
 
-The fan (user's wish, 02:45): the chapter list as a whole page, in two mirrored versions to compare. From the upper corner to the lower corner on the other side, every cover with its title beside it, the middle one is the largest, bold and bright. Mouse wheel, drag up and down, arrow keys, and a glass under the mouse as in the Dock. The article a reader points at stays under the mouse while the glass grows. A press opens the article that is bright. The search button stands on the left when the fan ends at the right. Made in `site/engine/slant.js`.
-- Records get a little smaller to the sides. Light blur on all three.
+The fan, third try (03:20): large covers in the form of all others, the main one straight, in the middle and with the same physics as in the wheels. One even arc, a part of a circle, from the upper corner through the middle down to the other side, covers lean with it. Every cover has its title beside its foot, as a part of it. The mouse, drag and keys work as in the wheels: a press on a side cover brings it to the middle, a press on the middle one opens it. Two mirrored versions. All four choices use one painter and one engine, a wheel is only a law of places in `WHEELS`. The small squares copied from the chapter list were turned down.
 - Until the user has chosen: only a Windows computer in Chrome. All other devices after that.
 
 How it is made: `site/engine/wheel.js` holds the places of the covers, `home.js` turns them with one number. All covers are drawn by the graphics chip (WebGL 2) as strips that can bend, with the same matrix as their links on the page, so there is never a change from one picture to another. Without the chip the page shows the covers itself, flat.
@@ -36,10 +35,10 @@ Title comes from above, caption from below, the drum turns in and stops at the r
 Which article stops in front: the one being read, otherwise the newest unread one, otherwise the newest.
 
 ## Marks
-A square label in the look of the number on the pictures of the chapter list, half over the lower edge of its cover. It is a part of the cover: drawn by the same painter with the same matrix, a little nearer to the reader. So it tilts, bends, blurs and hides with its cover. No outline, no opening, no name in it, no progress line (user's decision, 02:45). On side covers it lies nearer to the outer edge, where the cover is seen. Black for New and Reading, the color of the page for Finished. The user doubts the word Finished and may drop the labels.
-- New: 30 days after the article came out, until it is opened.
-- Reading: opened, place remembered. The line under the title says at once "Chapter 5 of 14". Goes away with the place after 7 days. A press goes on from the place.
-- Finished: the end was reached. Kept for good. Not "Read": that word is also an order to read.
+A square label, half over the lower edge of its cover. It is a part of the cover: drawn with the same matrix, so it tilts, bends, darkens, blurs and hides with it. It lies exactly on the cover, only on the tilting front one a little nearer. No outline, no opening, no article name, no progress line. On side covers of the wheels it lies nearer to the outer edge, where the cover is seen. It has a plate that is seen on the page and on dark pictures, because on 03:20 the letters without a visible plate seemed to float.
+- New: 30 days after the article came out, until it is opened. Bright plate.
+- In progress: the label says the chapter where the reading stopped, "Chapter 5", on a gray plate. The line under the title always says "14 chapters". Together they say how far the reader is, without "Chapter 5 of 14" (turned down 03:20). Goes away with the place after 7 days. A press goes on from the place.
+- Finished: the end was reached. Kept for good. Not "Read": that word is also an order to read. Quiet dark plate.
 - New version: it was read and a newer version came out.
 Limit: Safari deletes what a site stored after 7 days of using Safari without touching the site (webkit.org, 7-day cap). A site without accounts can't keep the Read mark longer there. A site on the home screen is not affected.
 
