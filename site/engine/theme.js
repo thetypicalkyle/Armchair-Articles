@@ -1,10 +1,13 @@
 /* theme: the same as on the device, and it follows the device when that changes. The button sets it for the whole site and it is remembered. Choosing what the device has now means following the device again */
 import { byId, root } from './core.js';
+import { moveShelf } from './home.js';
 
 const night = matchMedia('(prefers-color-scheme:dark)'),
   paint = dark => {
     if (dark) root.dataset.theme = 'dark';
     else delete root.dataset.theme;
+    /* the painter of the covers changes its colors too */
+    moveShelf();
   };
 let turnT = 0;
 const repaint = dark => {

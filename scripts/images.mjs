@@ -3,6 +3,7 @@
 //   name-900.webp  for the article on a normal screen and on a phone
 //   name-300.webp  for the chapter list and search
 //   <article>-card.jpg  the cover of an article, for the card a chat shows for its link
+//   <article>-cover.webp, <article>-cover-400.webp  the same cover for the wheel on the home page, already cut to its form
 // Runs by itself with preview, check and publish, and makes only what is missing.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -15,7 +16,12 @@ const DONE = path.join(ROOT, 'scripts/images.json'),
   sum = f => crypto.createHash('sha256').update(fs.readFileSync(f)).digest('hex').slice(0, 16),
   FROM = path.join(ROOT, 'site/media'),
   TO = path.join(FROM, 'web'),
-  CARD = [1200, 630],
+  /* the pictures made for an article out of its cover. y = the part that stays in the middle, up and down: on the wheel always the middle one */
+  CUTS = [
+    { end: '-card.jpg', size: [1200, 630] },
+    { end: '-cover.webp', size: [800, 1000], y: 50 },
+    { end: '-cover-400.webp', size: [400, 500], y: 50 },
+  ],
   ARTICLES = path.join(ROOT, 'site/articles');
 
 export async function prepare() {
@@ -49,12 +55,12 @@ export async function prepare() {
     cards = articles.filter(({ id, article: { cover } }) => {
       const key = id + '-card';
       now[key] = `${now[cover.photo]} ${cover.at}`;
-      return done[key] !== now[key] || !fs.existsSync(path.join(TO, key + '.jpg'));
+      return done[key] !== now[key] || CUTS.some(c => !fs.existsSync(path.join(TO, id + c.end)));
     });
   /* copies of deleted photos are removed too */
   const wanted = new Set([
     ...names.flatMap(n => ['', '-900', '-300'].map(end => n + end + '.webp')),
-    ...articles.map(a => a.id + '-card.jpg'),
+    ...articles.flatMap(a => CUTS.map(c => a.id + c.end)),
   ]);
   for (const f of fs.readdirSync(TO)) if (!wanted.has(f)) fs.rmSync(path.join(TO, f));
   const keep = () => {
@@ -77,20 +83,25 @@ export async function prepare() {
   /* the same part of the cover stays in the middle as on the home page */
   for (const { id, article } of cards) {
     const { photo, at } = article.cover,
-      [w, h, y = 50] = article.photos[photo],
-      [W, H] = CARD,
-      k = Math.max(W / w, H / h),
-      [a, b] = [Math.round(w * k), Math.round(h * k)];
-    await sharp(path.join(FROM, photo + '.jpg'))
-      .resize(a, b)
-      .extract({
-        left: Math.round(((a - W) * parseFloat(at)) / 100),
-        top: Math.round(((b - H) * y) / 100),
-        width: W,
-        height: H,
-      })
-      .jpeg({ quality: 82, mozjpeg: true })
-      .toFile(path.join(TO, id + '-card.jpg'));
+      [w, h, middle = 50] = article.photos[photo];
+    for (const { end, size, y = middle } of CUTS) {
+      /* a card has the size a chat wants, a picture of the wheel is never larger than its photo */
+      const small = end === '-card.jpg' ? 1 : Math.min(1, w / size[0], h / size[1]),
+        [W, H] = size.map(v => Math.round(v * small)),
+        k = Math.max(W / w, H / h),
+        [a, b] = [Math.max(W, Math.round(w * k)), Math.max(H, Math.round(h * k))],
+        cut = sharp(path.join(FROM, photo + '.jpg'))
+          .resize(a, b, { fit: 'fill' })
+          .extract({
+            left: Math.round(((a - W) * parseFloat(at)) / 100),
+            top: Math.round(((b - H) * y) / 100),
+            width: W,
+            height: H,
+          });
+      await (
+        end.endsWith('.jpg') ? cut.jpeg({ quality: 82, mozjpeg: true }) : cut.webp({ quality: 80, effort: 5 })
+      ).toFile(path.join(TO, id + end));
+    }
   }
   const work = async () => {
     for (let t; (t = todo.pop());) {

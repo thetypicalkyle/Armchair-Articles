@@ -40,7 +40,7 @@
   color: inherit;
   text-decoration: none;
 }
-/* article pictures: the main one is the largest and in the center, the others are smaller and stand on the same line. home.js calculates places and sizes, --H is the height of the main one */
+/* the wheel of articles: home.js gives every cover its place, --H is the height of the front one. The painter draws the covers on its canvas (.band), the links over them are for the mouse, a finger and the keys */
 #shelf {
   position: relative;
   isolation: isolate;
@@ -51,6 +51,11 @@
 #row {
   position: relative;
   height: var(--H);
+}
+.band {
+  position: absolute;
+  left: 0;
+  pointer-events: none;
 }
 .flap {
   position: absolute;
@@ -67,42 +72,43 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: var(--at, 50%) 50%;
   pointer-events: none;
-  box-shadow: 0 0 0 calc(2.5px / var(--k, 1)) transparent;
-  transition: box-shadow var(--grow);
-}
-.flap.hot img {
-  box-shadow: 0 0 0 calc(2.5px / var(--k, 1)) var(--paper);
 }
 /* the clickable area is slightly wider than the picture */
 .flap:before {
   content: '';
   position: absolute;
-  inset: calc(-7px / var(--k, 1));
+  inset: -7px;
 }
-/* outline: a 2 pixel gap and a black line, it appears with the growth and doesn't get thicker */
+/* outline: a 2 pixel gap and a black line. The painter draws it, here it is for the keys and for a page without the painter */
 .flap:after {
   content: '';
   position: absolute;
-  inset: calc(-4px / var(--k, 1));
-  border: calc(1.9px / var(--k, 1)) solid var(--ink);
-  box-shadow: 0 16px 28px -14px rgba(0, 0, 0, 0.42);
+  inset: -4.4px;
+  border: 1.9px solid var(--ink);
   opacity: 0;
   transition: opacity var(--grow);
   pointer-events: none;
-}
-/* under a finger the outline comes in the same time as the growth and the tilt (shelfFrame in home.js) */
-.handy .flap.hot img,
-.handy .flap.hot:after {
-  transition-duration: 0.14s;
 }
 .flap.hot:after,
 .keys .flap:focus-visible:after {
   opacity: 1;
 }
+.drawn .flap img,
+.drawn .flap:not(:focus-visible):after {
+  visibility: hidden;
+}
+/* the title lies over the covers that fly past it. Only its letters take the mouse */
+#cover h1 {
+  position: relative;
+  z-index: 1;
+  pointer-events: none;
+}
+#cover h1 a {
+  pointer-events: auto;
+}
 /* phone and upright iPad: search lies under this page (pull.js) */
-/* quiet words at the lower edge say that the page goes on below. They hang on the page and bend with its speed (pull.js) */
+/* quiet words at the lower edge say that the page goes on below. They lie a little deeper than the page (pull.js) */
 #below {
   display: none;
   position: absolute;
@@ -117,18 +123,29 @@
   color: var(--mut);
 }
 #below span {
-  display: inline-block;
-  transform: translateY(calc(var(--bend, 0) * var(--arc) * var(--arc) * 1px))
-    rotate(calc(var(--bend, 0) * var(--arc) * 1.6deg));
+  display: block;
+  will-change: transform, opacity;
 }
 .handy #cover {
   will-change: transform;
+  overflow: clip visible;
   --foot: 24px;
   padding-bottom: var(--foot);
   position: relative;
 }
 .handy #below {
   display: block;
+}
+/* they stay behind into the page of search, so this page lies over that one on the way. Both lie under the title and its ground (#hood) */
+.pulling #cover {
+  z-index: 5;
+}
+.pulling #pit {
+  z-index: 4;
+}
+/* each part is a picture of its own, so nothing is painted anew on the way */
+.pulling :is(#spot, .strip, .word) {
+  will-change: transform;
 }
 /* the home page of a phone has no buttons at all. The ones of an article go at once, or they flash over it (bug 100). The theme button of search goes down under the edge together with the keyboard, as it has come (low, dock.js) */
 .handy .front:not(.seeking) #dock button {
@@ -151,27 +168,55 @@
   pointer-events: none;
   font-size: 44px;
 }
+/* the title and the line under it have one size, one weight and one place, whatever they say. They are typed anew when another article comes to the front (retype.js) */
 #about {
   position: relative;
-  left: 0;
+  justify-self: center;
   width: max-content;
   max-width: calc(100vw - var(--edge) * 2);
-  margin: calc(var(--cap) * -0.2) 0 -5px calc(var(--edge) * -1);
+  margin: calc(var(--cap) * -0.2) 0 -5px;
   text-align: center;
   cursor: pointer;
 }
 #about b {
   display: block;
-  text-wrap: balance;
+  position: relative;
+  height: calc(1.12em * var(--lines));
+  white-space: nowrap;
   font: 450 var(--cap)/1.12 var(--show);
   letter-spacing: -0.012em;
+}
+.handy #about b {
+  white-space: normal;
+  text-wrap: balance;
 }
 #about > span {
   display: flex;
   justify-content: center;
   gap: 14px;
+  height: 1.2em;
   margin-top: 9px;
   font: 400 clamp(15px, 1.15vw, 18px)/1.2 var(--sans);
   letter-spacing: 0.02em;
   color: var(--mut);
+}
+#about > span > * {
+  position: relative;
+}
+/* a word and its letters, each in a box as wide as in the plain text, and a letter that is being deleted */
+.syl {
+  display: inline-block;
+  white-space: nowrap;
+}
+.syl i {
+  display: inline-flex;
+  justify-content: center;
+  font-style: normal;
+  white-space: pre;
+}
+.extra {
+  position: absolute;
+  top: 0;
+  font-style: normal;
+  transform: translateX(-50%);
 }

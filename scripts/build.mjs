@@ -40,9 +40,12 @@ export const articles = () =>
       article = JSON.parse(read(name + '.json')),
       out = { [name + '.json']: JSON.stringify(article), [name + '.search.json']: JSON.stringify(searchText(article)) },
       [file, search] = Object.entries(out).map(x => dated(...x)),
-      picture = `media/web/${item.id}-card.jpg`,
-      card = fs.existsSync(path.join(SITE, picture)) ? dated(picture, fs.readFileSync(path.join(SITE, picture))) : '';
-    return { article, out, card, entry: entryOf(item, article, { file, search }) };
+      picture = end => {
+        const f = `media/web/${item.id}-${end}`;
+        return fs.existsSync(path.join(SITE, f)) ? dated(f, fs.readFileSync(path.join(SITE, f))) : '';
+      },
+      covers = { large: picture('cover.webp'), small: picture('cover-400.webp') };
+    return { article, out, card: picture('card.jpg'), entry: entryOf(item, article, { file, search }, covers) };
   });
 
 /* all files that are made and not copied: { path: text }. version = for publishing: smaller, and with the version in the addresses */

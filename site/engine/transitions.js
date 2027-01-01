@@ -6,6 +6,7 @@ import {
   endTransition,
   hurry,
   lockScroll,
+  PAGE,
   SCROLL,
   setTransition,
   SOFT,
@@ -14,7 +15,7 @@ import {
   turnBack,
 } from './motion.js';
 import { makeReady } from './ready.js';
-import { fitShelf, flow, moveShelf, resetShelf } from './home.js';
+import { fitShelf, flow, moveShelf, partCovers, resetShelf } from './home.js';
 import { LINE, savePlace } from './place.js';
 import { landing, logoWords, openAddress, showPage, titleWords } from './route.js';
 import { logoBack, titleFlight, wordSpots } from './title.js';
@@ -96,7 +97,7 @@ function turnPage(h, end, arrive) {
   arrive ? come(way()) : leave();
 }
 
-/* between home and article: one long page that is scrolled by one screen. The home page goes up and the article follows right under it, on the way back it is the reverse. The big title is above both: it shrinks into the logo in the corner, and the white strip behind it shrinks into the header, as titles do on an iPhone. Everything has one curve and one duration, so nothing runs ahead. If you change your mind halfway, it all goes back from the same place.
+/* between home and article: one long page that is scrolled by one screen. The home page goes up and the article follows right under it, on the way back it is the reverse. The big title is above both: it shrinks into the logo in the corner, as titles do on an iPhone. The covers part on the way, each with a speed of its own (partCovers in home.js), and nothing cuts them. The caption of the home page is gone before it reaches the title. Everything has one curve and one duration, so nothing runs ahead. If you change your mind halfway, it all goes back from the same place.
    via = the open search: it leaves instead of the home page, and the header already stands */
 function slidePage(h, start = { opacity: 1, transform: 'none' }, via = null, first = false) {
   savePlace();
@@ -118,7 +119,8 @@ function slidePage(h, start = { opacity: 1, transform: 'none' }, via = null, fir
     to = old ? cover : main,
     A = via ? null : wordSpots(old ? logoWords : titleWords),
     b = from.getBoundingClientRect(),
-    t = { duration: first ? 860 : 500, easing: first ? SOFT : SCROLL, fill: 'both' };
+    /* there and back in the same time. The covers are seen on the longest part of it: with a curve that begins fast they were gone in a tenth of a second, and on the way back they crept to their places for a third of one */
+    t = via ? { duration: 500, easing: SCROLL, fill: 'both' } : { duration: 680, easing: PAGE, fill: 'both' };
   let back = false,
     wish = null;
   flow.on = false;
@@ -128,8 +130,6 @@ function slidePage(h, start = { opacity: 1, transform: 'none' }, via = null, fir
   if (via) bodyClass.add('steady');
   if (old) {
     old.a.hidden = false;
-    flow.at = flow.to;
-    flow.vat = 0;
     resetShelf();
     fitShelf();
   } else moveShelf();
@@ -170,9 +170,19 @@ function slidePage(h, start = { opacity: 1, transform: 'none' }, via = null, fir
     ],
     extra = [];
   if (!via) {
-    const T = titleFlight(A, B, !dest, t);
-    run.push(...T.run);
+    const T = titleFlight(A, B, !dest, false);
     extra.push(...T.extra);
+    /* the words of the home page */
+    for (const x of [byId('about'), byId('below')])
+      run.push(
+        x.animate(
+          old
+            ? [{ opacity: 0 }, { opacity: 0, offset: 0.35 }, { opacity: 1 }]
+            : [{ opacity: 1 }, { opacity: 0, offset: 0.65 }, { opacity: 0 }],
+          t,
+        ),
+      );
+    partCovers(run[0].effect.target === cover ? run[0] : run[1], !!old);
     const step = () => {
       if (!T.extra[0].isConnected) return;
       T.draw(run[0].effect.getComputedTiming().progress ?? 0);
@@ -229,6 +239,7 @@ function slidePage(h, start = { opacity: 1, transform: 'none' }, via = null, fir
     }
     run.forEach(x => x.cancel());
     extra.forEach(x => x.remove());
+    partCovers(null);
     if (back) rise.forEach(x => x.cancel());
     if (back) {
       showPage(old ? old.way : '', false);

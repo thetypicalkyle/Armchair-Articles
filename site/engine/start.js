@@ -1,5 +1,5 @@
 /* the start of the page, and the way a new version gets to a reader */
-import { bodyClass, cover, el, isDrawn, main, nap, root, ROOT, spot, view, whenDecoded } from './core.js';
+import { bodyClass, cover, el, isDrawn, loaded, main, nap, root, ROOT, spot, view, whenDecoded } from './core.js';
 import { loadArticle } from './library.js';
 import { chapter } from './state.js';
 import { chapterAt, currentAddress, fullAddress, splitAddress, writeAddress } from './address.js';
@@ -7,6 +7,7 @@ import { calm, EASE, transition } from './motion.js';
 import { loading } from './wait.js';
 import { players } from './video.js';
 import { middle, PICS } from './home.js';
+import { prepareHome, turnIn } from './opening.js';
 import { goToPlace, placeIn, seenFrom } from './place.js';
 import { firstPhotos, landAt, showPage } from './route.js';
 import { restartHeader } from './header.js';
@@ -15,6 +16,7 @@ import './scrollbar.js';
 import './keyboard.js';
 import './dock.js';
 import './press.js';
+import './turning.js';
 
 /* a new version loads by itself: at once on your own computer, on the site when the reader returns after five minutes or more. A page that starts anew in the middle of reading looks broken (bug 72) */
 
@@ -63,23 +65,31 @@ const showFirstPage = () => {
     c = chapterAt(h),
     /* an address of an article without a chapter opens where the reader stopped */
     resumes = c && !from.includes('#'),
-    L = c ? firstPhotos(c, resumes ? seenFrom(c) : 0) : [PICS[middle()].a.firstChild];
+    L = c ? firstPhotos(c, resumes ? seenFrom(c) : 0) : null;
   loading(false);
   document.body.inert = false;
   if (h !== from) writeAddress(h, 'replace');
   if (resumes) landAt({ go: goToPlace });
   showPage(h);
+  /* the page of an article gets the home page ready when it has all it needs itself */
+  const home = c ? loaded.then(prepareHome) : prepareHome();
   if (!calm.matches) {
-    /* the page appears when its first photo and its letters are here, not piece by piece */
+    /* the page appears when its first photo, or the covers of the home page, and its letters are here, not piece by piece */
     const x = (chapter ? main : cover).animate([{ opacity: 0 }, { opacity: 1 }], {
       duration: 300,
       easing: EASE,
       fill: 'backwards',
     });
-    if (!L.every(isDrawn)) {
+    if (!L?.every(isDrawn)) {
       x.pause();
       /* fonts.ready: every letter that is on the page now has its font */
-      Promise.all([whenDecoded(L, 1500), Promise.race([document.fonts?.ready, nap(1500)])]).then(() => x.play());
+      Promise.all([
+        L ? whenDecoded(L, 1500) : Promise.race([home, nap(1500)]),
+        Promise.race([document.fonts?.ready, nap(1500)]),
+      ]).then(() => {
+        x.play();
+        if (!chapter) turnIn();
+      });
     }
   }
   root.classList.add('run');

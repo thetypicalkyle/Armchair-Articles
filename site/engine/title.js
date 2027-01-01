@@ -1,5 +1,5 @@
-/* the big title shrinks into the logo, or grows out of it (home). A white strip behind it shrinks into the header.
-   All three are the same shape (header.css). draw gives it the size and the thickness for the part of the way p, so the first frame is the title, the last one is the logo, and between them everything changes evenly */
+/* the big title shrinks into the logo, or grows out of it (home). Under it, on the way to search, a white strip shrinks into the header. Between the home page and an article there is no strip (strip = false): it would cut the covers that fly past the title.
+   All three are the same shape (header.css). poseWord and thicken give it the place, the size and the thickness for the part of the way p, so the first frame is the title, the last one is the logo, and between them everything changes evenly */
 import { bodyClass, byId, cover, el } from './core.js';
 import { bigTitle, logo, logoWords, titleWords } from './route.js';
 export { wordSpots, logoBack, titleFlight };
@@ -18,7 +18,7 @@ const logoBack = () => {
   void getComputedStyle(logo).opacity;
   logo.style.transition = '';
 };
-function titleFlight(A, B, home, t) {
+function titleFlight(A, B, home, strip) {
   const top = byId('mast').offsetHeight,
     look = x => {
       const s = getComputedStyle(x);
@@ -26,22 +26,23 @@ function titleFlight(A, B, home, t) {
     },
     [F, D] = home ? [look(logo), look(bigTitle)] : [look(bigTitle), look(logo)],
     low = R => R.at(-1).bottom,
-    bar = el('div', 'strip'),
     box = el('div', 'words'),
+    bar = strip && el('div', 'strip'),
     logoLow = home ? low(A) : low(B),
     foot = R => Math.max(top, low(R) + (low(R) > logoLow + 1 ? 20 : 0)),
     L0 = foot(A),
     L1 = foot(B),
-    H = Math.max(L0, L1),
-    at = v => ({ transform: `translateY(${v - H}px)` });
-  bar.style.height = H + 'px';
+    H = Math.max(L0, L1);
   const W = logoWords.map(x => {
     const w = el('span', 'word', x.innerHTML);
     w.style.fontSize = F[0] + 'px';
     box.append(w);
     return w;
   });
-  byId('hood').append(bar);
+  if (strip) {
+    bar.style.height = H + 'px';
+    byId('hood').append(bar);
+  }
   document.body.append(box);
   /* the title of the home page is measured again when the page changes while the title flies, without the way its page has gone. On a phone the keyboard goes and the bars come back. With a place measured only at the start the flight ended where the title no longer was, and it jumped (bugs 74 and 84). Measured in every frame it was the largest part of the work of the motion (bug 106) */
   const O = home ? B : A,
@@ -65,23 +66,42 @@ function titleFlight(A, B, home, t) {
     eye.disconnect();
     for (const k of ['resize', 'scroll']) removeEventListener(k, changed);
   };
+  /* true = the title stands elsewhere now, so its way has to be told again */
+  const moved = () => {
+      const was = stale;
+      if (stale) live();
+      stale = false;
+      return was;
+    },
+    sizeAt = p => F[0] + (D[0] - F[0]) * p,
+    poseWord = (i, p) => {
+      const mix = k => (A[i][k] + (B[i][k] - A[i][k]) * p).toFixed(3);
+      return { transform: `translate(${mix('left')}px,${mix('top')}px) scale(${(sizeAt(p) / F[0]).toFixed(5)})` };
+    };
+  /* the thickness goes evenly on the screen, not in the units of the shape. It changes in 24 steps, each less than a thirtieth of a pixel: the letters have to be painted anew for every one, and painting them in each frame took a phone half of its frames (bug 153) */
+  let step = -1;
+  const thicken = p => {
+    const k = Math.round(p * 24);
+    if (k === step) return;
+    step = k;
+    const q = k / 24,
+      bold = (F[1] * F[0] * (1 - q) + D[1] * D[0] * q) / sizeAt(q);
+    for (const w of W) w.style.setProperty('--bold', bold.toFixed(2));
+  };
   const draw = p => {
-    if (stale) live();
-    stale = false;
-    const f = F[0] + (D[0] - F[0]) * p,
-      /* the thickness goes evenly on the screen, not in the units of the shape */
-      bold = (F[1] * F[0] * (1 - p) + D[1] * D[0] * p) / f;
-    W.forEach((w, i) => {
-      const mix = k => A[i][k] + (B[i][k] - A[i][k]) * p;
-      w.style.setProperty('--bold', bold.toFixed(2));
-      w.style.transform = `translate(${mix('left').toFixed(3)}px,${mix('top').toFixed(3)}px) scale(${(f / F[0]).toFixed(5)})`;
-    });
+    moved();
+    thicken(p);
+    W.forEach((w, i) => Object.assign(w.style, poseWord(i, p)));
   };
   draw(0);
   return {
-    run: t ? [bar.animate([at(L0), at(L1)], t)] : [],
-    extra: [bar, box, { remove: deaf }],
+    strip: bar,
+    extra: [box, bar, { remove: deaf }].filter(Boolean),
     draw,
+    words: W,
+    poseWord,
+    thicken,
+    moved,
     lid: p => L0 + (L1 - L0) * p - H,
   };
 }

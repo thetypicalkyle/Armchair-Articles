@@ -1,34 +1,51 @@
-/* shelf on the home page */
+/* the home page: the wheel of articles. One number turns it, flow.at. Every cover is a link that stands where the law of the wheel says (wheel.js), and the painter draws it there (painter.js). Here is everything that moves and how it looks now. What the mouse, a finger and the keys do with it: turning.js */
 import { chapterCount } from './content.js';
-import { bodyClass, byId, el, root, ROOT, setPhoto } from './core.js';
+import { loadNear } from './covers.js';
+import { byId, cover, el, handheld, root, ROOT } from './core.js';
+import { readLabels, toneOf, wordsOf } from './labels.js';
 import { ARTICLES } from './library.js';
-import { chapter } from './state.js';
 import { calm, transition } from './motion.js';
-import { visit } from './route.js';
-export { PICS, flow, middle, turnTo, moveShelf, fitShelf, touchFlap, resetShelf };
+import { painter } from './painter.js';
+import { prepareNext } from './ready.js';
+import { retype, setText } from './retype.js';
+import { lens, near01, pointUnder, seenAt, wheelOf } from './wheel.js';
+export {
+  shelf,
+  PICS,
+  flow,
+  underPointer,
+  coverHeight,
+  oneStep,
+  nearest,
+  middle,
+  slotOf,
+  keepInRow,
+  turnTo,
+  moveShelf,
+  fitShelf,
+  touchFlap,
+  resetShelf,
+  partCovers,
+  isStill,
+  fromShelf,
+};
 
 const shelf = byId('shelf'),
   rowEl = byId('row'),
   about = byId('about'),
+  /* d = the article, a = its link, place = how far from the front it stands, q = its place on the wheel, label = what its label says. Each has its own h (how far it is raised), rx and ry (tilt), s (how deep it is pressed) and here (its picture has come), all moved by springs, v = their speeds. tx and ty = where it wants to tilt. rate = how fast it leaves with the page */
   PICS = ARTICLES.map((d, i) => {
     const a = el('a', 'flap', '<img alt="" draggable="false">');
-    setPhoto(a.firstChild, d.cover.photo, d.cover.size[0], '700px');
     a.href = ROOT + d.id + '/';
-    a.style.setProperty('--at', d.cover.at);
-    a.setAttribute('aria-label', d.title);
+    a.setAttribute('aria-label', [d.title, d.date[1], chapterCount(d)].join(', '));
     a.draggable = false;
     rowEl.append(a);
-    /* clicking a side picture moves it to the center, clicking the center one opens the article */
-    a.addEventListener('click', e => {
-      if (e.ctrlKey || e.metaKey || e.shiftKey) return;
-      if (flow.slid || i !== middle() || (e.detail && underPointer >= 0 && underPointer !== i)) e.preventDefault();
-    });
-    a.addEventListener('focus', () => {
-      if (a.matches(':focus-visible') && i !== middle()) turnTo(slotOf(i));
-    });
-    return { d, a, i, x: 0, h: 0, vh: 0, rx: 0, vrx: 0, ry: 0, vry: 0, s: 0, vs: 0, touched: false, tx: 0, ty: 0 };
+    return {
+      ...{ d, a, i, place: 0, q: null, label: null, came: false, rate: 1, touched: false, tx: 0, ty: 0 },
+      ...{ h: 0, vh: 0, rx: 0, vrx: 0, ry: 0, vry: 0, s: 0, vs: 0, here: 0, vhere: 0 },
+    };
   });
-/* at = the picture in the center now (a fraction while scrolling), to = where it scrolls, mx and my = mouse from the left edge and from the bottom of the pictures. Each picture has its own h (how far it is raised), rx and ry (tilt) */
+/* at = the article in front now (a fraction while it turns), to = where it turns, mx and my = mouse from the left edge and from the bottom of the covers, on = the mouse counts, still = it has not moved since then, rush = how fast the wheel turns, 0 to 1, dark = 0 to 1, the colors between the two themes */
 const flow = {
   at: 0,
   vat: 0,
@@ -38,41 +55,50 @@ const flow = {
   on: false,
   still: null,
   drag: null,
-  slid: false,
-  free: 0,
   finger: false,
   kept: -1,
+  seen: 0,
+  rush: 0,
+  arriving: false,
+  dark: +!!root.dataset.theme,
+  vdark: 0,
 };
-/* with many articles the row is a loop with no edge: at and to grow without limit, wrap returns the picture number, slotOf the picture's place nearest to the center */
+/* with many articles the wheel has no end: at and to grow without limit, wrapNo returns the number of the article, slotOf its place nearest to the front */
 const endNo = PICS.length - 1,
   endless = PICS.length > 8,
   wrapNo = v => ((v % PICS.length) + PICS.length) % PICS.length,
+  nearest = v => (endless ? wrapNo(v + PICS.length / 2) - PICS.length / 2 : v),
   keepInRow = (v, more = 0) => (endless ? v : Math.max(-more, Math.min(endNo + more, v))),
   middle = () => wrapNo(keepInRow(Math.round(flow.to))),
-  slotOf = i => (endless ? flow.to + wrapNo(i - flow.to + PICS.length / 2) - PICS.length / 2 : i);
+  slotOf = i => (endless ? flow.to + nearest(i - flow.to) : i);
 let underPointer = -1,
   captionNo = -1,
   ticking = 0,
   lastFrame = 0,
-  PW = 0,
-  PH = 0,
-  GAP = 0,
-  STEP = 1;
+  wheel = null,
+  coverWidth = 0,
+  coverHeight = 0,
+  /* the way of a finger for one article */
+  oneStep = 1;
 function turnTo(i) {
   flow.to = keepInRow(i);
   flow.still = [flow.mx, flow.my];
   flow.on = false;
   moveShelf();
 }
-/* the caption below stays in the center: the title of the picture under the mouse, or of the center one without a mouse */
-function drawCaption() {
-  const i = underPointer >= 0 ? underPointer : middle();
-  PICS.forEach(p => p.a.classList.toggle('hot', p.i === underPointer || p.i === flow.kept));
-  if (i === captionNo) return;
-  const d = PICS[i].d;
+/* the caption always names the article in front. While a hand turns the wheel fast, or on a longer way, it waits until the wheel comes near its stop, so it changes once and not at every cover that passes */
+const lines = [about.firstChild, ...['time', 'span', 'span'].map(t => about.lastChild.appendChild(el(t)))];
+function drawCaption(anew) {
+  const byHand = flow.drag?.moved,
+    i = byHand ? wrapNo(keepInRow(Math.round(flow.at))) : middle();
+  if (i === captionNo && !anew) return;
+  if (captionNo >= 0 && !anew && (byHand ? flow.rush > 0.2 : Math.abs(flow.to - flow.at) > 1.3)) return;
   captionNo = i;
-  about.firstChild.textContent = d.title;
-  about.lastChild.innerHTML = `<time datetime="${d.date[0]}">${d.date[1]}</time><span>${chapterCount(d)}</span><span>(${d.language.toUpperCase()})</span>`;
+  const { d } = PICS[i];
+  lines[1].dateTime = d.date[0];
+  [d.title, d.date[1], chapterCount(d), `(${d.language.toUpperCase()})`].forEach((t, k) =>
+    anew ? setText(lines[k], t) : retype(lines[k], t),
+  );
 }
 function moveShelf() {
   if (!ticking) {
@@ -80,12 +106,29 @@ function moveShelf() {
     ticking = requestAnimationFrame(shelfFrame);
   }
 }
+/* the way between the home page and an article: the covers part, each goes with a speed of its own, a new one every time. They have no clock of their own: where they are follows from how far the page has gone, so a busy moment can't tear them apart, and when the page turns around, they turn with it.
+   page = the motion of the home page, comes = it comes back. The slowest cover stays a little behind the page, the fastest one is almost twice as fast. The steps of 0.618 (the golden ratio) spread the speeds evenly, and neighbors never get nearly the same one */
+let journey = null,
+  restedAt = 0;
+const partCovers = (page, comes) => {
+  journey = page && { page, comes };
+  if (page) {
+    const from = Math.random(),
+      step = Math.random() < 0.5 ? 0.618 : 0.382;
+    for (const p of PICS) p.rate = 0.92 + 1.03 * ((from + p.i * step) % 1);
+  }
+  moveShelf();
+};
+const gone = () => {
+  const p = journey?.page.effect.getComputedTiming().progress ?? 0;
+  return journey?.comes ? 1 - p : p;
+};
 /* how firmly the picture follows a finger: it is there in about 0.14 seconds */
 const FIRM = 900;
 function shelfFrame(now) {
   const dt = lastFrame ? Math.min(0.05, (now - lastFrame) / 1000) : 0.016;
   lastFrame = now;
-  let rest = 0;
+  let rest = +!!journey;
   const steps = Math.ceil(dt / 0.003),
     q = dt / steps;
   /* soft < 1: the spring goes a little past its place and comes back, this is how a thing let go feels alive */
@@ -107,7 +150,15 @@ function shelfFrame(now) {
       o[v] = 0;
     } else rest++;
   };
-  if (!flow.drag?.moved) spring(flow, 'at', flow.to, 230);
+  if (!flow.drag?.moved) spring(flow, 'at', flow.to, flow.arriving ? 26 : 190);
+  if (Math.abs(flow.at - flow.to) < 0.02) flow.arriving = false;
+  /* the far covers get softer with the speed, and sharp again a moment after the wheel stops */
+  const rush = calm.matches ? 0 : Math.min(1, Math.abs(flow.at - flow.seen) / dt / 5);
+  flow.seen = flow.at;
+  flow.rush += (rush - flow.rush) * Math.min(1, dt * 11);
+  if (flow.rush > 0.01) rest++;
+  else flow.rush = 0;
+  spring(flow, 'dark', +!!root.dataset.theme, 420, 0.002);
   for (const p of PICS) {
     const on = +(p.i === underPointer && !calm.matches),
       /* a finger: outline, growth and tilt are one movement with one spring. Before, the outline came first and the tilt a moment later, and that felt like two animations (user's decision, 31.12.2026). When the article opens, the picture springs back while it is already leaving */
@@ -120,114 +171,148 @@ function shelfFrame(now) {
     const lean = flow.finger ? +(down && !calm.matches) : on;
     spring(p, 'rx', lean * p.tx, K, 0.01, soft);
     spring(p, 'ry', lean * p.ty, K, 0.01, soft);
+    spring(p, 'here', +p.came, 160);
     if (!down && !p.s && !p.rx && !p.ry) p.touched = false;
   }
   const was = underPointer;
   drawShelf();
   if (was !== underPointer) rest++;
   ticking = rest ? requestAnimationFrame(shelfFrame) : 0;
-}
-/* all pictures stand on one line. The farther from the center, the smaller. The one under the mouse grows in place, mostly upward to keep off the caption, and turns after the mouse. The others don't move */
-function drawShelf() {
-  if (!shelf.clientWidth || !PW) return;
-  const { at, mx, my } = flow,
-    c = Math.round(shelf.clientWidth / 2),
-    n = PICS.length,
-    from = endless ? Math.round(at) - (n >> 1) : 0,
-    B = [];
-  let x = 0;
-  for (let i = 0; i < n; i++) {
-    const s = 0.4 + 0.6 * Math.exp(-(Math.abs(from + i - at) ** 1.15));
-    B.push([x, PW * s, s]);
-    x += PW * s + GAP;
+  if (!rest && restedAt !== middle()) {
+    /* another article came to the front and the wheel stands: now there is time to get it ready, so a click on it finds everything there */
+    restedAt = middle();
+    loadNear();
+    prepareNext(150);
   }
-  const hub = i => B[i][0] + B[i][1] / 2,
-    a = Math.max(0, Math.min(endNo, Math.floor(at) - from)),
-    b = Math.min(endNo, a + 1),
-    move = c - (hub(a) + (hub(b) - hub(a)) * (at - from - a)) - (at - from > endNo ? (at - from - endNo) * STEP : 0);
+}
+/* nothing moves on the home page and no page turns: heavy work can't be seen */
+const isStill = () => !ticking && !transition;
+/* how much a cover grows under the mouse, the front one and the ones beside it, how much of its turn a side cover gives up then, and how far the front one tilts, up and down and to the sides */
+const GROW = [0.07, 0.05],
+  FACE = 0.06,
+  TILT = [8.7, 11.6];
+/* every cover gets its place: one matrix, for its link on the page and for the painter. Only the front cover comes forward under the mouse and turns after it. A side cover keeps its place, grows a little and turns a little toward the reader */
+function drawShelf() {
+  if (!shelf.clientWidth || !wheel) return;
+  const PW = coverWidth,
+    PH = coverHeight,
+    c = shelf.clientWidth / 2,
+    X = flow.mx - c,
+    Y = flow.my + PH / 2,
+    E = wheel.eye * PW,
+    away = gone(),
+    front = wrapNo(Math.round(keepInRow(flow.at))),
+    L = [];
   let hit = -1;
-  B.forEach(([l, w, s], t) => {
-    const i = wrapNo(from + t),
-      p = PICS[i],
-      u = (mx - l - move - w / 2) / (w / 2),
-      v = (my + (PH * s) / 2) / ((PH * s) / 2),
-      k = s * (1 + (0.32 - (0.25 * (s - 0.4)) / 0.6) * p.h);
-    p.x = l + move + w / 2;
-    if (Math.abs(u) <= 1 + GAP / w && Math.abs(v) <= 1.05) {
-      hit = i;
-      const cap = q => Math.max(-1, Math.min(1, q));
-      const soft = 1.28 - 0.7 * s,
+  for (const p of PICS) {
+    p.place = nearest(p.i - flow.at);
+    p.q = wheel.at(p.place);
+  }
+  /* what lies nearer covers what is behind it. The cover under the mouse comes over its neighbors, but never over the front one */
+  const over = p => (p.h && p.i !== front ? 0.9 - 0.3 * near01(p.h) : Math.abs(p.place));
+  for (const p of [...PICS].sort((a, b) => over(a) - over(b))) {
+    const { q, a } = p,
+      own = p.i === front,
+      side = Math.min(1, Math.abs(p.place)),
+      base = lens(E).translateSelf(q.x * PW, 0, q.z * PW),
+      /* the cover as it stands without an answer to the mouse */
+      B = base.rotate(0, (q.turn * 180) / Math.PI, 0),
+      [l] = seenAt(B, -PW / 2, 0),
+      [r] = seenAt(B, PW / 2, 0),
+      /* a bent cover reaches a little farther than a flat one */
+      more = Math.abs(q.bend) * PW,
+      seen = q.solid > 0.02 && l < c + more && r > -c - more && r > l && E - q.z * PW > PW * 0.3;
+    if (p.seen !== seen) a.style.visibility = (p.seen = seen) ? '' : 'hidden';
+    a.classList.toggle('main', own);
+    a.classList.toggle('hot', p.i === underPointer || p.i === flow.kept);
+    if (!seen) continue;
+    /* where on the cover the mouse is: -1 to 1 from edge to edge */
+    const [x, y] = pointUnder(B, X, Y),
+      [u, v] = [(x / PW) * 2, (y / PH) * 2];
+    if (hit < 0 && Math.abs(u) <= 1 + 12 / PW && Math.abs(v) <= 1 + 12 / PH) {
+      hit = p.i;
+      const cap = q => Math.max(-1, Math.min(1, q)),
         /* a finger is seldom at the very edge, so its tilt grows faster from the middle */
         far = q => (flow.finger ? 1.6 * Math.sign(cap(q)) * Math.sqrt(Math.abs(cap(q))) : cap(q));
-      p.tx = -15 * soft * far(v);
-      p.ty = 20 * soft * far(u);
+      p.tx = own ? -TILT[0] * far(v) : 0;
+      p.ty = own ? TILT[1] * far(u) : 0;
     }
-    p.a.style.transform = `translate3d(${(p.x - PW / 2).toFixed(2)}px,${((PH / 2) * (1 - s) - PH * (k - s) * 0.36).toFixed(2)}px,0) scale(${k.toFixed(4)}) perspective(${Math.round(PW * 1.9)}px) rotateX(${p.rx.toFixed(2)}deg) rotateY(${p.ry.toFixed(2)}deg) scale(${(1 - 0.05 * p.s).toFixed(4)})`;
-    const full = (s * (1.32 - (0.25 * (s - 0.4)) / 0.6)).toFixed(2),
-      z = p.h > 0.01 ? 1 + Math.round(p.h * 9) : '';
-    if (p.full !== full) p.a.style.setProperty('--k', (p.full = full));
-    if (p.z !== z) p.a.style.zIndex = p.z = z;
-  });
+    /* the tilt has a stronger perspective of its own. It is for the tilt only: the bend of a cover must not get it, or every cover bends more than the ring */
+    const tilt = lens(PW * 1.9)
+      .rotateSelf(p.rx, 0, 0)
+      .rotateSelf(0, p.ry, 0);
+    tilt.m34 = 0;
+    const k = 1 + (GROW[0] + (GROW[1] - GROW[0]) * side) * p.h,
+      sunk = 1 - 0.05 * p.s,
+      M = new DOMMatrix()
+        /* the page itself goes up too, this comes on top of it */
+        .translateSelf(0, -away * (p.rate - 1) * innerHeight)
+        .multiplySelf(base)
+        /* it grows mostly upward, to keep off the caption */
+        .translateSelf(0, -PH * (k - 1) * 0.36)
+        .rotateSelf(0, (q.turn * (1 - FACE * side * p.h) * 180) / Math.PI, 0)
+        .scaleSelf(k, k)
+        .multiplySelf(tilt)
+        .scaleSelf(sunk, sunk);
+    a.style.transform = `translate3d(${(c - PW / 2).toFixed(2)}px,0,0) ${M}`;
+    const z = 100 - Math.round(over(p) * 10),
+      clear = 1 - 0.26 * side * (1 - near01(p.h)),
+      solid = q.solid * near01(p.here),
+      /* soft toward the ends, more while the wheel turns. Under the mouse the whole cover gets sharp */
+      far = near01(((Math.abs(q.x) * E) / (E - q.z * PW) - wheel.soft[0]) / (wheel.soft[1] - wheel.soft[0]));
+    if (p.z !== z) a.style.zIndex = p.z = z;
+    if (!painter.works) a.style.opacity = solid * clear;
+    L.push({
+      ...{ i: p.i, M, bend: q.bend, clear, solid, hot: p.h },
+      soft: PW * far ** 1.5 * (0.011 + 0.021 * flow.rush) * (1 - near01(p.h)) ** 2,
+      label: p.label && {
+        ...p.label,
+        ...toneOf(p.label, flow.dark),
+        /* on a light page a darker label looked dirty */
+        clear: 1 - (1 - clear) * flow.dark,
+        wide: wordsOf(p.label.says).wide,
+        /* only a mouse asks a label how much is read. A finger opens the article */
+        now: p.label.more && !flow.finger && flow.kept !== p.i ? near01(p.h) : 0,
+        part: p.label.part || 0,
+        side: 0.27 * Math.max(-1, Math.min(1, p.place)),
+        lift: 0.06 * (1 - side),
+      },
+    });
+  }
+  if (painter.works) {
+    const mixed = (day, night) => (day + (night - day) * flow.dark) / 255;
+    painter.draw(PW, L.reverse(), { paper: mixed(255, 18), ink: mixed(18, 236) });
+  }
   underPointer = flow.on && !flow.drag?.moved ? hit : -1;
   shelf.style.cursor = underPointer >= 0 ? 'pointer' : '';
   drawCaption();
-  about.style.transform = `translateX(${Math.round(c - about.offsetWidth / 2)}px)`;
 }
 /* the caption is a part of the layout: without its text the title stands lower. After a direct opening of an article the page was measured before that, and at the end of the way home the title jumped up (bug 74) */
-const fitShelf = () => {
-  drawCaption();
-  const r = rowEl.offsetHeight;
-  if (!shelf.clientWidth || !r) return;
-  PH = r;
-  PW = Math.round(r * 0.4) * 2;
-  GAP = Math.max(12, Math.round(PW * 0.045));
-  STEP = PW * 0.81 + GAP;
-  rowEl.style.setProperty('--W', PW + 'px');
+const fitShelf = anew => {
+  const wide = shelf.clientWidth;
+  if (!wide) return;
+  drawCaption(anew === true || lines[0].says === null);
+  coverHeight = rowEl.offsetHeight;
+  coverWidth = Math.round(coverHeight * 0.4) * 2;
+  wheel = wheelOf(wide / 2 / coverWidth);
+  oneStep = coverWidth * 0.55;
+  rowEl.style.setProperty('--W', coverWidth + 'px');
+  if (painter.works) {
+    /* the canvas covers the whole page, so nothing is cut when the covers part. up, low = from the middle of the front cover to the edges of the page */
+    const { canvas } = painter,
+      up = rowEl.getBoundingClientRect().top - cover.getBoundingClientRect().top + coverHeight / 2,
+      low = cover.clientHeight - up,
+      high = Math.max(up, low) * 2;
+    Object.assign(canvas.style, { width: wide + 'px', height: up + low + 'px', top: coverHeight / 2 - up + 'px' });
+    painter.setSize(wide, up + low, Math.min(devicePixelRatio, handheld.matches ? 3 : 2), [low - high / 2, high]);
+  }
   drawShelf();
 };
 new ResizeObserver(fitShelf).observe(shelf);
-/* the caption width changes when the font arrives: without this it ends up off center */
-new ResizeObserver(drawShelf).observe(about);
 const fromShelf = e => {
   const r = rowEl.getBoundingClientRect();
   return [e.clientX - r.left, e.clientY - r.bottom];
 };
-addEventListener('pointermove', e => {
-  const D = flow.drag;
-  if (D && D.id === e.pointerId) {
-    const dx = e.clientX - D.x;
-    if (!D.moved && Math.abs(dx) > 6) {
-      D.moved = true;
-      D.x = e.clientX;
-      return;
-    }
-    if (D.moved) {
-      const at = keepInRow(D.at - dx / STEP, 0.35),
-        dt = Math.max(1, e.timeStamp - D.t);
-      D.v = D.v * 0.6 + ((at - flow.at) / dt) * 1000 * 0.4;
-      D.t = e.timeStamp;
-      flow.at = at;
-      flow.vat = 0;
-      moveShelf();
-    }
-    return;
-  }
-  if (chapter || transition || e.pointerType !== 'mouse') return;
-  const [x, y] = fromShelf(e),
-    s = flow.still;
-  if (s && Math.hypot(x - s[0], y - s[1]) < 5) return;
-  flow.still = null;
-  flow.on = !bodyClass.contains('seeking');
-  flow.mx = x;
-  flow.my = y;
-  if (underPointer >= 0 || (y > -PH * 1.1 && y < 12)) moveShelf();
-});
-root.addEventListener('pointerleave', e => {
-  /* a finger also leaves when it is lifted, and that is not the end of the press */
-  if (e.pointerType !== 'mouse') return;
-  flow.on = false;
-  moveShelf();
-});
 /* a finger: the picture under it gets its outline, grows a little, sinks and tilts toward the finger (press.js). kept = the outline and the larger size stay until the article covers the page. If no article comes, they leave with the finger */
 const touchFlap = (at, opens = false) => {
   if (at) {
@@ -241,58 +326,11 @@ const touchFlap = (at, opens = false) => {
   } else return;
   moveShelf();
 };
-/* the article covers the page: the next time the pictures stand as if nobody had touched them */
+/* the article covers the page: the next time the covers stand as if nobody had touched them */
 const resetShelf = () => {
   flow.kept = underPointer = -1;
-  for (const p of PICS) p.h = p.vh = p.rx = p.vrx = p.ry = p.vry = p.s = p.vs = 0;
-  drawCaption();
-};
-/* scrolling by hand: a finger, a held mouse button or two fingers sideways on a trackpad */
-shelf.addEventListener('pointerdown', e => {
-  if (e.button || PICS.length < 2) return;
-  flow.slid = false;
-  flow.drag = { id: e.pointerId, x: e.clientX, at: flow.at, t: e.timeStamp, v: 0, moved: false };
-});
-const dropShelf = e => {
-  const D = flow.drag;
-  if (!D || D.id !== e.pointerId) return;
-  flow.drag = null;
-  if (!D.moved) return;
-  flow.slid = true;
-  setTimeout(() => (flow.slid = false), 60);
-  const go = flow.at + (e.timeStamp - D.t < 80 ? Math.max(-1.2, Math.min(1.2, D.v * 0.16)) : 0),
-    way = flow.at - D.at;
+  flow.at = flow.to;
   flow.vat = 0;
-  turnTo(
-    Math.abs(way) > 0.12 && Math.round(go) === Math.round(D.at) ? Math.round(D.at) + Math.sign(way) : Math.round(go),
-  );
+  for (const p of PICS) p.h = p.vh = p.rx = p.vrx = p.ry = p.vry = p.s = p.vs = 0;
+  readLabels();
 };
-for (const k of ['pointerup', 'pointercancel']) addEventListener(k, dropShelf);
-shelf.addEventListener('dragstart', e => e.preventDefault());
-shelf.addEventListener(
-  'wheel',
-  e => {
-    if (PICS.length < 2 || Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
-    e.preventDefault();
-    flow.to = keepInRow(flow.to + (e.deltaX * (e.deltaMode ? 30 : 1)) / STEP);
-    flow.on = false;
-    flow.still = [flow.mx, flow.my];
-    clearTimeout(flow.free);
-    flow.free = setTimeout(() => turnTo(Math.round(flow.to)), 120);
-    moveShelf();
-  },
-  { passive: false },
-);
-about.addEventListener('click', () => visit(PICS[middle()].d.id + '/'));
-/* the mouse clicks the raised picture, even if its corner has tilted away and nothing is under the pointer */
-shelf.addEventListener('click', e => {
-  if (flow.slid || e.ctrlKey || e.metaKey || e.shiftKey) return;
-  const own = PICS.findIndex(p => p.a === e.target.closest('.flap')),
-    i = e.detail && underPointer >= 0 ? underPointer : own;
-  if (i < 0) return;
-  if (i !== middle()) turnTo(slotOf(i));
-  else if (own !== i) {
-    e.preventDefault();
-    visit(PICS[i].d.id + '/');
-  }
-});

@@ -42,7 +42,7 @@ say('nothing is given that nobody takes', {
 });
 fs.writeFileSync(
   path.join(dir, 'eslint.config.mjs'),
-  `const names = 'window document location history navigator localStorage sessionStorage performance console getComputedStyle getSelection Range matchMedia requestAnimationFrame cancelAnimationFrame setTimeout clearTimeout setInterval clearInterval queueMicrotask fetch URL Image DOMMatrix IntersectionObserver ResizeObserver addEventListener removeEventListener scrollTo scrollBy scrollX scrollY innerWidth innerHeight devicePixelRatio'.split(' '),
+  `const names = 'window document location history navigator localStorage sessionStorage performance console getComputedStyle getSelection Range matchMedia requestAnimationFrame cancelAnimationFrame setTimeout clearTimeout setInterval clearInterval queueMicrotask fetch URL Image createImageBitmap DOMMatrix IntersectionObserver ResizeObserver addEventListener removeEventListener scrollTo scrollBy scrollX scrollY innerWidth innerHeight devicePixelRatio'.split(' '),
   globals = Object.fromEntries(names.map(n => [n, 'readonly']));
 export default [
   { files: ['*.js'], languageOptions: { ecmaVersion: 2024, sourceType: 'module', globals },

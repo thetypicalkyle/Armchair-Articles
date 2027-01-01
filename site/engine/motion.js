@@ -10,6 +10,7 @@ export {
   EASE,
   SOFT,
   SCROLL,
+  PAGE,
   transition,
   setTransition,
   afterTransition,
@@ -26,7 +27,9 @@ const calm = matchMedia('(prefers-reduced-motion:reduce)'),
   /* the curve of iPhone windows: it answers at once and lands softly */
   SOFT = 'cubic-bezier(.32,.72,0,1)',
   /* a page pushed with a finger */
-  SCROLL = 'cubic-bezier(.3,.5,.1,1)';
+  SCROLL = 'cubic-bezier(.3,.5,.1,1)',
+  /* the home page and an article: it starts softly, so the covers are seen while they part, and lands softly */
+  PAGE = 'cubic-bezier(.5,.1,.3,1)';
 /* transition = the one between pages that runs now. Only one runs at a time, a new wish turns it: transition.goal = the chapter it leads to (null = home), transition.turn = leads it elsewhere */
 let transition = null;
 const setTransition = m => (transition = m);

@@ -5,7 +5,8 @@ import { article, chapter, chapters } from './state.js';
 import { afterTransition, transition } from './motion.js';
 import { fitArrows } from './article.js';
 import { restartHeader } from './header.js';
-export { placeIn, seenFrom, LINE, savePlace, letGoOfPlace, goToPlace };
+import { near01 } from './wheel.js';
+export { placeIn, progressOf, seenFrom, LINE, savePlace, letGoOfPlace, goToPlace };
 
 const readPlaces = () => {
   try {
@@ -28,6 +29,25 @@ const placeIn = a => {
   const p = places[a.id];
   return Date.now() - p?.at < 7 * 864e5 ? p : null;
 };
+/* the articles that were read to the end */
+let finished = [];
+try {
+  finished = JSON.parse(localStorage.finished) || [];
+} catch {}
+/* for the label of an article (labels.js). An article read to the end stays finished until it is read again from an earlier place. part = null: there is no place in it, opened = there was one once */
+const progressOf = a => {
+  const p = placeIn(a),
+    part = p ? p.part || 0 : null,
+    done = finished.includes(a.id);
+  return { finished: done && !(part < 0.9 && p), part, opened: !!places[a.id] || done };
+};
+/* how much of the article lies before a place, by the length of its text. The text is measured once */
+const partRead = (i, k) => {
+  const L = (article.lengths ??= chapters.map(c => [...c.a.children].map(x => x.textContent.length))),
+    no = chapters.indexOf(chapter),
+    sum = A => A.reduce((a, b) => a + b, 0);
+  return (sum(L.slice(0, no).map(sum)) + sum(L[no].slice(0, i)) + L[no][i] * near01(k)) / sum(L.map(sum));
+};
 /* the block a chapter will be seen from: on the way from the home page that is the reading place */
 const seenFrom = c => {
   const p = chapter ? null : placeIn(c.article);
@@ -43,16 +63,16 @@ const savePlace = () => {
   /* the article is read to the end: next time it opens from the start */
   /* another tab can have written the place of another article meanwhile */
   places = { ...places, ...readPlaces() };
-  if (chapter === chapters.at(-1) && bodyClass.contains('ended')) delete places[article.id];
-  else
-    places[article.id] = {
-      id: chapter.id,
-      i,
-      k: scrollY < 40 ? 0 : +((LINE - r.top) / r.height).toFixed(4),
-      at: Date.now(),
-    };
+  if (chapter === chapters.at(-1) && bodyClass.contains('ended')) {
+    delete places[article.id];
+    if (!finished.includes(article.id)) finished.push(article.id);
+  } else {
+    const k = scrollY < 40 ? 0 : +((LINE - r.top) / r.height).toFixed(4);
+    places[article.id] = { id: chapter.id, i, k, part: +partRead(i, k).toFixed(3), at: Date.now() };
+  }
   try {
     localStorage.places = JSON.stringify(places);
+    localStorage.finished = JSON.stringify(finished);
   } catch {}
 };
 /* returnedTo = the place just returned to. If a font arrives a little later, the lines move and the place is found again, until the reader moves on */

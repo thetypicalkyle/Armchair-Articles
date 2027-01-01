@@ -67,7 +67,7 @@ let firstTime = false;
 try {
   if (+localStorage.start !== START) {
     if (localStorage.start) localStorage.anew = 1;
-    for (const k of ['place', 'places', 'pulled']) localStorage.removeItem(k);
+    for (const k of ['place', 'places', 'finished', 'pulled']) localStorage.removeItem(k);
     localStorage.start = START;
   }
   firstTime = !!localStorage.anew;

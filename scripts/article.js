@@ -1,6 +1,6 @@
 /* An article as a file, site/articles/<id>/v<version>.json. Only text goes in and out, so an editor in a browser can use the same functions */
-/* the line of an article in the list: all the home page and a chat need to know. files = the addresses of its text and of its search text */
-export const entryOf = ({ id, version, first }, article, files) => ({
+/* the line of an article in the list: all the home page and a chat need to know. files = the addresses of its text and of its search text, covers = of the two pictures of its cover, large and small */
+export const entryOf = ({ id, version, first }, article, files, covers) => ({
   id,
   version,
   ...(first && { first }),
@@ -17,7 +17,7 @@ export const entryOf = ({ id, version, first }, article, files) => ({
   ],
   language: article.language,
   chapters: article.chapters.length,
-  cover: { ...article.cover, size: article.photos[article.cover.photo].slice(0, 2) },
+  cover: { photo: article.cover.photo, ...covers },
   ...files,
 });
 /* the names of all photos an article shows, its cover first */

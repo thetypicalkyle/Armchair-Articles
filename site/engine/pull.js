@@ -1,6 +1,6 @@
 /* on a phone and an upright iPad search lies under the home page. It is pulled up with a finger: at first the page gives way slowly, and after some effort it snaps to search at once. Pulled down, search goes back. A tap on the words at the lower edge does the same.
-   Both pages, the title that shrinks into the logo and the strip behind it are animations that stand still. p says how far they are, 0 is home and 1 is search, and a spring or the finger moves p. So the motion can turn back at any point */
-import { bodyClass, byId, cover, el, find, handheld, onNewWidth, spot, view } from './core.js';
+   Both pages, the title that shrinks into the logo, the strip behind it and the words at the edge all stand where p puts them. p says how far they are, 0 is home and 1 is search, and a spring or the finger moves p. So the motion can turn back at any point */
+import { apple, bodyClass, byId, cover, find, handheld, onNewWidth, spot, view } from './core.js';
 import { chapter } from './state.js';
 import { chapterAt } from './address.js';
 import { calm, endTransition, lockScroll, setTransition, springPath, transition } from './motion.js';
@@ -16,25 +16,17 @@ const below = byId('below'),
   lure = byId('lure'),
   FULL_PULL = 110,
   RESISTANCE = 0.36;
-/* the words at the lower edge hang on the page like a thread: the page takes their middle along at once, and the farther from the middle, the later a letter follows. So they bend against the way of the finger, more the faster it goes, and get straight when it rests. --arc = how late a letter is, --bend = how far the page has run ahead of the ends, in pixels (home.css) */
-const LATE = 110,
-  MOST_BEND = 18;
-{
-  const letters = [...below.textContent];
-  below.replaceChildren(
-    ...letters.map((x, i) => {
-      const s = el('span');
-      s.textContent = x;
-      s.style.setProperty('--arc', ((2 * i) / (letters.length - 1) - 1).toFixed(3));
-      return s;
-    }),
-  );
-}
-const bendWords = y => below.style.setProperty('--bend', y.toFixed(2));
+/* the words at the lower edge lie deeper than the page: they go up only half as fast, and are gone before the page of search is there. Their place depends on nothing but the place of the page, so they begin, turn and end together with it. They had a motion of their own once, and it was cut off when the page had arrived (bug 154) */
+const words = below.firstElementChild,
+  DEPTH = 0.5,
+  GONE_AT = 0.3;
 let pulling = null;
 /* A phone opens the keyboard only for a field that gets the focus right in the tap or the swipe, and it moves the page to that field. So the focus first goes to an empty field that already stands in the right place, and to the real one when the page has arrived.
-   The very first keyboard is special: an iPhone loads it only then, and everything on the screen stands still for up to a second. That is most likely the stop in the middle of the first way down (bug 138). So the first time the field asks for no keyboard, and for the real one as soon as nothing moves any more */
+   The very first keyboard is special: an iPhone loads it only then, and everything on the screen stands still for up to a second (bug 138). So the first time the field asks for no keyboard, and for the real one as soon as nothing moves any more */
 let keyboardWarm = false;
+try {
+  keyboardWarm = !!sessionStorage.keyboard;
+} catch {}
 const focusWaitingField = () => {
     lure.inputMode = keyboardWarm ? '' : 'none';
     lure.focus({ preventScroll: true });
@@ -44,10 +36,27 @@ const focusWaitingField = () => {
     const go = () => document.activeElement === lure && find.focus({ preventScroll: true });
     if (keyboardWarm) return go();
     keyboardWarm = true;
+    try {
+      sessionStorage.keyboard = 1;
+    } catch {}
     lure.inputMode = '';
     window.visualViewport?.addEventListener('resize', go, { once: true });
     setTimeout(go, 1200);
   };
+/* The page goes only when everything that stops the phone is over. Otherwise it stands still on its way and then jumps to where it should be by the clock, a third of the screen in one frame, seen in a recording (bug 153).
+   Two things stop it. The change between home and search is drawn: two frames. And an iPhone gets its keyboard ready in the moment when it is asked for, for up to a tenth of a second. So the keyboard is asked for first, and the page goes with the news that it rises, the same news that starts the theme button: page, keyboard and button begin together. If no keyboard comes, the page goes after six frames. Frames are counted and not the time, because a phone that stands still draws none */
+const phoneIsFree = keyboard =>
+  new Promise(done => {
+    let frames = keyboard && apple ? 6 : 2;
+    const go = () => {
+        window.visualViewport.removeEventListener('resize', go);
+        frames = 0;
+        done();
+      },
+      count = () => frames && (--frames ? requestAnimationFrame(count) : go());
+    if (keyboard) window.visualViewport.addEventListener('resize', go);
+    requestAnimationFrame(count);
+  });
 /* the browser moves both pages and the strip itself, along a way that is known from start to end. Before, the code put them in place on every frame, and each time the keyboard or the page had something to do, the motion stumbled (bug 94). A finger is the only one that moves them step by step. The way is a spring (motion.js) */
 const buildPull = p => {
   const H = innerHeight,
@@ -60,27 +69,25 @@ const buildPull = p => {
   const B = wordSpots(logoWords);
   bodyClass.add('sliding');
   bodyClass.add('pulling');
-  const T = titleFlight(A, B, false);
+  const T = titleFlight(A, B, false, true);
   pulling = {
     p,
     goal: p,
     hand: false,
     H,
-    draw: T.draw,
-    extra: T.extra,
+    title: T,
     moves: [
       [cover, p => shiftBy(-H * p)],
       [spot, p => shiftBy(H * (1 - p))],
-      [T.extra[0], p => shiftBy(T.lid(p))],
+      [T.strip, p => shiftBy(T.lid(p))],
+      [words, p => ({ ...shiftBy(H * p * DEPTH), opacity: clamp(1 - p / GONE_AT, 0, 1).toFixed(3) })],
+      ...T.words.map((w, i) => [w, p => T.poseWord(i, p)]),
     ],
-    late: p,
-    still: [],
     ride: [],
     path: null,
   };
   lockScroll();
   posePull(p);
-  drawFrames(pulling);
   setTransition({
     goal: null,
     turn(h) {
@@ -95,22 +102,21 @@ const shiftBy = y => ({ transform: `translateY(${y.toFixed(2)}px)` });
 /* one exact place, under a finger or where a motion was stopped */
 const posePull = p => {
   pulling.p = p = clamp(p, 0, 1);
-  const L = pulling.moves.map(([x, y]) => x.animate([y(p), y(p)], { duration: 1, fill: 'both' }));
-  L.forEach(a => a.pause());
-  pulling.still.forEach(a => a.cancel());
-  pulling.still = L;
-  pulling.draw(p);
+  pulling.title.moved();
+  pulling.title.thicken(p);
+  for (const [x, y] of pulling.moves) Object.assign(x.style, y(p));
 };
-const motionTime = P => P.ride[0]?.currentTime ?? 0;
-/* what the browser can't move by itself: the title, and the words at the edge. Once per frame, as long as the page is on its way, under a finger and alone */
-const drawFrames = (P, was = performance.now()) =>
-  requestAnimationFrame(now => {
-    if (pulling !== P) return;
-    if (P.path) P.draw((P.p = clamp(P.path(motionTime(P)), 0, 1)));
-    P.late += (P.p - P.late) * (1 - Math.exp(-Math.max(0, now - was) / LATE));
-    const ahead = (P.p - P.late) * P.H;
-    bendWords((MOST_BEND * ahead) / (Math.abs(ahead) + 40));
-    drawFrames(P, now);
+const motionTime = P => P.ride[0]?.currentTime ?? 0,
+  /* the way of one part, as the browser wants it: one place for every 16 milliseconds */
+  wayOf = (P, y) => P.stops.map(y);
+/* while the browser moves everything, the page has one thing to do: the thickness of the title */
+const followMotion = (P, path) =>
+  requestAnimationFrame(() => {
+    if (pulling !== P || P.path !== path) return;
+    P.p = clamp(path(motionTime(P)), 0, 1);
+    P.title.thicken(P.p);
+    if (P.title.moved()) P.moves.forEach(([, y], i) => P.ride[i].effect.setKeyframes(wayOf(P, y)));
+    followMotion(P, path);
   });
 /* stops the motion where it is. The answer is its speed */
 const stopMotion = () => {
@@ -126,28 +132,32 @@ const stopMotion = () => {
 };
 const playMotion = (path, ms) => {
   const P = pulling,
-    n = Math.ceil(ms / 16),
-    L = Array.from({ length: n + 1 }, (_, k) => clamp(path((k * ms) / n), 0, 1));
-  L[n] = P.goal;
+    n = Math.ceil(ms / 16);
+  P.stops = Array.from({ length: n + 1 }, (_, k) => clamp(path((k * ms) / n), 0, 1));
+  P.stops[n] = P.goal;
   P.path = path;
-  P.ride = P.moves.map(([x, y]) => x.animate(L.map(y), { duration: ms, easing: 'linear', fill: 'both' }));
+  P.ride = P.moves.map(([x, y]) => x.animate(wayOf(P, y), { duration: ms, easing: 'linear', fill: 'both' }));
   P.ride[0].onfinish = () => pulling === P && landNow();
+  followMotion(P, path);
 };
 /* the end: only the page that stays is left, everything stands where it stands without an animation */
 const landNow = () => {
   const P = pulling,
     home = P.goal === 0;
   pulling = null;
-  bendWords(0);
   spot.classList.remove('moving');
   if (home) {
     spot.hidden = true;
     spot.className = '';
+    find.value = '';
     nudge();
   }
+  /* empty again after the way home. After the way to search the texts are fetched now and not at the start: getting them ready is work too */
+  showResults();
   logoBack();
-  [...P.ride, ...P.still].forEach(a => a.cancel());
-  P.extra.forEach(x => x.remove());
+  P.ride.forEach(a => a.cancel());
+  for (const [x] of P.moves) x.style.transform = x.style.opacity = '';
+  P.title.extra.forEach(x => x.remove());
   bodyClass.remove('pulling');
   lockScroll();
   endTransition();
@@ -160,16 +170,24 @@ onNewWidth(() => {
   landNow();
 });
 /* speed = of the finger */
-const sendTo = (goal, speed = 0) => {
-  const v = stopMotion() || speed;
-  pulling.goal = goal;
-  pulling.hand = false;
-  if (goal !== +bodyClass.contains('seeking'))
+const sendTo = async (goal, speed = 0) => {
+  const P = pulling,
+    v = stopMotion() || speed,
+    change = goal !== +bodyClass.contains('seeking');
+  P.goal = goal;
+  P.hand = false;
+  const wish = (P.wish = {});
+  if (change) {
     if (goal) {
+      focusWaitingField();
       searchOpens();
       rememberPull();
     } else searchCloses();
-  playMotion(springPath(pulling.p, v, goal), 640);
+    await phoneIsFree(!!goal);
+    /* meanwhile a finger has taken the page again, or it was sent elsewhere */
+    if (pulling !== P || P.wish !== wish) return;
+  }
+  playMotion(springPath(P.p, v, goal), 640);
 };
 const dropFocus = () => {
   find.blur();
@@ -179,12 +197,8 @@ const dropFocus = () => {
 function pullSearch(open) {
   if (chapter || !handheld.matches || calm.matches || (transition && !pulling)) return false;
   if (!pulling) buildPull(open ? 0 : 1);
-  if (open) {
-    pauseVideos();
-    find.value = '';
-    showResults();
-    focusWaitingField();
-  } else dropFocus();
+  if (open) pauseVideos();
+  else dropFocus();
   sendTo(+open);
   return true;
 }
@@ -194,6 +208,7 @@ below.onclick = () => openSearch();
     y0 = 0,
     t0 = 0,
     own = null,
+    held = 0,
     at = 0,
     turn = 0,
     from = 0,
@@ -245,6 +260,8 @@ below.onclick = () => openSearch();
       if (from) dropFocus();
       stopMotion();
       pulling.hand = true;
+      pulling.wish = null;
+      held = pulling.p;
       flow.drag = null;
     }
     e.preventDefault();
@@ -254,9 +271,8 @@ below.onclick = () => openSearch();
       sendTo(1 - from, (from ? -1 : 1) * 1.2);
       return;
     }
-    /* a finger tells its place more often than the screen can show it */
-    const o = (Math.max(0, d) * RESISTANCE) / pulling.H;
-    at = from ? 1 - o : o;
+    /* the page goes on from where the finger took it, also in the middle of a motion. Before, it jumped to where a pull begins (bug 155). A finger tells its place more often than the screen can show it */
+    at = held + ((from ? -1 : 1) * Math.max(0, d) * RESISTANCE) / pulling.H;
     turn ||= requestAnimationFrame(() => {
       turn = 0;
       if (!pulling?.hand) return;
@@ -266,17 +282,10 @@ below.onclick = () => openSearch();
   const stop = e => {
     if (!own) return;
     own = null;
-    if (snapped) {
-      if (!from) focusWaitingField();
-      return;
-    }
-    if (!pulling) return;
+    if (snapped || !pulling) return;
     const d = (from ? 1 : -1) * (e.changedTouches[0].clientY - y0),
       quick = e.type === 'touchend' && d > 45 && d / (e.timeStamp - t0) > 0.6;
-    if (quick) {
-      sendTo(1 - from);
-      if (!from) focusWaitingField();
-    } else sendTo(from);
+    sendTo(quick ? 1 - from : from);
   };
   for (const x of [cover, spot]) {
     x.addEventListener('touchstart', start, { passive: true });

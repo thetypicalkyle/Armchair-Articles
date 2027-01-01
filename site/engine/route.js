@@ -9,7 +9,7 @@ import { holdPressed, loading, newWish, whenArrived, whenDrawn } from './wait.js
 import { hideHint } from './text.js';
 import { dropSparePlayers, pauseVideos } from './video.js';
 import { fitArrows } from './article.js';
-import { flow, PICS } from './home.js';
+import { flow } from './home.js';
 import { goToPlace, letGoOfPlace, placeIn, savePlace, seenFrom } from './place.js';
 import { slidePage, turnPage } from './transitions.js';
 import { checkEnd, restartHeader } from './header.js';
@@ -187,12 +187,11 @@ history.scrollRestoration = 'manual';
 /* the first photos are prepared as soon as the mouse is on a link */
 const decodeFirstPhotos = h => {
   const c = chapterAt(h);
-  for (const i of c
-    ? [...c.a.children]
-        .slice(seenFrom(c))
-        .flatMap(x => [...x.querySelectorAll('img')])
-        .slice(0, 2)
-    : PICS.map(p => p.a.firstChild)) {
+  if (!c) return;
+  for (const i of [...c.a.children]
+    .slice(seenFrom(c))
+    .flatMap(x => [...x.querySelectorAll('img')])
+    .slice(0, 2)) {
     i.loading = 'eager';
     i.decode().catch(() => {});
   }

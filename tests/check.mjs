@@ -206,9 +206,7 @@ await test('11.2', 'No code, styles or fonts from other sites', () =>
     .map(f => f + ' loads from another site'),
 );
 await test('8.4', 'The picture that index.html loads in advance is the one the home page shows', () => {
-  const start = /START = (\d+)/.exec(read('engine/content.js'))[1],
-    { photo, size } = A[0].entry.cover,
-    want = `media/web/${photo}-900.webp?${start} 900w, media/web/${photo}.webp?${start} ${size[0]}w`;
+  const want = `href="${A[0].entry.cover.large}"`;
   return made['index.html'].includes(want) ? '' : 'it should be ' + want;
 });
 await test('8.2', 'Engine files stay small', () =>
@@ -3397,14 +3395,11 @@ else {
           await drag(600, 510, false);
           const m = await now();
           if (m.up < 15 || m.up > 60) e.push(`the finger moved 90, the page ${Math.round(m.up)}`);
-          /* the words bend while the finger goes and get straight when it rests */
-          const bend = () =>
-              js(
-                '(() => { const y = x => x.getBoundingClientRect().top, L = [...below.children]; return y(L[0]) - y(L[L.length >> 1]); })()',
-              ),
-            bent = await bend();
-          await nap(700);
-          if (bent < 0.8 || (await bend()) > 0.5) e.push(`the words don't go with the finger: ${bent}`);
+          /* the words lie deeper, so they go up half as fast as the page */
+          const deep = await js(
+            '(() => { const w = below.firstElementChild.getBoundingClientRect(), b = below.getBoundingClientRect(); return w.top + w.height / 2 - b.top - b.height / 2; })()',
+          );
+          if (Math.abs(deep - m.up / 2) > 3) e.push(`the page moved ${m.up}, the words stayed behind by ${deep}`);
           /* the picture goes under the ground of the title and not over it (bug 143) */
           if (
             await js(
@@ -3449,6 +3444,102 @@ else {
           await js("closeSearch(); nap(500).then(() => visit('')); idle()");
           return e;
         },
+      );
+    if (phone)
+      await t('3.5', 'a keyboard that stops the phone for a moment does not make the page jump', async () => {
+        const e = [],
+          T = (type, y) => p.cmd('Input.dispatchTouchEvent', { type, touchPoints: y == null ? [] : [{ x: 200, y }] });
+        await js(async () => {
+          localStorage.pulled = 1;
+          visit('');
+          await idle();
+          /* an iPhone stands still for about so long when a field gets or loses the focus (bug 153) */
+          window.busy = () =>
+            setTimeout(() => {
+              for (const a = performance.now(); performance.now() - a < 90;);
+            }, 4);
+          for (const x of [lure, find]) for (const k of ['focus', 'blur']) x.addEventListener(k, busy);
+        });
+        for (let i = 0; i < 4; i++) {
+          await js(
+            'window.L = []; (function l() { L.push([performance.now(), spot.hidden ? null : spot.getBoundingClientRect().top]); window.ll = requestAnimationFrame(l); })()',
+          );
+          const d = i % 2 ? 1 : -1;
+          await T('touchStart', i % 2 ? 200 : 600);
+          for (let k = 1; k <= 12; k++) {
+            await T('touchMove', (i % 2 ? 200 : 600) + d * k * 13);
+            await nap(12);
+          }
+          await T('touchEnd');
+          await nap(1100);
+          const L = await js('cancelAnimationFrame(ll); L');
+          for (let k = 1; k < L.length; k++) {
+            const [a, b] = [L[k - 1], L[k]];
+            if (a[1] === null || b[1] === null) continue;
+            const far = Math.abs(b[1] - a[1]);
+            if (far > 110) e.push(`${i % 2 ? 'back' : 'there'}: ${Math.round(far)} pixels in one frame`);
+          }
+        }
+        /* taken by a finger in the middle of its way, the page goes on from there (bug 155) */
+        for (const back of [false, true]) {
+          await js(`${back ? 'closeSearch' : 'openSearch'}(); nap(260)`);
+          await T('touchStart', 300);
+          const was = await js('pulling?.p');
+          for (let k = 1; k <= 3; k++) await T('touchMove', 300 + (back ? -5 : 5) * k);
+          const now = await js('nap(40).then(() => pulling?.hand ? pulling.p : null)');
+          await T('touchEnd');
+          await js('idle()');
+          if (now !== null && Math.abs(now - was) > 0.35) e.push(`taken at ${was}, the page jumps to ${now}`);
+        }
+        await js(
+          'for (const x of [lure, find]) for (const k of ["focus", "blur"]) x.removeEventListener(k, busy); closeSearch(); idle()',
+        );
+        return [...new Set(e)];
+      });
+    if (phone)
+      await t('3.5', 'on the way to search the browser moves everything by itself, and every part ends softly', () =>
+        js(async () => {
+          const e = [];
+          localStorage.pulled = 1;
+          visit('');
+          await idle();
+          const parts = () => ({
+              'page': cover,
+              'search': spot,
+              'ground': document.querySelector('.strip'),
+              'first word': document.querySelectorAll('.word')[0],
+              'second word': document.querySelectorAll('.word')[1],
+              'words': below.firstElementChild,
+            }),
+            places = () => Object.entries(parts()).map(([n, x]) => [n, x ? x.getBoundingClientRect().top : null]);
+          for (const [n, go] of [
+            ['there', openSearch],
+            ['back', closeSearch],
+          ]) {
+            go();
+            await nap(60);
+            /* a phone is busy for up to a tenth of a second when its keyboard comes. What the page moves itself stands still for that time and then jumps (bug 153) */
+            for (const [k, x] of Object.entries(parts()))
+              if (!x?.getAnimations().some(a => a.playState === 'running' && a.effect.getKeyframes()[0].transform))
+                e.push(`${n}: the page itself moves ${k}`);
+            const L = [];
+            while (transition) {
+              await new Promise(requestAnimationFrame);
+              L.push(places());
+            }
+            await new Promise(requestAnimationFrame);
+            L.push(places());
+            for (const [i, [k]] of L[0].entries()) {
+              const at = L.map(r => r[i][1]).filter(y => y !== null),
+                last = at.slice(-5),
+                seen = k !== 'words' || n === 'back',
+                jump = Math.max(...last.slice(1).map((y, j) => Math.abs(y - last[j])));
+              if (seen && !(k === 'search' && n === 'back') && !(k === 'page' && n === 'there') && jump > 2)
+                e.push(`${n}: ${k} jumps by ${jump.toFixed(1)} at the end`);
+            }
+          }
+          return [...new Set(e)];
+        }),
       );
     if (phone)
       await t('3.5', 'a device turned on its side in the middle of the way to search can open it at once', async () => {

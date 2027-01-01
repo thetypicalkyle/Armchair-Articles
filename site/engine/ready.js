@@ -5,7 +5,7 @@ import { article, chapter, chapters, putInPage } from './state.js';
 import { chapterAt } from './address.js';
 import { transition } from './motion.js';
 import { scrolledAt } from './video.js';
-import { middle, PICS } from './home.js';
+import { isStill, middle, PICS } from './home.js';
 import { decodeFirstPhotos } from './route.js';
 export { hideReady, makeReady, prepareNext };
 
@@ -35,20 +35,21 @@ const hideReady = () => {
   };
 /* a long chapter takes its longest time when it is laid out for the very first time. So the ones beside the open chapter, and on the home page the one that opens from there, are laid out once in advance, one at a time, while nothing moves and nobody touches the page */
 let prepareT = 0;
-const prepareNext = () => {
+const prepareNext = (after = 700) => {
   clearTimeout(prepareT);
+  const again = () => prepareNext(after);
   /* the article in front comes as soon as the home page has all it needs */
   const front = PICS[middle()].d;
-  if (!chapter && !front.data) return loaded.then(() => loadArticle(front)).then(prepareNext, () => {});
+  if (!chapter && !front.data) return loaded.then(() => loadArticle(front)).then(again, () => {});
   prepareT = setTimeout(() => {
     if (
       transition ||
       !view.hidden ||
       !spot.hidden ||
       bodyClass.contains('fanned') ||
-      performance.now() - Math.max(scrolledAt, touchedAt) < 600
+      (chapter ? performance.now() - Math.max(scrolledAt, touchedAt) < 600 : !isStill())
     )
-      return prepareNext();
+      return again();
     const i = chapters.indexOf(chapter),
       c = (chapter ? [chapters[i + 1], chapters[i - 1]] : [chapterAt(front.id + '/')]).find(c => c && !c.known);
     if (!c) return;
@@ -58,8 +59,8 @@ const prepareNext = () => {
     hideReady();
     /* and its first two photos are loaded and decoded: a finger, unlike a mouse, gives no time for that (bug 121) */
     decodeFirstPhotos(c.way);
-    prepareNext();
-  }, 700);
+    again();
+  }, after);
 };
 let touchedAt = 0;
 for (const k of ['pointerdown', 'wheel', 'keydown'])
