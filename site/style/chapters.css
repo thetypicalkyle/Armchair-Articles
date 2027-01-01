@@ -1,0 +1,281 @@
+/* the corner of the screen: one button on every page. On the home page it opens search, in an article the chapters, and turns into a close button. Whatever it opened, the theme button comes out to its left, and search next to it when the chapters are open */
+#dock {
+  --low: max(20px, env(safe-area-inset-bottom));
+  position: fixed;
+  right: 0;
+  bottom: calc(var(--low) + 46px);
+  width: 0;
+  height: 0;
+  z-index: 12;
+  pointer-events: none;
+}
+/* before the code of the site has come the buttons can do nothing, and it is not known yet which of them belong to this page: a reload showed the search button on a phone for a moment (bug 100) */
+html:not(.run) #dock {
+  display: none;
+}
+#dock button {
+  position: absolute;
+  top: 0;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  color: var(--ink);
+  pointer-events: auto;
+}
+#dock svg {
+  grid-area: 1/1;
+  width: 24px;
+  height: 24px;
+}
+#deck,
+#theme,
+#ask {
+  right: max(20px, env(safe-area-inset-right));
+}
+#down {
+  left: calc(-100vw + max(20px, env(safe-area-inset-left)));
+}
+:is(.ended, .front, .seeking, .fanned) #down {
+  opacity: 0;
+  visibility: hidden;
+}
+/* icons of one button replace each other with a turn */
+#deck svg,
+#theme svg {
+  opacity: 0;
+  transform: rotate(-80deg) scale(0.5);
+  transition:
+    opacity var(--calm) var(--out),
+    transform var(--calm) var(--out);
+}
+body:not(.front, .fanned, .seeking) #deck .list,
+.front:not(.seeking) #deck .lens,
+:is(.fanned, .seeking) #deck .x,
+html:not([data-theme='dark']) #theme .moon,
+[data-theme='dark'] #theme .sun {
+  opacity: 1;
+  transform: none;
+}
+/* the two side buttons wait behind the main one. Their place is set with translate and the press with scale: so a button is always pressed into its own center */
+#theme,
+#ask {
+  opacity: 0;
+  visibility: hidden;
+}
+:is(.fanned, .seeking) #theme {
+  opacity: 1;
+  visibility: visible;
+  translate: -52px 0;
+}
+.fanned #ask {
+  opacity: 1;
+  visibility: visible;
+  translate: -104px 0;
+}
+#veil {
+  z-index: 10;
+  opacity: 0;
+  transition: opacity var(--gone) var(--e);
+}
+.fanned #veil {
+  pointer-events: auto;
+  opacity: 0.94;
+  transition: opacity var(--calm) var(--out);
+}
+/* a normal scrolling layer. The chapters lie in it one under another, #way gives the length of the scroll. The slant and the small rows at the edges are added by an animation that follows the scroll (chapters.js) */
+#pan {
+  /* it goes far past the lower edge, see the note about Safari in header.css */
+  --past: 240px;
+  position: fixed;
+  inset: 0 0 calc(var(--past) * -1);
+  z-index: 11;
+  overflow: hidden auto;
+  overscroll-behavior: none;
+  scrollbar-width: none;
+}
+#pan::-webkit-scrollbar {
+  display: none;
+}
+body:not(.fanned) #pan {
+  pointer-events: none;
+}
+#way {
+  position: relative;
+  height: calc(100% + var(--more, 0px));
+}
+#leaves {
+  --foot: 20px;
+  position: absolute;
+  right: max(20px, env(safe-area-inset-right));
+  bottom: calc(max(var(--foot), env(safe-area-inset-bottom)) + 62px + var(--past));
+  width: 0;
+  height: 0;
+}
+.leaf {
+  position: absolute;
+  right: 0;
+  bottom: calc(var(--j) * var(--step) + 4.5px);
+  width: max-content;
+  height: var(--s);
+  color: inherit;
+  text-decoration: none;
+  outline: 0;
+  transform-origin: 100% 50%;
+}
+/* all chapters come out of one point, the icon of the button, spread into a fan and go back into the same point, like a folder in the Dock */
+.fold {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 14px;
+  width: max-content;
+  max-width: calc(100vw - 40px);
+  height: 100%;
+  transform-origin: 100% 50%;
+  opacity: 0;
+  transform: var(--in);
+  transition:
+    transform 0.24s var(--e),
+    opacity 0.1s linear 0.11s;
+}
+.fanned .fold {
+  opacity: 1;
+  transform: none;
+  transition:
+    transform 0.4s var(--out),
+    opacity 0.08s linear;
+}
+.fanned .leaf {
+  will-change: transform, opacity;
+}
+.busy .fold {
+  will-change: transform;
+}
+.set .fold,
+.fanned .live .fold {
+  transition: none;
+}
+#veil {
+  touch-action: none;
+}
+/* no empty lines between the chapters, a finger always hits one */
+.leaf:before {
+  content: '';
+  position: absolute;
+  inset: -6px 0;
+}
+.fold {
+  position: relative;
+}
+/* the picture is a square, the number stands in its lower left corner */
+.leaf .tile {
+  flex: none;
+  position: relative;
+  width: var(--s);
+  height: var(--s);
+}
+.leaf img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  background: var(--soft);
+}
+/* the picture is cut out under the number: at a slant its edge shone through as a thin line */
+#leaves {
+  --n: calc(var(--s) * 0.4);
+}
+.leaf img {
+  clip-path: polygon(
+    0 0,
+    100% 0,
+    100% 100%,
+    calc(var(--n) - 0.5px) 100%,
+    calc(var(--n) - 0.5px) calc(100% - var(--n) + 0.5px),
+    0 calc(100% - var(--n) + 0.5px)
+  );
+}
+.leaf b {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  display: grid;
+  place-items: center;
+  width: var(--n);
+  height: var(--n);
+  background: var(--paper);
+  font: 400 calc(var(--n) * 0.66)/1 var(--show);
+  font-variant-numeric: lining-nums;
+}
+.leaf {
+  font-size: max(13px, min(calc(var(--s) * 0.42), 4.1vw));
+}
+.leaf .t {
+  font: 400 1em/1.24 var(--show);
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+/* the open chapter is black, one step bolder and has a black tab, the others are gray, the chapter under the pointer is outlined. At this size heavier letters run together into a spot */
+.leaf .t,
+.leaf b {
+  color: var(--mut);
+  -webkit-text-stroke-width: 0.25px;
+}
+.leaf.cur .t,
+.leaf.hot .t,
+.leaf.hot b {
+  color: var(--ink);
+}
+.leaf.cur .t {
+  font-weight: 620;
+  letter-spacing: 0.012em;
+}
+.leaf.cur b {
+  background: var(--ink);
+  color: var(--paper);
+}
+.leaf.hot .tile {
+  outline-color: var(--ink);
+}
+/* where the text reaches the corners (phone, iPad) the buttons go away with the header while reading, and return with it */
+@media (max-width: 1079px) {
+  #dock {
+    --low: max(8px, env(safe-area-inset-bottom));
+  }
+  #leaves {
+    --foot: 8px;
+  }
+  /* they fade in their place. Before they moved under the edge of the window, and Safari shows that place when its bars get small, so the icons lay there (bug 70). At the very end of a chapter the menu always goes away, so it never covers the way to the next one */
+  :is(.away, .ended):not(.fanned, .seeking, .front) #deck,
+  .away:not(.fanned, .seeking) #down {
+    opacity: 0;
+    visibility: hidden;
+    translate: 0 10px;
+  }
+  /* here an icon can stand over text and photos, so each one has a solid square in the color of the page, without an outline, the same as the arrows on photos */
+  #dock button {
+    background: var(--paper);
+  }
+  .fanned #dock #deck,
+  body:not(.seeking) #dock :is(#theme, #ask) {
+    background: none;
+  }
+  /* a phone keyboard: the row stands right over it (dock.js) */
+  .seeking #dock {
+    transform: translateY(calc(var(--kb, 0px) * -1));
+  }
+}
+/* search on an upright phone or iPad has no cross: a pull down or a tap on the logo leads back. The theme button takes its place (user's decision, 31.12.2026) */
+.handy .seeking #deck {
+  opacity: 0;
+  visibility: hidden;
+}
+.handy .seeking #theme {
+  translate: 0 0;
+}
+.handy #dock.low #theme {
+  transform: translateY(90px);
+  opacity: 0;
+  visibility: hidden;
+}

@@ -1,0 +1,167 @@
+/* the wheel of articles on the home page (engine/wheel.js) */
+#row {
+  --k: 1;
+}
+.band {
+  position: absolute;
+  left: 0;
+  pointer-events: none;
+  display: none;
+}
+#row:not([data-wheel='records']) .band {
+  display: block;
+}
+/* a record is black behind its picture, so it gets darker toward the edge in both themes */
+#row[data-wheel='records'] .flap {
+  background: #000;
+}
+/* the caption keeps its height with every title, so the wheel over it never moves */
+#about {
+  height: calc(var(--cap) * 1.12 * var(--lines) + 31px);
+}
+#about.long b {
+  font-size: calc(var(--cap) * 0.84);
+}
+/* the text is there, only unseen, while its letters are typed over it */
+.typing {
+  position: relative;
+  color: transparent !important;
+}
+.type {
+  position: absolute;
+  inset: 0;
+  color: var(--ink);
+  pointer-events: none;
+}
+#about > span .type {
+  color: var(--mut);
+}
+.type i {
+  position: absolute;
+  font-style: normal;
+  white-space: pre;
+  translate: -50% 0;
+}
+/* the mark: a label at the upper right edge of the front cover */
+#mark {
+  position: absolute;
+  left: 0;
+  top: calc((100% - var(--h)) / 2);
+  width: var(--w);
+  height: var(--h);
+  z-index: 110;
+  pointer-events: none;
+}
+#mark > div {
+  position: absolute;
+  top: 16px;
+  right: -14px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 13px;
+  overflow: hidden;
+  white-space: nowrap;
+  border-radius: 16px;
+  background: var(--ink);
+  color: var(--paper);
+  box-shadow: 0 0 0 3px var(--paper);
+  scale: 0;
+  opacity: 0;
+  transform-origin: calc(100% - 14px) 50%;
+  transition:
+    width 0.42s var(--out),
+    scale 0.2s ease-in,
+    opacity 0.12s linear 0.08s;
+}
+#mark > .on {
+  scale: 1;
+  opacity: 1;
+  transition:
+    width 0.42s var(--out),
+    scale 0.46s cubic-bezier(0.3, 1.4, 0.5, 1),
+    opacity 0.1s linear;
+}
+#mark b {
+  position: relative;
+  font: 500 15px/1.2 var(--sans);
+  letter-spacing: 0.01em;
+}
+#mark .type {
+  color: var(--paper);
+}
+#mark svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  overflow: visible;
+}
+/* what is already read is quieter */
+#mark .read {
+  background: var(--tint);
+  color: var(--ink);
+}
+#mark .read .type {
+  color: var(--ink);
+}
+#mark .new svg {
+  display: none;
+}
+#mark circle {
+  rotate: -90deg;
+  transform-origin: 8px 8px;
+  transition: stroke-dasharray 0.5s var(--out);
+}
+#mark circle:first-child {
+  opacity: 0.3;
+}
+#mark .read circle,
+#mark .reading path {
+  display: none;
+}
+/* only for the test: which wheel */
+#pick {
+  position: absolute;
+  z-index: 3;
+  left: var(--edge);
+  bottom: 22px;
+  display: flex;
+  gap: 18px;
+}
+#pick button {
+  padding: 8px 0;
+  font: 400 15px/1.2 var(--sans);
+  color: var(--mut);
+}
+#pick .on {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 5px;
+}
+.handy #pick {
+  left: 0;
+  right: 0;
+  top: 4px;
+  bottom: auto;
+  justify-content: center;
+}
+@media (max-height: 480px) {
+  #mark > div {
+    top: 8px;
+    height: 25px;
+    padding: 0 10px;
+  }
+  #mark b {
+    font-size: 13px;
+  }
+  #pick {
+    top: 10px;
+    bottom: auto;
+    flex-direction: column;
+    gap: 0;
+  }
+}
