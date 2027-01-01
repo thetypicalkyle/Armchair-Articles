@@ -45,64 +45,34 @@
 #about > span > span {
   position: relative;
 }
-/* the fan: every cover has its title beside its foot, on the free side of the arc. It is a part of the link, so it gets smaller, leans and tilts with the cover */
+/* the fan: every cover at the side has its own title, on the inner side of the arc, where the page is free: below the covers that go up, above the covers that go down. It is a part of the link, so it grows and leans with the cover */
 .tale {
   display: none;
 }
-.slanted #about {
-  visibility: hidden;
-}
-/* covers on their way to the upper corner go behind the name of the site */
-.slanted h1 {
-  position: relative;
-  z-index: 1;
-  pointer-events: none;
-}
-/* the covers are smaller than in the other wheels, and the middle lies lower: the arc needs the room above */
-.slanted #row {
-  height: calc(var(--H) * 0.84);
-  margin: calc(var(--H) * 0.235) 0 calc(var(--H) * -0.075);
-}
 .slanted .tale {
   position: absolute;
-  bottom: 0;
-  right: calc(100% + 26px);
+  top: calc(100% + 30px);
+  left: 0;
+  right: 0;
   display: block;
-  width: max-content;
-  max-width: 11em;
-  font: 450 calc(var(--cap) * 1.12) / 1.12 var(--show);
+  font: 450 calc(var(--cap) * 1.2) / 1.12 var(--show);
   letter-spacing: -0.012em;
-  text-align: right;
+  text-align: center;
   text-wrap: balance;
   color: var(--mut);
   transition: color 0.16s linear;
 }
-.slanted.fan2 .tale {
-  right: auto;
-  left: calc(100% + 26px);
-  text-align: left;
+.slanted .low .tale {
+  top: auto;
+  bottom: calc(100% + 24px);
 }
-.slanted .main .tale,
 .slanted .hot .tale {
   color: var(--ink);
 }
-.tale span {
-  display: flex;
-  justify-content: flex-end;
-  gap: 14px;
-  height: 1.2em;
-  margin-top: 9px;
-  font: 400 clamp(15px, 1.15vw, 18px)/1.2 var(--sans);
-  letter-spacing: 0.02em;
-  color: var(--mut);
-  opacity: 0;
-  transition: opacity 0.16s linear;
-}
-.fan2 .tale span {
-  justify-content: flex-start;
-}
-.main .tale span {
-  opacity: 1;
+/* the fan ends in the lower right corner, so the search button stands on the other side */
+.leftdeck body.front:not(.seeking) #dock #deck {
+  right: auto;
+  left: calc(-100vw + 20px);
 }
 /* only for the test: which wheel */
 #pick {
@@ -113,9 +83,8 @@
   display: flex;
   gap: 18px;
 }
-.fan2 #pick {
-  left: auto;
-  right: 90px;
+.slanted #pick {
+  left: 90px;
 }
 #pick button {
   padding: 4px 0;

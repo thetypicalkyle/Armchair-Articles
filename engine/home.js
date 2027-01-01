@@ -26,10 +26,9 @@ const shelf = by('shelf'),
   rowEl = by('row'),
   about = by('about'),
   PICS = [...ARTICLES, ...MORE].map((d, i) => {
-    const a = el('a', 'flap', '<img alt="" draggable="false"><span class="tale"><b></b><span></span></span>');
+    const a = el('a', 'flap', '<img alt="" draggable="false"><span class="tale"></span>');
     photo(a.firstChild, d.img, '700px');
-    a.querySelector('b').textContent = d.h;
-    a.querySelector('.tale span').append(...lineOf1(d).map(t => Object.assign(el('span'), { textContent: t })));
+    a.lastChild.textContent = d.h;
     a.href = '#' + d.to;
     a.style.cssText = d.css;
     a.setAttribute('aria-label', d.h);
@@ -65,6 +64,8 @@ const flow = {
   sum: 0,
   last: 0,
   over: -1,
+  /* the glass of the fan (wheel.js) */
+  glass: { d: 0, vd: 0, g: 0, vg: 0 },
 };
 flow.at = flow.to = Math.max(
   0,
@@ -157,6 +158,15 @@ function tick(now) {
     spring(p, 'ry', lean * p.ty, K, 0.01, soft);
     if (!down && !p.s && !p.rx && !p.ry) p.touched = false;
   }
+  if (fanned()) {
+    const { glass } = flow,
+      on = under >= 0 && under !== wrap(Math.round(flow.at)) && !flow.finger,
+      to = on ? wheel.find((flow.mx - shelf.clientWidth / 2) / PW, (flow.my + PH / 2) / PW) : glass.d;
+    /* it opens where the mouse is, and then follows it */
+    if (!glass.g) glass.d = to;
+    spring(glass, 'd', to, 420, 0.002);
+    spring(glass, 'g', +on, 300, 0.002);
+  }
   const was = under;
   place();
   if (was !== under) rest++;
@@ -193,12 +203,14 @@ function place() {
     E = wheel.eye * PW,
     front = wrap(Math.round(at)),
     L = [];
-  let hit = -1;
+  let hit = -1,
+    closest = 1.5;
   for (const p of PICS) {
     p.d1 = wrap(p.i - at + n / 2) - n / 2;
-    p.q = wheel.at(p.d1);
+    p.q = wheel.at(p.d1, flow.glass);
   }
-  const near = [...PICS].sort((a, b) => Math.abs(a.d1) - Math.abs(b.d1));
+  const over = p => p.q.top ?? Math.abs(p.d1),
+    near = [...PICS].sort((a, b) => over(a) - over(b));
   /* from the front one to the farthest: what lies nearer covers what is behind it */
   for (const p of near) {
     const { q, d1 } = p,
@@ -221,7 +233,18 @@ function place() {
     if (!seen) continue;
     /* where on the cover the mouse is: -1 to 1 from edge to edge */
     const [u, v] = onCover(B, mx - c, my).map((t, k) => t / (k ? PH : PW) / 0.5);
-    if (hit < 0 && (flow.over === p.i || (Math.abs(u) <= 1 + 12 / PW && Math.abs(v) <= 1 + 12 / PH))) {
+    if (fanned() && !own) {
+      /* the glass moves the covers apart, so a gap between two of them belongs to the nearer one. Otherwise the glass would close over the gap and open again. An open glass also holds its cover a little beyond the edge */
+      const held = under === p.i,
+        miss = flow.over === p.i ? 0 : Math.abs(v) <= (held ? 1.5 : 1.06) ? Math.abs(u) * (held ? 0.75 : 1) : 9;
+      if (hit !== front && miss < closest) {
+        closest = miss;
+        hit = p.i;
+      }
+    } else if (
+      (hit < 0 || fanned()) &&
+      (flow.over === p.i || (Math.abs(u) <= 1 + 12 / PW && Math.abs(v) <= 1 + 12 / PH))
+    ) {
       hit = p.i;
       const cap = q => Math.max(-1, Math.min(1, q)),
         /* a finger is seldom at the very edge, so its tilt grows faster from the middle */
@@ -240,7 +263,7 @@ function place() {
         .rotateAxisAngleSelf(0, 1, 0, p.ry)
         .scaleSelf(1 - 0.05 * p.s, 1 - 0.05 * p.s);
     S.transform = `translate3d(${(c - PW / 2).toFixed(2)}px,0,0) ${M}`;
-    const z = 100 - Math.round(far * 10),
+    const z = 100 - Math.round(over(p) * 10),
       dim = 1 - 0.26 * side * (1 - p.h);
     if (p.z !== z) S.zIndex = p.z = z;
     /* soft toward the ends, more while the wheel turns. Under the mouse the whole cover gets sharp */
@@ -255,15 +278,17 @@ function place() {
       o: q.o,
       soft: PW * t ** 1.5 * (0.011 + 0.021 * flow.rush) * (1 - near01(p.h)) ** 2,
       mark: markOf(p.d),
+      read: readOf(p.d),
       side: fanned() ? 0 : 0.27 * Math.max(-1, Math.min(1, d1)),
       lift: 0.06 * (1 - side),
     });
     /* without the chip the page shows the covers itself */
     const o = band.draw ? q.o : q.o * dim;
     if (p.dim !== o) S.opacity = p.dim = o;
-    /* in the fan a title goes away before the edge of the page cuts it */
-    const told = fanned() ? near01((2.8 - far) * 2.5) : 0;
+    /* in the fan the covers at the sides have their own titles. The front one has its own below, and at the edge of the page there is no room */
+    const told = fanned() ? near01((far - 0.55) * 4) * near01((3.5 - far) * 2.5) : 0;
     if (p.told !== told) p.a.lastChild.style.opacity = p.told = told;
+    p.a.classList.toggle('low', d1 > 0);
   }
   band.draw?.(PW, L.reverse());
   under = flow.on && !flow.drag?.moved ? hit : -1;
@@ -276,7 +301,7 @@ const fit = () => {
   said = -1;
   say();
   cover.classList.toggle('slanted', fanned());
-  cover.classList.toggle('fan2', shape === 'fan2');
+  root.classList.toggle('leftdeck', fanned());
   const r = rowEl.offsetHeight;
   choice.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.w === shape));
   if (!shelf.clientWidth || !r) return;
@@ -375,7 +400,7 @@ const calmed = () => {
 };
 /* scrolling by hand: a finger, a held mouse button or two fingers sideways on a trackpad */
 /* in the fan the hand goes along the arc */
-const along = e => (fanned() ? (shape === 'fan' ? 0.85 : -0.85) * e.clientX + 0.52 * e.clientY : e.clientX),
+const along = e => (fanned() ? 0.9 * e.clientX + 0.43 * e.clientY : e.clientX),
   grab = e => {
     if (e.button || PICS.length < 2) return;
     flow.slid = false;
