@@ -69,13 +69,13 @@
 .slanted .hot .tale {
   color: var(--ink);
 }
-/* in the fan the logo lies over the covers. Only its letters take the mouse */
-.slanted h1 {
+/* the logo lies over the covers. Only its letters take the mouse */
+#cover h1 {
   position: relative;
   z-index: 1;
   pointer-events: none;
 }
-.slanted h1 a {
+#cover h1 a {
   pointer-events: auto;
 }
 /* only for the test: which wheel */

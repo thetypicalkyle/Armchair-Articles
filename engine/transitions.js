@@ -264,6 +264,7 @@ function slide(h, start = { opacity: 1, transform: 'none' }, via = null, first =
   const pale = getComputedStyle(logo.firstElementChild).opacity;
   flow.on = false;
   flow.still = [flow.mx, flow.my];
+  if (!via) leaveHome(!old, !!old);
   go(h);
   page.add('sliding');
   if (via) page.add('steady');
@@ -345,6 +346,7 @@ function slide(h, start = { opacity: 1, transform: 'none' }, via = null, first =
         wish = null;
         back = !back;
         move.goal = c;
+        leaveHome(!!c);
         turnBack(run);
         return;
       }

@@ -1,5 +1,5 @@
 'use strict';
-/* the big title shrinks into the logo, or grows out of it (home). A white strip behind it shrinks into the header.
+/* the big title shrinks into the logo, or grows out of it (home). A strip behind it shrinks into the header. On the home page covers also stand behind the letters, so there the strip is clear, and it gets its color on the way.
    All three are the same shape (header.css). draw gives it the size and the thickness for the part of the way p, so the first frame is the title, the last one is the logo, and between them everything changes evenly */
 const onPixel = v => Math.round(v * devicePixelRatio) / devicePixelRatio,
   spots = L =>
@@ -75,7 +75,13 @@ function titleFlight(A, B, home, t) {
   };
   draw(0);
   return {
-    run: t ? [bar.animate([at(L0), at(L1)], t)] : [],
+    run: t
+      ? [
+          bar.animate([at(L0), at(L1)], t),
+          /* clear as long as covers can still be behind it */
+          bar.animate({ opacity: home ? [1, 0, 0] : [0, 0, 1] }, t),
+        ]
+      : [],
     extra: [bar, box, { remove: deaf }],
     draw,
     lid: p => L0 + (L1 - L0) * p - H,
