@@ -87,39 +87,19 @@ function turnTo(i) {
   flow.on = false;
   stir();
 }
-/* the caption below stays in the center: the title of the picture under the mouse, or of the center one without a mouse */
+/* the caption below always names the article in front. While a hand turns the wheel fast, or on a longer way, it waits until the wheel comes near its stop, so the title changes once and not at every cover that passes */
 function say() {
-  const i = under >= 0 ? under : flow.drag?.moved ? wrap(Math.round(flow.at)) : mid();
   PICS.forEach(p => p.a.classList.toggle('hot', p.i === under || p.i === flow.kept));
-  if (i === said) return;
-  const d = PICS[i].d,
-    first = said < 0,
-    /* the caption is as wide as its text and stands in the middle */
-    middle = () =>
-      (about.style.transform = `translateX(${Math.round(shelf.clientWidth / 2 - about.offsetWidth / 2)}px)`),
-    line = `<time datetime="${d.date[0]}">${d.date[1]}</time><span>${d.more}</span><span>${d.lang}</span>`;
+  const i = flow.drag?.moved ? wrap(Math.round(flow.at)) : mid();
+  if (i === said || (said >= 0 && (flow.drag?.moved ? flow.rush > 0.2 : Math.abs(flow.to - flow.at) > 1.3))) return;
+  const { d } = PICS[i],
+    change = () => {
+      about.classList.toggle('long', d.h.length > 38);
+      about.firstChild.textContent = d.h;
+      about.children[1].innerHTML = `<time datetime="${d.date[0]}">${d.date[1]}</time><span>${d.more}</span><span>${d.lang}</span>`;
+    };
+  said < 0 ? change() : retype(change);
   said = i;
-  const long = () => about.classList.toggle('long', d.h.length > 38);
-  if (first) {
-    long();
-    about.firstChild.textContent = d.h;
-    about.lastChild.innerHTML = line;
-    return;
-  }
-  /* both lines get their text first: the place of the letters depends on both */
-  retypeAll(
-    [
-      [
-        about.firstChild,
-        () => {
-          about.firstChild.textContent = d.h;
-          long();
-        },
-      ],
-      [about.lastChild, () => (about.lastChild.innerHTML = line)],
-    ],
-    middle,
-  );
 }
 function stir() {
   if (!ticking) {
@@ -181,90 +161,96 @@ function tick(now) {
   if (was !== under) rest++;
   ticking = rest ? requestAnimationFrame(tick) : 0;
 }
-/* every cover gets its place on the wheel (wheel.js). The one under the mouse grows in place, mostly upward to keep off the caption, and turns after the mouse. On an arc the covers are drawn by band, and the page shows only the one in front and the one under the mouse: they lie exactly over the drawn ones */
+/* every cover gets its place on the wheel (wheel.js): one matrix, for its link on the page and for the painter. The one in front grows under the mouse, mostly upward to keep off the caption, and turns after the mouse. The ones at the sides grow a little and turn a little toward the reader */
+const lens = far => {
+  const m = new DOMMatrix();
+  m.m34 = -1 / far;
+  return m;
+};
+/* where a point of a cover is seen: x and y from its middle, z = how far the bend moves it */
+const spotOf = (M, x, y, z = 0) => {
+  const q = M.transformPoint({ x, y, z });
+  return [q.x / q.w, q.y / q.w];
+};
 function place() {
   if (!shelf.clientWidth || !PW || !wheel) return;
-  const { at, mx, my } = flow,
+  const { at, mx } = flow,
     c = shelf.clientWidth / 2,
+    my = flow.my + PH / 2,
     n = PICS.length,
-    arc = wheel.arc && band.draw,
-    W = PW * wheel.size,
-    H = PH * wheel.size,
-    E = wheel.eye,
+    E = wheel.eye * PW,
     front = wrap(Math.round(at)),
-    still = Math.abs(at - Math.round(at)) < 0.002 && Math.abs(flow.vat) < 0.03,
-    off = new Float32Array(16);
-  let hit = -1,
-    close = 99;
+    L = [];
+  let hit = -1;
   for (const p of PICS) {
-    const d = wrap(p.i - at + n / 2) - n / 2,
-      far = Math.abs(d),
-      q = wheel.at(d),
-      deep = E / Math.max(0.01, E - q.z),
-      cos = Math.cos(q.a * RAD) / 2,
-      sin = Math.sin(q.a * RAD) / 2,
-      l = ((q.x - cos) * E) / Math.max(0.05, E - q.z - sin),
-      r = ((q.x + cos) * E) / Math.max(0.05, E - q.z + sin),
-      seen = far <= wheel.most && q.o > 0 && l * W < c && r * W > -c && E - q.z > 0.3,
+    p.d1 = wrap(p.i - at + n / 2) - n / 2;
+    p.q = wheel.at(p.d1);
+  }
+  const near = [...PICS].sort((a, b) => Math.abs(a.d1) - Math.abs(b.d1));
+  /* from the front one to the farthest: what lies nearer covers what is behind it */
+  let left = Infinity,
+    right = -Infinity;
+  for (const p of near) {
+    const { q, d1 } = p,
+      far = Math.abs(d1),
+      own = p.i === front,
+      base = lens(E).translateSelf(q.x * PW, 0, q.z * PW),
+      /* the two edges of the cover as they stand without an answer to the mouse */
+      B = base.rotateAxisAngle(0, 1, 0, q.a / RAD),
+      [bx, bz] = q.bend ? [Math.sin(q.bend / 2) / q.bend, (1 - Math.cos(q.bend / 2)) / q.bend] : [0.5, 0],
+      [l, ly] = spotOf(B, -bx * PW, PH / 2, bz * PW),
+      [r, ry] = spotOf(B, bx * PW, PH / 2, bz * PW),
+      seen = q.o > 0.02 && l < c && r > -c && r > l && E - q.z * PW > PW * 0.3,
       S = p.a.style;
     if (p.seen !== seen) S.visibility = (p.seen = seen) ? '' : 'hidden';
-    if (!seen) continue;
-    const mid1 = ((l + r) / 2) * W,
-      half1 = Math.abs(r - l) * W * 0.5,
-      u = (mx - c - mid1) / Math.max(1, half1),
-      v = (my + PH / 2) / ((H * deep) / 2);
-    if (Math.abs(u) <= 1 + 6 / Math.max(6, half1) && Math.abs(v) <= 1.05 && far < close) {
+    if (!seen) {
+      if (p.tab) p.tab.style.opacity = 0;
+      continue;
+    }
+    const u = (mx - c - (l + r) / 2) / Math.max(1, (r - l) / 2),
+      high = ly + (ry - ly) * (near01((mx - c - l) / (r - l)) || 0),
+      v = my / high;
+    if (hit < 0 && Math.abs(u) <= 1 + 6 / Math.max(6, (r - l) / 2) && Math.abs(v) <= 1.05) {
       hit = p.i;
-      close = far;
       const cap = q => Math.max(-1, Math.min(1, q)),
-        soft = p.i === front ? 0.58 : 0.8,
         /* a finger is seldom at the very edge, so its tilt grows faster from the middle */
-        far1 = q => (flow.finger ? 1.6 * Math.sign(cap(q)) * Math.sqrt(Math.abs(cap(q))) : cap(q)),
-        flat = p.i === front ? 1 : wheel.arc ? 0.5 : 0;
-      p.tx = -15 * soft * far1(v) * flat;
-      p.ty = 20 * soft * far1(u) * flat;
+        far1 = q => (flow.finger ? 1.6 * Math.sign(cap(q)) * Math.sqrt(Math.abs(cap(q))) : cap(q));
+      p.tx = own ? -8.7 * far1(v) : 0;
+      p.ty = own ? 11.6 * far1(u) : 0;
     }
-    const k = 1 + (p.i === front ? 0.07 : 0.1) * p.h,
-      /* a side cover under the mouse shows more of its face */
-      a = q.a * (1 - (wheel.arc ? 0.65 : 0.22) * p.h * Math.min(1, far)),
-      lift = `translate3d(${(q.x * W).toFixed(2)}px,${(-H * (k - 1) * 0.36).toFixed(2)}px,${(q.z * W).toFixed(2)}px)`,
-      lean = `perspective(${Math.round(W * 1.9)}px) rotateX(${p.rx.toFixed(2)}deg) rotateY(${p.ry.toFixed(2)}deg) scale(${(1 - 0.05 * p.s).toFixed(4)})`;
-    S.transform = `translate3d(${(c - PW / 2).toFixed(2)}px,0,0) perspective(${(E * W).toFixed(1)}px) ${lift} rotateY(${a.toFixed(3)}deg) scale(${(wheel.size * k).toFixed(4)}) ${lean}`;
-    /* the mark goes with its cover: the farther from the front, the smaller, and halfway the next cover brings its own */
-    if (p.i === front) {
-      tag.way = `translate3d(${(c - W / 2).toFixed(2)}px,0,0) perspective(${(E * W).toFixed(1)}px) ${lift} rotateY(${a.toFixed(3)}deg) scale(${k.toFixed(4)}) ${lean}`;
-      tag.near = near01((0.42 - far) / 0.34);
-    }
-    const full = (wheel.size * (p.i === front ? 1.07 : 1.1)).toFixed(3),
-      z = 100 - Math.round(far * 10) + (arc && p.i !== front && p.h > 0.01 ? 40 : 0);
-    if (p.full !== full) S.setProperty('--k', (p.full = full));
+    const side = Math.min(1, far),
+      k = 1 + (0.07 + (wheel.grow - 0.07) * side) * p.h,
+      M = base
+        .translateSelf(0, -PH * (k - 1) * 0.36, 0)
+        .rotateAxisAngleSelf(0, 1, 0, (q.a * (1 - wheel.turn * side * p.h)) / RAD)
+        .scaleSelf(k, k)
+        .multiplySelf(lens(PW * 1.9))
+        .rotateAxisAngleSelf(1, 0, 0, p.rx)
+        .rotateAxisAngleSelf(0, 1, 0, p.ry)
+        .scaleSelf(1 - 0.05 * p.s, 1 - 0.05 * p.s);
+    S.transform = `translate3d(${(c - PW / 2).toFixed(2)}px,0,0) ${M}`;
+    const z = 100 - Math.round(far * 10),
+      dim = 1 - 0.26 * side * (1 - p.h);
     if (p.z !== z) S.zIndex = p.z = z;
-    /* on an arc the page's own picture is seen at rest in front and while it is touched */
-    const shown = arc ? (still && p.i === front ? 1 : near01(p.h * 5)) : q.o,
-      dim = arc ? 1 : q.dim + (1 - q.dim) * p.h;
-    if (arc) off[p.i] = near01(p.h * 6 - 1.5);
-    if (p.shown !== shown) S.opacity = p.shown = shown;
-    if (p.dim !== dim) p.a.firstChild.style.opacity = p.dim = dim;
-    const b = arc && p.i === front ? near01(1 - 2.5 * p.h) : 0;
-    if (p.b !== b || p.kind !== wheel) {
-      const [t, cut] = b ? bowed(wheel, b) : ['', ''];
-      p.a.firstChild.style.transform = t;
-      p.a.firstChild.style.clipPath = cut;
-      p.b = b;
-      p.kind = wheel;
-    }
+    L.push({ M, bend: q.bend, i: p.i, dim, hot: p.h, o: q.o });
+    /* without the chip the page shows the covers itself */
+    if (!band.draw && p.dim !== dim * q.o) S.opacity = p.dim = dim * q.o;
+    if (p.h > 0.01) p.span = [l - 12 - (r - l) * 0.2, r + 12 + (r - l) * 0.2, Math.min(1, p.h * 1.5)];
+    /* the tab stands in the middle of what is seen of the lower edge */
+    const a = Math.max(-c, l > left && l < right ? right : l),
+      b = Math.min(c, r < right && r > left ? left : r),
+      x = own ? spotOf(M, 0, PH / 2)[0] : (a + b) / 2,
+      y = own ? spotOf(M, 0, PH / 2)[1] : ly + ((ry - ly) * (x - l)) / (r - l);
+    left = Math.min(left, l);
+    right = Math.max(right, r);
+    seatTab(p, x, y, far, b - a, (ry - ly) / (r - l), c);
   }
-  if (arc) band.draw(wheel, W, at, off, flow.rush);
+  const clear = PICS.reduce((m, p) => (p.h > 0.01 && p.seen && (!m || p.h > m[2]) ? p.span : m), null);
+  band.draw?.(wheel, PW, L.reverse(), flow.rush, clear || [0, 0, 0]);
   under = flow.on && !flow.drag?.moved ? hit : -1;
   shelf.style.cursor = under >= 0 ? 'pointer' : '';
+  rested(under);
   say();
-  about.style.transform = `translateX(${Math.round(c - about.offsetWidth / 2)}px)`;
-  /* on a longer way the covers that only pass by show no mark */
-  const f = PICS[front];
-  tellMark(flow.drag?.moved || front === mid() ? f.d : null, under === f.i && !flow.finger);
-  tag.el.style.transform = tag.way;
-  /* it lies a little over the cover, so a tilt moves it more */
-  tag.el.firstChild.style.transform = `translate(${(f.ry * 0.45).toFixed(2)}px,${(-f.rx * 0.45).toFixed(2)}px) scale(${tag.near.toFixed(3)})`;
 }
 /* the caption is a part of the layout: without its text the title stands lower. After a direct opening of an article the page was measured before that, and at the end of the way home the title jumped up (bug 74) */
 const fit = () => {
@@ -276,25 +262,27 @@ const fit = () => {
   const wide = shelf.clientWidth,
     c = band.el;
   wheel = WHEELS[shape](wide / 2 / PW, wide < innerHeight);
-  STEP = PW * wheel.size * wheel.step;
-  rowEl.dataset.wheel = shape;
+  STEP = PW * wheel.step;
   choice.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.w === shape));
   rowEl.style.setProperty('--W', PW + 'px');
-  rowEl.style.setProperty('--w', PW * wheel.size + 'px');
-  rowEl.style.setProperty('--h', PH * wheel.size + 'px');
+  rowEl.classList.toggle('drawn', !!band.draw);
   if (c) {
     if (!c.parentNode) rowEl.prepend(c);
     band.dpr = Math.min(devicePixelRatio, touchy.matches ? 3 : 2);
-    const h = Math.round(PH * 1.7);
-    c.style.cssText = `width:${wide}px;height:${h}px;top:${Math.round((PH - h) / 2)}px`;
+    const h = Math.round(PH * 1.5);
+    c.style.cssText = `width:${wide}px;height:${h}px;top:${(PH - h) / 2}px`;
     c.width = Math.round(wide * band.dpr);
     c.height = Math.round(h * band.dpr);
   }
+  PICS.forEach(p => tell(p));
   place();
 };
 new ResizeObserver(fit).observe(shelf);
-/* the caption width changes when the font arrives: without this it ends up off center */
-new ResizeObserver(place).observe(about);
+/* the tabs are as wide as their words, and a word gets its width with its font */
+document.fonts?.ready.then(() => {
+  for (const p of PICS) if (p.tab) p.tab.key = '';
+  fit();
+});
 const nose = e => {
   const r = rowEl.getBoundingClientRect();
   return [e.clientX - r.left, e.clientY - r.bottom];

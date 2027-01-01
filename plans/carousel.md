@@ -16,7 +16,14 @@ Three wheels in the real site, with a switch in the corner that is only for the 
 - Blur: must not catch the eye. It follows the depth, like a lens: a little at rest, more while the wheel turns, sharp again when it stops. The front cover is always sharp.
 - The title and the line under it are typed anew, letter by letter, quietly.
 
-How it is made: `site/engine/wheel.js` holds the places of the covers, `home.js` turns them with one number. The two arcs are drawn by the graphics chip (WebGL 2) from a table that says which point of the band is seen where, so any even curve can be tried by changing one formula. The front cover and the one under the mouse are the real pictures of the page, lying exactly over the drawn ones. Without the chip the covers stand on the same arc, only flat.
+One law for all three (user's second answer, 2027-01-01 02:20):
+- The front cover is flat, straight and the largest, as on the main site. Only it comes forward under the mouse.
+- A side cover keeps its place, form and picture. Under the mouse it gets the outline, grows a little and turns a little. A press brings it to the front. Everything that is seen can be pressed.
+- The title always names the front article. It is typed anew only when another article comes to the front, once also on a longer way. The line with the date changes softly.
+- Records get a little smaller to the sides. Light blur on all three.
+- Until the user has chosen: only a Windows computer in Chrome. All other devices after that.
+
+How it is made: `site/engine/wheel.js` holds the places of the covers, `home.js` turns them with one number. All covers are drawn by the graphics chip (WebGL 2) as strips that can bend, with the same matrix as their links on the page, so there is never a change from one picture to another. Without the chip the page shows the covers itself, flat.
 
 Turning: drag, swipe, two fingers on a trackpad, a notch of a mouse wheel, arrow keys. A light swipe goes one article, a strong one several, at most four. It always stops exactly on one. A press on a side cover brings it to the front, a press on the front one opens the article. The wheel has no end.
 
@@ -26,10 +33,10 @@ Title comes from above, caption from below, the drum turns in and stops at the r
 Which article stops in front: the one being read, otherwise the newest unread one, otherwise the newest.
 
 ## Marks
-A label at the upper right edge of the front cover, like a tab in a book. The bubble in the middle was turned down on 2027-01-01 (strange place, shape and width). The label belongs to the cover: it moves and tilts with it, gets small when the cover leaves the front, and the next cover brings its own. Under the mouse it gets wider and says what a press does. Only on the front cover. One at a time:
+A square tab in the look of the number on the pictures of the chapter list, half out of the lower edge of its cover. On every cover that has something to say and room for it. It belongs to its cover and goes wherever that goes. Black for New and Reading, the color of the page for Finished. When the mouse has rested on a cover for a third of a second, the tab says more: the name of a side article, or where the reading goes on. One at a time:
 - New: 30 days after the article came out, until it is opened.
-- Reading: opened, place remembered. A small ring shows how far. Goes away with the place after 7 days. A press goes on from the place, under the mouse the label says "Continue, chapter 5".
-- Read: the end was reached. Gray, with a check. Under the mouse "Read again". Kept for good.
+- Reading: opened, place remembered. A thin line in the tab shows how far. Goes away with the place after 7 days. A press goes on from the place, under the mouse the tab says "Continue from Chapter 5".
+- Finished: the end was reached. Kept for good. Not "Read": that word is also an order to read.
 - New version: it was read and a newer version came out.
 Limit: Safari deletes what a site stored after 7 days of using Safari without touching the site (webkit.org, 7-day cap). A site without accounts can't keep the Read mark longer there. A site on the home screen is not affected.
 
