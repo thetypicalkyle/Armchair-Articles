@@ -1,4 +1,4 @@
-Fonts of the site, all under the SIL Open Font License 1.1. The files are the ones Google Fonts serves, unchanged.
+Fonts of the site, all under the SIL Open Font License 1.1. The files are the ones Google Fonts serves, cut down to the weights and widths the site uses.
 
 == jost
 Copyright 2020 The Jost Project Authors (https://github.com/indestructible-type)
