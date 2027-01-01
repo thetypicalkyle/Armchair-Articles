@@ -13,7 +13,7 @@ const flip = d => {
   if (!at) {
     if (move) return;
     turnTo(Math.round(flow.to) + d);
-    return PICS[mid()][fanned() ? 'slat' : 'a'].focus({ preventScroll: true });
+    return PICS[mid()].a.focus({ preventScroll: true });
   }
   const n = chapters[chapters.indexOf(at) + d];
   if (n) visit(n.id);

@@ -26,8 +26,10 @@ const shelf = by('shelf'),
   rowEl = by('row'),
   about = by('about'),
   PICS = [...ARTICLES, ...MORE].map((d, i) => {
-    const a = el('a', 'flap', '<img alt="" draggable="false">');
+    const a = el('a', 'flap', '<img alt="" draggable="false"><span class="tale"><b></b><span></span></span>');
     photo(a.firstChild, d.img, '700px');
+    a.querySelector('b').textContent = d.h;
+    a.querySelector('.tale span').append(...lineOf1(d).map(t => Object.assign(el('span'), { textContent: t })));
     a.href = '#' + d.to;
     a.style.cssText = d.css;
     a.setAttribute('aria-label', d.h);
@@ -62,6 +64,7 @@ const flow = {
   slow: false,
   sum: 0,
   last: 0,
+  over: -1,
 };
 flow.at = flow.to = Math.max(
   0,
@@ -154,7 +157,6 @@ function tick(now) {
     spring(p, 'ry', lean * p.ty, K, 0.01, soft);
     if (!down && !p.s && !p.rx && !p.ry) p.touched = false;
   }
-  if (fanned()) moveLens(spring);
   const was = under;
   place();
   if (was !== under) rest++;
@@ -166,13 +168,23 @@ const lens = far => {
   m.m34 = -1 / far;
   return m;
 };
-/* where a point of a cover is seen: x and y from its middle, z = how far the bend moves it */
-const spotOf = (M, x, y, z = 0) => {
-  const q = M.transformPoint({ x, y, z });
-  return [q.x / q.w, q.y / q.w];
-};
+/* where a point of a cover is seen, x and y from its middle */
+const spotOf = (M, x, y) => {
+    const q = M.transformPoint({ x, y });
+    return [q.x / q.w, q.y / q.w];
+  },
+  /* and the other way: which point of the cover is seen at X, Y */
+  onCover = (M, X, Y) => {
+    const a = M.m11 - X * M.m14,
+      b = M.m21 - X * M.m24,
+      c = X * M.m44 - M.m41,
+      d = M.m12 - Y * M.m14,
+      e = M.m22 - Y * M.m24,
+      f = Y * M.m44 - M.m42,
+      D = a * e - b * d;
+    return [(c * e - b * f) / D, (a * f - c * d) / D];
+  };
 function place() {
-  if (fanned()) return placeFan();
   if (!shelf.clientWidth || !PW || !wheel) return;
   const { at, mx } = flow,
     c = shelf.clientWidth / 2,
@@ -192,20 +204,24 @@ function place() {
     const { q, d1 } = p,
       far = Math.abs(d1),
       own = p.i === front,
-      base = lens(E).translateSelf(q.x * PW, 0, q.z * PW),
-      /* the two edges of the cover as they stand without an answer to the mouse */
+      base = lens(E)
+        .translateSelf(q.x * PW, q.y * PW, q.z * PW)
+        .rotateSelf(0, 0, q.roll / RAD),
+      /* the cover as it stands without an answer to the mouse */
       B = base.rotateAxisAngle(0, 1, 0, q.a / RAD),
-      [bx, bz] = q.bend ? [Math.sin(q.bend / 2) / q.bend, (1 - Math.cos(q.bend / 2)) / q.bend] : [0.5, 0],
-      [l, ly] = spotOf(B, -bx * PW, PH / 2, bz * PW),
-      [r, ry] = spotOf(B, bx * PW, PH / 2, bz * PW),
-      seen = q.o > 0.02 && l < c && r > -c && r > l && E - q.z * PW > PW * 0.3,
+      [l, lt] = spotOf(B, -PW / 2, -PH / 2),
+      [r, rt] = spotOf(B, PW / 2, -PH / 2),
+      /* a bent cover reaches a little farther than a flat one */
+      more = Math.abs(q.bend) * PW,
+      seen =
+        q.o > 0.02 && l < c + more && r > -c - more && r > l && Math.min(lt, rt) < wheel.low && E - q.z * PW > PW * 0.3,
       S = p.a.style;
     if (p.seen !== seen) S.visibility = (p.seen = seen) ? '' : 'hidden';
+    p.a.classList.toggle('main', own);
     if (!seen) continue;
-    const u = (mx - c - (l + r) / 2) / Math.max(1, (r - l) / 2),
-      high = ly + (ry - ly) * (near01((mx - c - l) / (r - l)) || 0),
-      v = my / high;
-    if (hit < 0 && Math.abs(u) <= 1 + 6 / Math.max(6, (r - l) / 2) && Math.abs(v) <= 1.05) {
+    /* where on the cover the mouse is: -1 to 1 from edge to edge */
+    const [u, v] = onCover(B, mx - c, my).map((t, k) => t / (k ? PH : PW) / 0.5);
+    if (hit < 0 && (flow.over === p.i || (Math.abs(u) <= 1 + 12 / PW && Math.abs(v) <= 1 + 12 / PH))) {
       hit = p.i;
       const cap = q => Math.max(-1, Math.min(1, q)),
         /* a finger is seldom at the very edge, so its tilt grows faster from the middle */
@@ -227,6 +243,9 @@ function place() {
     const z = 100 - Math.round(far * 10),
       dim = 1 - 0.26 * side * (1 - p.h);
     if (p.z !== z) S.zIndex = p.z = z;
+    /* soft toward the ends, more while the wheel turns. Under the mouse the whole cover gets sharp */
+    const k0 = E / (E - q.z * PW),
+      t = near01((Math.hypot(q.x, q.y) * k0 - wheel.blur[0]) / (wheel.blur[1] - wheel.blur[0]));
     L.push({
       M,
       bend: q.bend,
@@ -234,15 +253,19 @@ function place() {
       dim,
       hot: p.h,
       o: q.o,
+      soft: PW * t ** 1.5 * (0.011 + 0.021 * flow.rush) * (1 - near01(p.h)) ** 2,
       mark: markOf(p.d),
-      side: 0.27 * Math.max(-1, Math.min(1, d1)),
+      side: fanned() ? 0 : 0.27 * Math.max(-1, Math.min(1, d1)),
+      lift: 0.06 * (1 - side),
     });
     /* without the chip the page shows the covers itself */
-    if (!band.draw && p.dim !== dim * q.o) S.opacity = p.dim = dim * q.o;
-    if (p.h > 0.01) p.span = [l - 12 - (r - l) * 0.2, r + 12 + (r - l) * 0.2, Math.min(1, p.h * 1.5)];
+    const o = band.draw ? q.o : q.o * dim;
+    if (p.dim !== o) S.opacity = p.dim = o;
+    /* in the fan a title goes away before the edge of the page cuts it */
+    const told = fanned() ? near01((2.8 - far) * 2.5) : 0;
+    if (p.told !== told) p.a.lastChild.style.opacity = p.told = told;
   }
-  const clear = PICS.reduce((m, p) => (p.h > 0.01 && p.seen && (!m || p.h > m[2]) ? p.span : m), null);
-  band.draw?.(wheel, PW, L.reverse(), flow.rush, clear || [0, 0, 0]);
+  band.draw?.(PW, L.reverse());
   under = flow.on && !flow.drag?.moved ? hit : -1;
   shelf.style.cursor = under >= 0 ? 'pointer' : '';
   say();
@@ -252,27 +275,30 @@ const fit = () => {
   /* after reading, the same article may say another chapter */
   said = -1;
   say();
-  const r = rowEl.offsetHeight;
   cover.classList.toggle('slanted', fanned());
-  root.classList.toggle('leftdeck', shape === 'fan');
+  cover.classList.toggle('fan2', shape === 'fan2');
+  const r = rowEl.offsetHeight;
   choice.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.w === shape));
   if (!shelf.clientWidth || !r) return;
-  if (fanned()) return fitFan();
   PH = r;
   PW = Math.round(r * 0.4) * 2;
   const wide = shelf.clientWidth,
-    c = band.el;
-  wheel = WHEELS[shape](wide / 2 / PW, wide < innerHeight);
+    c = band.el,
+    /* from the middle of the front cover to the upper and the lower edge of the page */
+    up = rowEl.getBoundingClientRect().top - cover.getBoundingClientRect().top + PH / 2,
+    low = cover.clientHeight - up;
+  wheel = { ...WHEELS[shape](wide / 2 / PW, up / PW), low };
   STEP = PW * wheel.step;
   rowEl.style.setProperty('--W', PW + 'px');
   rowEl.classList.toggle('drawn', !!band.draw);
   if (c) {
     if (!c.parentNode) rowEl.prepend(c);
     band.dpr = Math.min(devicePixelRatio, touchy.matches ? 3 : 2);
-    const h = Math.round(PH * 1.5);
-    c.style.cssText = `width:${wide}px;height:${h}px;top:${(PH - h) / 2}px`;
+    const h = Math.max(up, low) * 2;
+    band.view = [low - h / 2, h];
+    c.style.cssText = `width:${wide}px;height:${up + low}px;top:${PH / 2 - up}px`;
     c.width = Math.round(wide * band.dpr);
-    c.height = Math.round(h * band.dpr);
+    c.height = Math.round((up + low) * band.dpr);
   }
   place();
 };
@@ -319,8 +345,8 @@ addEventListener('pointermove', e => {
   flow.on = !page.contains('seeking');
   flow.mx = x;
   flow.my = y;
-  if (fanned()) aimFan(e.clientX, e.clientY);
-  if (fanned() || under >= 0 || (y > -PH * 1.1 && y < 12)) stir();
+  flow.over = PICS.findIndex(p => p.a === e.target.closest?.('.tale')?.parentNode);
+  if (flow.over >= 0 || under >= 0 || (y > -PH * 1.1 && y < 12)) stir();
 });
 root.addEventListener('pointerleave', e => {
   /* a finger also leaves when it is lifted, and that is not the end of the press */
@@ -348,13 +374,14 @@ const calmed = () => {
   say();
 };
 /* scrolling by hand: a finger, a held mouse button or two fingers sideways on a trackpad */
-const along = e => (fanned() ? e.clientY : e.clientX),
+/* in the fan the hand goes along the arc */
+const along = e => (fanned() ? (shape === 'fan' ? 0.85 : -0.85) * e.clientX + 0.52 * e.clientY : e.clientX),
   grab = e => {
     if (e.button || PICS.length < 2) return;
     flow.slid = false;
     flow.drag = { id: e.pointerId, x: along(e), at: flow.at, t: e.timeStamp, v: 0, moved: false };
   };
-for (const x of [shelf, slats]) x.addEventListener('pointerdown', grab);
+shelf.addEventListener('pointerdown', grab);
 const drop = e => {
   const D = flow.drag;
   if (!D || D.id !== e.pointerId) return;
@@ -376,12 +403,6 @@ cover.addEventListener(
   e => {
     if (PICS.length < 2 || e.ctrlKey) return;
     e.preventDefault();
-    if (fanned()) {
-      flow.to += ((e.deltaY + e.deltaX) * (e.deltaMode ? 33 : 1)) / 100;
-      clearTimeout(flow.free);
-      flow.free = setTimeout(() => turnFan(Math.round(flow.to)), 140);
-      return stir();
-    }
     if (Math.abs(e.deltaX) <= Math.abs(e.deltaY)) {
       /* the wheel of a mouse: one notch is one article */
       if (e.timeStamp - flow.last > 200) flow.sum = 0;
