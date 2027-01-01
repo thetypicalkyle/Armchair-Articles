@@ -58,11 +58,10 @@ const sourceFields = [
   {
     k: 'url',
     says: 'Source link',
-    hint: 'Where it is from. Can stay empty',
     place: 'https://',
     warn: t => (t && !cleanUrl(t) ? 'This is not an address yet' : ''),
   },
-  { k: 'named', says: 'Name of the source', hint: 'Without it the name of the site is shown' },
+  { k: 'named', says: 'Name of the source', place: 'The name of the site' },
 ];
 const withSource = (b, { url, named }, data) => {
   const { source, ...rest } = b,

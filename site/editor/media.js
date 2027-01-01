@@ -1,7 +1,7 @@
 /* photos, videos, sounds and PDF files on their way from the computer into an article. Everything is made ready here, in the browser, and kept on this device until it is published */
 import { nap, ROOT } from '../engine/core.js';
 import { LIMITS } from './limits.js';
-import { working } from './parts.js';
+import { working } from './menus.js';
 import { keepFile } from './store.js';
 export { pickFiles, addPhoto, addVideo, addSound, addPdf, cutCover, photoByLink, PHOTOS };
 

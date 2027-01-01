@@ -3,32 +3,30 @@ import { el, photoUrl } from '../engine/core.js';
 import { plain } from '../engine/content.js';
 import { ARTICLES } from '../engine/library.js';
 import { siteName } from '../engine/links.js';
+import { icon } from './icons.js';
 import { LIMITS } from './limits.js';
 import { cleanUrl, clockOf, seconds, sourceFields, videoOf, withSource } from './links.js';
 import { addPdf, addPhoto, addSound, addVideo, photoByLink, pickFiles, PHOTOS } from './media.js';
-import { fieldsOf, openPanel, tell } from './parts.js';
+import { fieldsOf } from './parts.js';
+import { openPanel } from './window.js';
+import { tell } from './menus.js';
 export { KINDS, makePhotos, photoPart, sayWrong };
 
 const sayWrong = e => tell(e.message || 'Something went wrong.');
 /* a panel that answers with its values */
-const askFields = (title, F, from, check, main = 'Done') =>
+/* main = what the button says when something new is made. Without it the block is there already: closing the window is enough */
+const askFields = (title, F, from, check, main) =>
   new Promise(done => {
     const fields = fieldsOf(F, from);
     let out = null;
+    const run = async () => {
+      out = (await check(fields.values())) || null;
+      return !!out;
+    };
     openPanel({
       title,
       body: fields.node,
-      wide: F.some(f => f.wide),
-      buttons: [
-        {
-          says: main,
-          main: true,
-          run: async () => {
-            out = (await check(fields.values())) || null;
-            return !!out;
-          },
-        },
-      ],
+      ...(main ? { buttons: [{ says: main, main: true, run }] } : { live: run }),
       closed: () => done(out),
     });
   });
@@ -50,19 +48,20 @@ const makePhotos = async (files, data) => {
     ? { kind: 'photos', photos: names.map(photo => ({ photo })) }
     : { kind: 'photo', photo: names[0] };
 };
-/* a field for one photo: what is there now, a file, a picture from the clipboard or a link */
+/* a field for one photo: the photo itself is the button. A file, a picture from the clipboard or a link become the new one */
 const photoPart = data => (now, set, f) => {
   const w = el(
       'div',
       'photo-part',
-      '<div class="seen"></div><div><button type="button" class="quiet">Choose a photo</button><button type="button" class="quiet drop">Remove</button><input type="text" placeholder="or paste a picture or its link here"></div>',
+      `<button type="button" class="pic"></button><button type="button" class="tiny" title="Without a photo" aria-label="Without a photo">${icon('bin')}</button>`,
     ),
-    [choose, drop] = w.querySelectorAll('button'),
-    link = w.querySelector('input'),
+    [pic, drop] = w.children,
     show = v => {
-      w.firstChild.replaceChildren(...(v ? [Object.assign(el('img'), { src: photoUrl(v), alt: '' })] : []));
+      pic.classList.toggle('bare', !v);
+      pic.innerHTML = v ? '' : icon('add') + 'Choose a photo';
+      if (v) pic.append(Object.assign(el('img'), { src: photoUrl(v), alt: 'Choose another photo' }));
+      pic.title = v ? 'Press for another photo' : '';
       drop.hidden = !v;
-      choose.textContent = v ? 'Choose another' : 'Choose a photo';
     },
     take = async blob => {
       const name = withSize(data, await addPhoto(blob));
@@ -70,7 +69,7 @@ const photoPart = data => (now, set, f) => {
       show(name);
     };
   w.show = show;
-  choose.onclick = async () => {
+  pic.onclick = async () => {
     const [x] = await pickFiles(PHOTOS);
     if (x) take(x).catch(sayWrong);
   };
@@ -78,19 +77,13 @@ const photoPart = data => (now, set, f) => {
     set('');
     show('');
   };
-  link.onpaste = e => {
-    const file = [...e.clipboardData.files].find(x => x.type.startsWith('image/'));
-    if (!file) return;
+  w.onpaste = e => {
+    const file = [...e.clipboardData.files].find(x => x.type.startsWith('image/')),
+      u = cleanUrl(e.clipboardData.getData('text/plain'));
+    if (file) take(file).catch(sayWrong);
+    else if (u) photoByLink(u).then(take).catch(sayWrong);
+    else return;
     e.preventDefault();
-    take(file).catch(sayWrong);
-  };
-  link.oninput = () => {
-    const u = cleanUrl(link.value);
-    if (u && /\.\w{3,}(\/|$)/.test(u))
-      photoByLink(u)
-        .then(take)
-        .then(() => (link.value = ''))
-        .catch(sayWrong);
   };
   w.ondragover = e => e.preventDefault();
   w.ondrop = e => {
@@ -101,7 +94,15 @@ const photoPart = data => (now, set, f) => {
   show(now[f.k]);
   return w;
 };
-const seenField = { k: 'alt', says: 'What is seen in it', hint: 'For those who can not see it. Can stay empty' },
+/* a small icon that does something with one line of a list */
+const tiny = (k, title, run, off) => {
+  const b = el('button', 'tiny' + (off ? ' end' : ''), icon(k));
+  b.type = 'button';
+  b.title = b.ariaLabel = title;
+  b.onclick = run;
+  return b;
+};
+const seenField = { k: 'alt', says: 'What is seen in it', hint: 'For those who cannot see it' },
   photoField = (data, k = 'photo', says = 'Photo') => ({ k, says, make: photoPart(data) }),
   textOf = t => plain(t || ''),
   /* typed words into markup: nothing in them is markup yet */
@@ -134,15 +135,13 @@ const rowsPart = (cols, says) => (now, set, f) => {
             };
             row.append(x);
           });
-          const out = el('button', 'cross', '×');
-          out.type = 'button';
-          out.title = 'Remove this line';
-          out.onclick = () => {
-            L.splice(i, 1);
-            keep();
-            show();
-          };
-          row.append(out);
+          row.append(
+            tiny('x', 'Remove this line', () => {
+              L.splice(i, 1);
+              keep();
+              show();
+            }),
+          );
           return row;
         }),
         add,
@@ -171,17 +170,7 @@ const setPart = data => (now, set, f) => {
     }
     show();
   };
-  const small = (t, title, run, off) => {
-    const b = el('button', 'cross', t);
-    b.type = 'button';
-    b.title = title;
-    b.disabled = off;
-    b.onclick = () => {
-      run();
-      show();
-    };
-    return b;
-  };
+  const small = (k, title, run, off) => tiny(k, title, () => (run(), show()), off);
   const show = () => {
     set(L);
     w.replaceChildren(
@@ -195,9 +184,9 @@ const setPart = data => (now, set, f) => {
         row.append(
           Object.assign(el('img'), { src: photoUrl(x.photo), alt: '' }),
           says,
-          small('↑', 'Earlier', () => L.splice(i - 1, 0, ...L.splice(i, 1)), !i),
-          small('↓', 'Later', () => L.splice(i + 1, 0, ...L.splice(i, 1)), i === L.length - 1),
-          small('×', 'Remove', () => L.splice(i, 1)),
+          small('up', 'Earlier', () => L.splice(i - 1, 0, ...L.splice(i, 1)), !i),
+          small('down', 'Later', () => L.splice(i + 1, 0, ...L.splice(i, 1)), i === L.length - 1),
+          small('x', 'Remove', () => L.splice(i, 1)),
         );
         return row;
       }),
@@ -254,12 +243,11 @@ const cardFields = data => [
   {
     k: 'url',
     says: 'Link',
-    place: 'https://',
-    hint: 'Netflix, a shop, any page',
+    place: 'Netflix, a shop, any page',
     warn: t => (t && !cleanUrl(t) ? 'This is not an address yet' : ''),
   },
   { k: 'title', says: 'Title' },
-  { k: 'by', says: 'Author, year', hint: 'A line under the title' },
+  { k: 'by', says: 'Author, year' },
   { k: 'text', says: 'A few words', kind: 'text' },
   photoField(data, 'photo', 'Picture or cover'),
 ];
@@ -287,7 +275,6 @@ const barsFields = [
   {
     k: 'rows',
     says: 'Bars',
-    wide: true,
     hint: 'A number makes the length. The words stand beside the bar, such as 384 400 km',
     make: rowsPart(['Name', 'Number', 'Words'], 'Add a bar'),
   },
@@ -339,13 +326,14 @@ const onlySource = says => (b, data) => askFields(says, sourceFields, sourceOf(b
 const KINDS = {
   photo: {
     says: 'Photo',
-    hint: 'several make a set',
+    icon: 'photo',
+    find: 'several make a set',
     make: async data => {
       const L = await pickFiles(PHOTOS, true);
       return L.length ? makePhotos(L, data) : null;
     },
     edit: (b, data) =>
-      askFields('Photo', [photoField(data), seenField, ...sourceFields], { ...b, ...sourceOf(b, data) }, v =>
+      askFields('Photo', [photoField(data, 'photo', ''), seenField, ...sourceFields], { ...b, ...sourceOf(b, data) }, v =>
         withSource(
           put({ ...b, photo: need(v.photo, 'Choose a photo, or delete the block.') }, 'alt', v.alt?.trim()),
           v,
@@ -361,7 +349,6 @@ const KINDS = {
           {
             k: 'photos',
             says: 'The first one gives the form, the others are cut to it',
-            wide: true,
             make: setPart(data),
           },
         ],
@@ -375,7 +362,8 @@ const KINDS = {
   },
   video: {
     says: 'Video file',
-    hint: 'up to 24 MB, made smaller if needed',
+    icon: 'video',
+    find: 'up to 24 MB, made smaller if needed',
     make: async data => {
       const [f] = await pickFiles('video/*');
       if (!f) return null;
@@ -393,7 +381,8 @@ const KINDS = {
   },
   youtube: {
     says: 'Video by link',
-    hint: 'YouTube, Vimeo',
+    icon: 'youtube',
+    find: 'YouTube, Vimeo',
     make: () => askFields('Video by link', videoFields, {}, videoFrom, 'Add'),
     edit: b =>
       askFields(
@@ -416,20 +405,23 @@ const KINDS = {
   },
   card: {
     says: 'Film, book or page',
-    hint: 'Netflix, a shop, any link',
+    icon: 'book',
+    find: 'Netflix, a shop, any link',
     make: data => askFields('Film, book or page', cardFields(data), {}, cardFrom, 'Add'),
     edit: (b, data) => askFields('Film, book or page', cardFields(data), b, cardFrom),
   },
   article: {
     says: 'Another article',
-    hint: 'a card that opens it',
+    icon: 'page',
+    find: 'a card that opens it',
     make: () => askFields('Another article', whereFields(), {}, v => ({ kind: 'article', to: v.to }), 'Add'),
     edit: b =>
       askFields('Another article', whereFields(), { to: b.to.split('#')[0] }, v => ({ kind: 'article', to: v.to })),
   },
   pdf: {
     says: 'PDF',
-    hint: 'pages to look through',
+    icon: 'pdf',
+    find: 'pages to look through',
     make: async data => {
       const [f] = await pickFiles('application/pdf,.pdf');
       if (!f) return null;
@@ -441,7 +433,8 @@ const KINDS = {
   },
   sound: {
     says: 'Sound',
-    hint: 'MP3, M4A',
+    icon: 'sound',
+    find: 'MP3, M4A',
     make: async () => {
       const [f] = await pickFiles('audio/mpeg,audio/mp4,audio/x-m4a,.mp3,.m4a');
       return f ? { kind: 'sound', ...(await addSound(f)) } : null;
@@ -450,7 +443,8 @@ const KINDS = {
   },
   compare: {
     says: 'Before and after',
-    hint: 'two photos under a slider',
+    icon: 'compare',
+    find: 'two photos under a slider',
     make: data => askFields('Before and after', compareFields(data), {}, v => compareFrom({}, v, data), 'Add'),
     edit: (b, data) =>
       askFields(
@@ -462,7 +456,8 @@ const KINDS = {
   },
   bars: {
     says: 'Bars',
-    hint: 'numbers to compare',
+    icon: 'bars',
+    find: 'numbers to compare',
     make: data =>
       askFields(
         'Bars',

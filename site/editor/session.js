@@ -12,17 +12,20 @@ const listeners = [],
   whenChanged = f => listeners.push(f),
   news = () => listeners.forEach(f => f());
 /* chapters whose text has changed since it was taken from them: the data of the chapter and its view */
-const written = new Map();
+const written = new Map(),
+  /* the drafts that have to go into the store. The author can be in another article by then */
+  waiting = new Set();
 let late = 0;
 const flush = () => {
   clearTimeout(late);
   late = 0;
   for (const [c, view] of written) c.blocks = blocksOf(view.state.doc).blocks;
   written.clear();
-  const d = article && draftOf(article.id);
-  if (!d) return Promise.resolve();
-  if (isOpen(d) && sinceMoment(d) > EVERY) addMoment(d, 'auto');
-  return keepDraft(d).then(news);
+  /* one that was deleted meanwhile stays deleted */
+  const L = [...waiting].filter(d => draftOf(d.id) === d);
+  waiting.clear();
+  for (const d of L) if (isOpen(d) && sinceMoment(d) > EVERY) addMoment(d, 'auto');
+  return Promise.all(L.map(keepDraft)).then(() => L.length && news());
 };
 /* something was written since the last Save */
 const isOpen = d => d.changed > (d.kept || 0);
@@ -65,13 +68,14 @@ const draftFor = a => {
   }
   return d;
 };
-/* something has changed in the open article */
-const touch = (c, view) => {
+/* something has changed in an article, mostly in the open one */
+const touch = (c, view, a = article) => {
   if (c) written.set(c, view);
-  const d = draftFor(article);
+  const d = draftFor(a);
+  waiting.add(d);
   d.changed = Date.now();
   d.same = false;
-  article.texts = article.lengths = null;
+  a.texts = a.lengths = null;
   clearTimeout(late);
   late = setTimeout(flush, 350);
   news();

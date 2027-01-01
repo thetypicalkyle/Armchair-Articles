@@ -1,6 +1,6 @@
 # Editor and inserts (test site only)
 
-Status, 2027-01-01: built and on the test site, made and tried only for a computer (the author's wish). Phones and tablets later, on the author's word.
+Status, 2027-01-02: third round, built and on the test site, made and tried only for a computer (the author's wish). Phones and tablets later, on the author's word.
 
 What is where: `site/editor` is a program of its own around the same engine, readers load nothing of it. `edit/index.html` is its page, `404.html` leads any address ending in /edit there. The limits of the fields are in one place, `limits.js`, and wait for the decisions of the main site. The engine has small doors for it: `guest.js` (empty for readers), `rebuild` in `state.js`, `addFlap` in `home.js`.
 
@@ -16,6 +16,15 @@ Second round (1 January 2027, asked for by the author: like Notion and Obsidian,
 - GitHub is connected once in a browser and the key has no end date. Without a server this one step can't go away. With real hosting the login alone will do, and then only `github.js` has to be replaced.
 - Writing: `# `, `- `, `1. `, `> ` at the start of a line, `*slanted*`, `/` on an empty line opens all inserts and finds them by letters (`typing.js`). The three dots pull a block to another place (`dragging.js`).
 - The header stays while writing, so Save is always at hand. In the preview it behaves as for a reader.
+
+Third round (2 January 2027). The author turned down the look of the second one: gray panels, forms, rows of words at the top, things that came and went abruptly, presses that did nothing. The rule since then: the editor has no look of its own, every part of it is one the site has already.
+
+- Small things on the page (inserts, a block, a chapter, chosen words, short news) = the black plate of the hint over a link (`menus.js`). It grows out of what was pressed.
+- Windows = the white sheet on the dark page that opens from a link (`window.js`). It flies out of what was pressed and back. There is no Cancel in it: closing is enough, what was changed counts. Only a window that makes something has a button.
+- The menu of the article = the list of chapters, out of the upper corner (`fanmenu.js`). Icons are Carbon, as on the site (`icons.js`).
+- The cover, the title, the date and the language are changed on the cover itself (`details.js`).
+- Save and Cancel are seen only when there is something to save. One word at the top says where the article is and opens one window for publishing and for who can see it.
+- No dead presses: what can't be done is not shown, a press beside or under the text puts the cursor at the nearest place, and a press on a word that is still moving counts.
 
 Not tried, the cloud can't: a real key, the players of YouTube and Vimeo, making a video smaller (its Chromium has no H.264), phones.
 

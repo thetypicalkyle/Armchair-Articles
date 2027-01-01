@@ -9,10 +9,10 @@ import { article } from '../engine/state.js';
 import { centerViewer, closeViewer, closing, fillViewer, whenShut } from '../engine/viewer.js';
 import { blocksOf, schema } from './doc.js';
 import { cleanUrl, freshName } from './links.js';
-import { openMenu } from './parts.js';
+import { openMenu } from './menus.js';
 import { touch } from './session.js';
 import { toolsFor, viewOf } from './tools.js';
-import { makeDesk } from './writing.js';
+import { desks, makeDesk } from './writing.js';
 export { addLink, linkTo };
 
 const M = schema.marks;
@@ -86,7 +86,12 @@ const places = () => [
   ...article.data.chapters.map((c, i) => ({ to: '#' + c.id, says: `Chapter ${i + 1}`, hint: c.title })),
   ...ARTICLES.filter(a => a !== article).map(a => ({ to: `/${a.id}/`, says: 'Article', hint: a.title })),
 ];
-const setMark = (view, pos, old, next) => {
+/* was = where the words stood. The chapter can have been made anew since then, for example when another one has been added */
+const setMark = (was, pos, old, next) => {
+  const view = was.isDestroyed
+    ? [...desks].find(v => pos <= v.state.doc.content.size && spanOf(v.state.doc, pos, old))
+    : was;
+  if (!view) return;
   const at = spanOf(view.state.doc, pos, old),
     tr = view.state.tr;
   if (!at) return;

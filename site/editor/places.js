@@ -1,18 +1,17 @@
 /* the three places an article can have on the site, as plain data: what stands in its line, and where its line stands */
-import { el, ROOT } from '../engine/core.js';
-import { escapeHtml } from '../engine/text.js';
-export { SEEN, find, lineFor, place, seenPart, takeOut, wordsFor };
+import { el } from '../engine/core.js';
+export { SEEN, find, gonePages, lineFor, place, seenPart, takeOut, wordsFor };
 
 const SEEN = {
-  all: { says: 'Everyone', about: 'It is on the site, in the wheel and in the search.', note: 'for everyone' },
+  all: { says: 'Everyone', about: 'It is on the site, in the wheel and in search', note: 'for everyone' },
   link: {
     says: 'Only with the link',
-    about: 'It has a page, but it stands nowhere on the site. You give the link to whom you like.',
+    about: 'It stands nowhere on the site, the link opens it',
     note: 'only with the link',
   },
   private: {
     says: 'Private',
-    about: 'Only you see it, here in the editor. On the site there is nothing of it.',
+    about: 'You see it here in the editor, on the site there is nothing of it',
     note: 'private',
   },
 };
@@ -46,8 +45,15 @@ const place = (site, entry, no) => {
   if (entry.seen) site.aside.push({ ...entry, no });
   else site.list.splice(Math.min(no, site.list.length), 0, entry);
 };
-/* the choice as the panels show it */
-const seenPart = (now, a) => {
+/* the pages an article had at its old address */
+const gonePages = (there, old, files) => {
+  const now = new Set(files.map(f => f.path));
+  return Object.keys(there)
+    .filter(p => p.endsWith('/index.html') && p.startsWith((old.way || old.id) + '/') && !now.has(p))
+    .map(path => ({ path, gone: true }));
+};
+/* the choice as the window shows it */
+const seenPart = (now, changed) => {
   const node = el('div', 'seen-by'),
     show = () => {
       for (const b of node.children) b.setAttribute('aria-checked', b.dataset.k === now);
@@ -58,7 +64,7 @@ const seenPart = (now, a) => {
     const b = el(
       'button',
       '',
-      `<i></i><span><b>${x.says}</b><small>${x.about}${k === 'link' && a?.seen === 'link' ? `<br>${escapeHtml(location.host + ROOT + a.way)}/` : ''}</small></span>`,
+      `<b>${x.says}</b><small>${x.about}</small>`,
     );
     b.type = 'button';
     b.role = 'radio';
@@ -66,6 +72,7 @@ const seenPart = (now, a) => {
     b.onclick = () => {
       now = k;
       show();
+      changed(k);
     };
     node.append(b);
   }

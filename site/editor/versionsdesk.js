@@ -1,7 +1,8 @@
 /* the versions of an article for its author: which one readers get, a new one from this text or from an empty page */
 import { el, fileUrl } from '../engine/core.js';
 import { escapeHtml } from '../engine/text.js';
-import { openPanel, tell } from './parts.js';
+import { openPanel } from './window.js';
+import { tell } from './menus.js';
 import { addMoment } from './moments.js';
 import { chooseVersion } from './publish.js';
 import { draftFor, flush, touch } from './session.js';
@@ -31,7 +32,7 @@ const startVersion = async (a, from) => {
 };
 const openVersionsDesk = a => {
   const L = [...(a.versions || [{ version: a.version, date: a.date, file: a.file }])].reverse(),
-    body = el('div', 'plain version-list'),
+    body = el('div', 'version-list'),
     button = (says, run) => {
       const b = el('button', 'quiet', says);
       b.type = 'button';
@@ -42,8 +43,8 @@ const openVersionsDesk = a => {
   for (const v of L) {
     const row = el(
       'div',
-      '',
-      `<p><b>Version ${v.version}</b> <small>${v.date[1]}${v.version === a.version ? ', readers get this one' : ''}</small></p>${v.says ? `<p>${escapeHtml(v.says)}</p>` : ''}`,
+      v.version === a.version ? 'cur' : '',
+      `<b>Version ${v.version}</b><small>${v.date[1]}${v.version === a.version ? ', readers get this one' : ''}</small>${v.says ? `<p>${escapeHtml(v.says)}</p>` : ''}`,
     );
     if (v.version !== a.version)
       row.append(
@@ -58,10 +59,9 @@ const openVersionsDesk = a => {
       );
     body.append(row);
   }
-  body.append(el('h3', '', 'A new version'));
-  const ends = el('div');
+  const ends = el('div', '', '<b>A new one</b>');
   ends.append(
-    button('From the text as it is now', () => {
+    button('From this text', () => {
       panel.close();
       startVersion(a);
     }),

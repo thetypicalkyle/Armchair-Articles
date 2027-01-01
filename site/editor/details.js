@@ -7,14 +7,19 @@ import { transition } from '../engine/motion.js';
 import { visit } from '../engine/route.js';
 import { makeCover, showAgain } from './covers.js';
 import { coverOf, refreshEntry } from './shelfdata.js';
-import { photoPart } from './kinds.js';
+import { dateOf } from '../../scripts/article.js';
+import { icon } from './icons.js';
+import { sayWrong } from './kinds.js';
+import { addPhoto, photoByLink, pickFiles, PHOTOS } from './media.js';
+import { tell } from './menus.js';
 import { LIMITS } from './limits.js';
 import { slug } from './names.js';
-import { fieldsOf, openPanel, askSure } from './parts.js';
+import { wordsOf } from './parts.js';
+import { openPanel, askSure } from './window.js';
 import { draftFor, stateOf, touch } from './session.js';
 import { addMoment, loseMoments } from './moments.js';
 import { dropDraft, keepDraft } from './store.js';
-export { newArticle, openDetails, removeDraft };
+export { newArticle, openCover, removeDraft };
 
 const LANGUAGES = [
   ['en', 'English'],
@@ -33,84 +38,160 @@ const longWord = t => {
 };
 /* today where the author is */
 const today = () => new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
-/* which part of the photo the cover shows, from left to right. The cover is upright, so a wide photo loses its sides */
-const partOf = () => (now, set, f) => {
-  const w = el(
+/* the cover as it stands on the home page, with its title and the line under it, and every part of it can be changed where it is: a press on the picture takes another one, a pull chooses which part is seen, the words are typed in place */
+const coverPart = (data, id, fixed) => {
+  const v = {
+      title: data.title,
+      id,
+      date: data.date || today(),
+      language: data.language,
+      photo: data.cover.photo,
+      at: data.cover.at || '50%',
+    },
+    taken = () => [...ARTICLES.map(a => a.id).filter(x => x !== id), ...LIMITS.taken],
+    node = el(
       'div',
-      'cut-part',
-      '<div><img alt=""></div><input type="range" min="0" max="100" aria-label="Which part is seen">',
+      'cover-sheet',
+      `<div class="face" role="button" tabindex="0"><img alt="" hidden draggable="false"><span>${icon('add')}Choose a photo</span><button type="button" class="off-face" title="Without a photo" aria-label="Without a photo">${icon('bin')}</button></div>
+      <textarea class="name" rows="1" placeholder="Title" aria-label="Title" data-first spellcheck="true"></textarea>
+      <p class="facts"><span class="day"><button type="button" title="Date"></button><input type="date" tabindex="-1" aria-label="Date"></span><span class="tongue"></span></p>
+      <p class="way-to"></p><p class="advice"></p>`,
     ),
-    i = w.querySelector('img'),
-    r = w.querySelector('input'),
-    show = () => {
-      w.closest('.field')?.toggleAttribute('hidden', !now.photo);
-      if (!now.photo) return;
-      i.src = photoUrl(now.photo);
-      i.style.objectPosition = `${r.value}% 50%`;
+    face = node.firstElementChild,
+    [img, , off] = face.children,
+    name = node.querySelector('.name'),
+    [dayWord, day] = node.querySelector('.day').children,
+    way = node.querySelector('.way-to'),
+    advice = node.querySelector('.advice');
+  let ownWay = false,
+    ownTongue = fixed || !!data.title;
+  const showFace = () => {
+      img.hidden = off.hidden = !v.photo;
+      face.classList.toggle('bare', !v.photo);
+      face.title = v.photo ? 'Press for another photo, pull to choose the part that is seen' : '';
+      if (!v.photo) return;
+      const src = photoUrl(v.photo);
+      if (img.getAttribute('src') !== src) img.src = src;
+      img.style.objectPosition = `${v.at} ${data.photos[v.photo]?.[2] ?? 50}%`;
+    },
+    showDay = () => (dayWord.textContent = dateOf(v.date)[1]),
+    fit = () => {
+      name.style.height = 0;
+      name.style.height = name.scrollHeight + 'px';
+    },
+    tongue = wordsOf(LANGUAGES, v.language, x => {
+      v.language = x;
+      ownTongue = true;
+    }),
+    takeFile = async blob => {
+      const { name: n, size } = await addPhoto(blob);
+      data.photos[n] = size;
+      if (size[0] < LIMITS.photoWide) tell(`This photo is ${size[0]} pixels wide. From ${LIMITS.photoWide} on it is sharp.`);
+      v.photo = n;
+      v.at = '50%';
+      showFace();
+    },
+    advise = () =>
+      (advice.textContent =
+        v.title.length > LIMITS.title
+          ? `${v.title.length} letters. Up to ${LIMITS.title} look good on a phone`
+          : longWord(v.title));
+  node.querySelector('.tongue').append(tongue);
+  if (fixed) way.textContent = `/${id}/`;
+  else {
+    const line = el('input');
+    line.ariaLabel = 'Address';
+    line.title = 'The end of the link';
+    line.spellcheck = false;
+    line.value = id || '';
+    line.placeholder = 'address';
+    line.oninput = () => {
+      ownWay = true;
+      v.id = line.value;
     };
-  r.value = parseFloat(now[f.k] ?? 50);
-  r.oninput = () => {
-    set(r.value + '%');
-    show();
+    way.append('/', line, '/');
+    way.set = t => (v.id = line.value = t);
+    way.set(id || '');
+  }
+  name.value = v.title || '';
+  name.oninput = () => {
+    if (/\n/.test(name.value)) name.value = name.value.replace(/\s*\n\s*/g, ' ');
+    v.title = name.value;
+    fit();
+    advise();
+    if (!fixed && !ownWay) way.set(v.title.trim() ? slug(v.title, taken(), 'article') : '');
+    /* a Russian title says what the language is */
+    if (!ownTongue && v.title) {
+      v.language = /[іїєґ]/i.test(v.title) ? 'uk' : /[а-яё]/i.test(v.title) ? 'ru' : data.language;
+      tongue.show(v.language);
+    }
   };
-  w.show = show;
-  requestAnimationFrame(show);
-  return w;
-};
-const fieldsFor = (data, id, fixed) => {
-  const taken = () => [...ARTICLES.map(a => a.id).filter(x => x !== id), ...LIMITS.taken];
-  let own = false,
-    chosen = false;
-  return {
-    taken,
-    F: [
-      {
-        k: 'title',
-        says: 'Title',
-        most: LIMITS.title,
-        warn: longWord,
-        hint: 'Can stay empty for now',
-        changed: (v, api) => {
-          if (fixed) return;
-          if (!own) api.set('id', slug(v, taken(), 'article'));
-          /* a Russian title says what the language is */
-          if (!chosen && v) api.set('language', /[іїєґ]/i.test(v) ? 'uk' : /[а-яё]/i.test(v) ? 'ru' : data.language);
-        },
-      },
-      {
-        k: 'id',
-        says: 'Address',
-        ...(fixed
-          ? { make: now => el('output', '', `/${now.id}/`), hint: 'It is on the site already, so it stays' }
-          : { hint: 'The end of the link, in Latin letters', changed: () => (own = true) }),
-      },
-      { k: 'date', says: 'Date', type: 'date' },
-      {
-        k: 'language',
-        says: 'Language of the article',
-        kind: 'pick',
-        options: LANGUAGES,
-        changed: () => (chosen = true),
-      },
-      {
-        k: 'photo',
-        says: 'Cover',
-        hint: 'Without a photo the title stands on black',
-        make: photoPart(data),
-        changed: (_, api) => api.set('at', null),
-      },
-      { k: 'at', says: 'Which part is seen', make: partOf() },
-    ],
+  name.onkeydown = e => {
+    if (e.key !== 'Enter') return;
+    e.preventDefault();
+    name.form.requestSubmit();
   };
+  day.value = v.date;
+  day.onchange = () => {
+    if (!day.value) return;
+    v.date = day.value;
+    showDay();
+  };
+  dayWord.onclick = () => day.showPicker();
+  /* a press or a pull */
+  let pull = null;
+  const choose = async () => {
+    const [x] = await pickFiles(PHOTOS);
+    if (x) takeFile(x).catch(sayWrong);
+  };
+  face.onpointerdown = e => {
+    if (e.button || e.target.closest('.off-face')) return;
+    pull = { x: e.clientX, at: parseFloat(v.at), far: false };
+    face.setPointerCapture(e.pointerId);
+  };
+  face.onpointermove = e => {
+    if (!pull || !v.photo) return;
+    const d = e.clientX - pull.x,
+      room = (img.naturalWidth / img.naturalHeight) * face.offsetHeight - face.offsetWidth;
+    if (Math.abs(d) > 4) pull.far = true;
+    if (!pull.far || room < 2) return;
+    v.at = Math.round(Math.max(0, Math.min(100, pull.at - (d / room) * 100)) * 10) / 10 + '%';
+    showFace();
+  };
+  face.onpointerup = () => {
+    if (pull && !pull.far) choose();
+    pull = null;
+  };
+  face.onpointercancel = () => (pull = null);
+  face.onkeydown = e => {
+    if (e.target !== face || !/^( |Enter)$/.test(e.key)) return;
+    e.preventDefault();
+    choose();
+  };
+  off.onclick = () => {
+    v.photo = '';
+    showFace();
+  };
+  node.ondragover = e => e.preventDefault();
+  node.ondrop = e => {
+    e.preventDefault();
+    const x = e.dataTransfer.files[0];
+    if (x) takeFile(x).catch(sayWrong);
+  };
+  node.onpaste = e => {
+    const x = [...e.clipboardData.files].find(f => f.type.startsWith('image/')),
+      u = e.clipboardData.getData('text/plain').trim();
+    if (x) takeFile(x).catch(sayWrong);
+    else if (/^https?:\/\/\S+$/.test(u)) photoByLink(u).then(takeFile).catch(sayWrong);
+    else return;
+    e.preventDefault();
+  };
+  showFace();
+  showDay();
+  advise();
+  requestAnimationFrame(fit);
+  return { node, values: () => v, taken };
 };
-const valuesOf = (id, a) => ({
-  title: a.title,
-  id,
-  date: a.date,
-  language: a.language,
-  photo: a.cover.photo,
-  at: a.cover.at,
-});
 /* the values go into the article. The answer: its address, in order */
 const take = (v, data, taken, fixed, id) => {
   data.title = (v.title || '').trim();
@@ -125,7 +206,8 @@ const nameIt = (a, turns) => {
   if (chapter?.article === a && !transition) chapter.a.querySelector('h1').focus({ preventScroll: true });
   else if (turns) setTimeout(nameIt, 100, a, turns - 1);
 };
-const newArticle = () => {
+/* from = the plus of the wheel. From the icon in the corner it comes out of that */
+const newArticle = from => {
   const data = {
       language: 'en',
       title: '',
@@ -136,19 +218,19 @@ const newArticle = () => {
       sources: {},
       photos: {},
     },
-    { F, taken } = fieldsFor(data, null, false),
     last = [...ARTICLES].reverse().find(a => a.data);
   if (last) data.language = last.language;
-  const fields = fieldsOf(F, valuesOf('', data));
+  const c = coverPart(data, '', false);
   openPanel({
-    title: 'New article',
-    body: fields.node,
+    body: c.node,
+    wide: 'of-cover',
+    from,
     buttons: [
       {
-        says: 'Create',
+        says: 'Start writing',
         main: true,
-        run: async () => {
-          const id = take(fields.values(), data, taken, false);
+        run: async me => {
+          const id = take(c.values(), data, c.taken, false);
           await makeCover(id, data);
           const entry = { id, version: 1, data };
           refreshEntry(entry, data);
@@ -168,49 +250,45 @@ const newArticle = () => {
           addFlap(entry, PICS.length - 1);
           /* the wheel stands at the new cover, where the plus was */
           flow.at = flow.to = PICS.length - 2;
-          showAgain();
-          setTimeout(() => visit(id + '/'), 260);
+          await showAgain();
+          /* the window goes home into the new cover, and the cover opens like every other one */
+          me.from = PICS[PICS.length - 2].a;
+          setTimeout(() => visit(id + '/'), 400);
           nameIt(entry, 60);
         },
       },
     ],
   });
 };
-const openDetails = a => {
+const openCover = a => {
   const fixed = stateOf(a).is !== 'new',
     data = a.data,
-    { F, taken } = fieldsFor(data, a.id, fixed),
-    fields = fieldsOf(F, valuesOf(a.id, data));
-  /* an address that is there already doesn't follow the title any more */
-  F[0].changed = null;
+    c = coverPart(data, a.id, fixed),
+    first = JSON.stringify(c.values());
   openPanel({
-    title: 'Title, date and cover',
-    body: fields.node,
-    buttons: [
-      {
-        says: 'Done',
-        main: true,
-        run: async () => {
-          const d = draftFor(a),
-            was = JSON.stringify([data.cover, !data.cover.photo && data.title]),
-            id = take(fields.values(), data, taken, fixed, a.id),
-            moved = id !== a.id;
-          if (moved) {
-            d.id = a.id = id;
-            for (const c of a.built || []) c.way = `${id}/#${c.id}`;
-            const p = PICS.find(x => x.d === a);
-            p.a.href = `${ROOT}${id}/`;
-          }
-          if (moved || !coverOf(a.id, data) || was !== JSON.stringify([data.cover, !data.cover.photo && data.title]))
-            await makeCover(a.id, data);
-          refreshEntry(a, data);
-          showAgain();
-          touch();
-          if (moved && chapter?.article === a)
-            history.replaceState(history.state, '', `${ROOT}${id}/${PLACE}#${chapter.id}`);
-        },
-      },
-    ],
+    body: c.node,
+    wide: 'of-cover',
+    live: async () => {
+      const v = c.values();
+      if (JSON.stringify(v) === first) return;
+      const d = draftFor(a),
+        was = JSON.stringify([data.cover, !data.cover.photo && data.title]),
+        id = take(v, data, c.taken, fixed, a.id),
+        moved = id !== a.id;
+      if (moved) {
+        d.id = a.id = id;
+        for (const c of a.built || []) c.way = `${id}/#${c.id}`;
+        const p = PICS.find(x => x.d === a);
+        p.a.href = `${ROOT}${id}/`;
+      }
+      if (moved || !coverOf(a.id, data) || was !== JSON.stringify([data.cover, !data.cover.photo && data.title]))
+        await makeCover(a.id, data);
+      refreshEntry(a, data);
+      showAgain();
+      touch();
+      if (moved && chapter?.article === a)
+        history.replaceState(history.state, '', `${ROOT}${id}/${PLACE}#${chapter.id}`);
+    },
   });
 };
 /* an article that is not on the site goes away for good, with its history */

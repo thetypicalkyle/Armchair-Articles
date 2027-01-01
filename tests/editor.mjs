@@ -90,8 +90,10 @@ const page = await context.newPage(),
   errors = [],
   wait = ms => page.waitForTimeout(ms),
   menu = async what => {
-    await page.locator('.editor-bar .state').click();
-    await page.click(`.menu >> text="${what}"`);
+    await page.click('.editor-bar .more');
+    /* at once, while the words are still on their way out of the icon */
+    const r = await page.locator('.fan-menu button', { hasText: what }).boundingBox();
+    await page.mouse.click(r.x + r.width / 2, r.y + r.height / 2);
   },
   ready = text => page.locator('.told', { hasText: text }).waitFor({ timeout: 30000 }),
   inSite = k => JSON.parse(now('edit/site.json').buf)[k],
@@ -107,14 +109,14 @@ try {
   await page.reload();
   await page.waitForSelector('.desk:visible');
   say('any address with /edit opens the same place', page.url() === LIVE + 'pole/edit/#now');
-  say('looking changes nothing', /On the site/.test(await page.locator('.editor-bar').innerText()));
+  say('looking changes nothing', /Published/.test(await page.locator('.editor-bar').innerText()));
 
   await page.goto(LIVE + 'edit/');
-  await page.click('text=New article');
+  await page.click('#dock .list-more');
   await page.waitForSelector('.panel-wrap.in');
   await page.keyboard.type('Письма из будущего');
-  say('the language follows the title', (await page.locator('.panel-wrap select').inputValue()) === 'ru');
-  await page.click('.panel-wrap button:text-is("Create")');
+  say('the language follows the title', (await page.locator('.cover-sheet .tongue').innerText()) === 'Russian');
+  await page.click('.panel-wrap button:text-is("Start writing")');
   await page.waitForFunction(() => document.activeElement?.matches('h1[data-hint]'));
   await page.keyboard.type('Первое письмо');
   await page.keyboard.press('Enter');
@@ -148,7 +150,7 @@ try {
           .map(x => x.textContent)
           .filter(Boolean),
       ),
-    press = what => page.click(`.editor-bar button:text-is("${what}")`);
+    press = what => page.click(`.editor-bar button.on >> text="${what}"`);
   await press('Save');
   await page.locator('.desk:visible').focus();
   await page.keyboard.press('Control+End');
@@ -179,6 +181,17 @@ try {
     'Cancel goes back to the last Save, Undo brings the rest again',
     less === before && (await lines()).length === more,
   );
+  const at = () =>
+      page.evaluate(
+        () => document.activeElement.matches('.desk,h1[data-hint]') && getSelection().focusNode?.textContent,
+      ),
+    low = await page.locator('.desk:visible').boundingBox();
+  await page.evaluate(() => document.activeElement.blur());
+  await page.mouse.click(low.x - 120, Math.min(700, low.y + low.height - 10));
+  const beside = await at();
+  await page.evaluate(() => (document.activeElement.blur(), scrollTo(0, 0)));
+  await page.mouse.click(1300, 130);
+  say('a press beside the text puts the cursor there', beside !== false && (await at()) === 'Первое письмо');
   const block = page.locator('.desk:visible > h2');
   await block.scrollIntoViewIfNeeded();
   await block.hover();
@@ -215,7 +228,7 @@ try {
   say('a reader can open it', (await reader.locator('h1:visible').innerText()) === 'Первое письмо');
 
   await menu('Versions');
-  await page.click('text=From the text as it is now');
+  await page.click('text=From this text');
   await wait(500);
   await page.locator('.desk:visible').focus();
   await page.keyboard.press('Control+Home');
@@ -230,7 +243,7 @@ try {
     list().at(-1).version === 2 && !/Вот/.test(await reader.locator('article:visible').innerText()),
   );
   const choose = async (who, told) => {
-    await menu('Who can see it');
+    await page.click('.editor-bar .out');
     await page.click(`.seen-by b:text-is("${who}")`);
     await page.click('.panel-wrap button:text-is("Done")');
     await ready(told);
@@ -260,7 +273,7 @@ try {
     list().at(-1).id === a.id && list().at(-1).versions.length === 2 && !!now(a.id + '/v1/index.html'),
   );
   await choose('Private', 'It is private now');
-  await menu('Delete this article');
+  await menu('Delete');
   await page.click('.panel-wrap button:text-is("Delete")');
   await page.waitForURL(LIVE + 'edit/');
   await page.waitForSelector('.flap');

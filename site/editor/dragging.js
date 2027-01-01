@@ -1,6 +1,6 @@
 /* a block goes where it is pulled by its three dots. A line shows where it will land. A press without a pull still opens the menu of the block */
 import { el } from '../engine/core.js';
-import { closeMenu } from './parts.js';
+import { closeMenu } from './menus.js';
 import { moveTo } from './writing.js';
 export { pullable };
 

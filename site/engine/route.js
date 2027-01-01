@@ -82,7 +82,7 @@ function showPage(h, jump) {
   ) {
     const to = c && landing;
     landing = null;
-    to ? to.go() : !c || h === c.way ? scrollTo(0, 0) : byId(pageName(splitAddress(h)[1])).scrollIntoView();
+    to ? to.go() : !c || h === c.way ? scrollTo(0, 0) : (byId(pageName(splitAddress(h)[1])) || main).scrollIntoView();
   }
   restartHeader();
   checkEnd(true);

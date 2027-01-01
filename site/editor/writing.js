@@ -300,6 +300,7 @@ const makeDesk = (mount, blocks, set, state) => {
   const end = view.destroy;
   view.destroy = () => {
     desks.delete(view);
+    set.gone?.(view);
     end.call(view);
   };
   desks.add(view);

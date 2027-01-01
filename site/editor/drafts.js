@@ -4,7 +4,7 @@ import { photoFile } from '../engine/content.js';
 import { own } from '../engine/core.js';
 import { blobAt, commit, headOf, treeOf } from './github.js';
 import { allMoments } from './moments.js';
-import { tell } from './parts.js';
+import { tell } from './menus.js';
 import { whenChanged } from './session.js';
 import { dropFile, drafts, fileOf, keepDraft, keepFile, theKey } from './store.js';
 export { startDrafts, sendDrafts, forgetDraft, sending };

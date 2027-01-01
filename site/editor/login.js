@@ -75,7 +75,8 @@ const askLogin = () =>
       }
       remember();
       bodyClass.remove('locked-out');
-      f.remove();
+      f.classList.add('leaves');
+      setTimeout(() => f.remove(), 400);
       done();
     };
   });

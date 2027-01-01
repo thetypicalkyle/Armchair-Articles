@@ -11,15 +11,18 @@ import { makeCover } from './covers.js';
 import { coverOf, refreshEntry } from './shelfdata.js';
 import { askKey, commit, readFile, treeOf } from './github.js';
 import { LIMITS } from './limits.js';
-import { fieldsOf, openPanel, tell, working } from './parts.js';
+import { fieldsOf } from './parts.js';
+import { openPanel } from './window.js';
+import { copyLink, tell, working } from './menus.js';
 import { addMoment, forgetSame } from './moments.js';
-import { lineFor, place, seenPart, takeOut } from './places.js';
+import { gonePages, lineFor, place, seenPart, takeOut } from './places.js';
+import { changeSeen } from './seen.js';
 import { flush, save, stateOf } from './session.js';
 import { fileOf, keepDraft, theKey } from './store.js';
 export { openPublish, chooseVersion, published, connect, siteAt, pagesFor, watchSite };
 
 /* what the rest of the editor does when an article has gone to the site */
-const published = { done: () => {}, renamed: () => {} };
+const published = { busy: false, done: () => {}, renamed: () => {} };
 const dated = async (f, content) => {
   const bytes = typeof content === 'string' ? new TextEncoder().encode(content) : await content.arrayBuffer(),
     sum = await crypto.subtle.digest('SHA-256', bytes);
@@ -79,7 +82,7 @@ const send = async (d, { no, says, main, seen }, word) => {
         needed = mine.filter(n => !there[n] || /-(cover(-400)?\.webp|card\.jpg)$/.test(n)),
         size = Object.values(there).reduce((a, x) => a + (x.size || 0), 0);
       if (!was && (there[d.id + '/index.html'] || there[`${name}.json`]))
-        throw Error('Something else is at this address already. Choose another one in "Title, date and cover".');
+        throw Error('Something else is at this address already. Choose another one in "Cover and title".');
       if (size > LIMITS.site * 0.97)
         throw Error('The site is full: GitHub allows 1 GB. Long videos can move to YouTube.');
       const line = {
@@ -116,7 +119,13 @@ const send = async (d, { no, says, main, seen }, word) => {
       const blobs = [];
       for (const n of needed) blobs.push({ path: n, blob: await fileOf(n) });
       count = blobs.length;
-      return [...pages.files, { path: name + '.json', text }, { path: name + '.search.json', text: search }, ...blobs];
+      return [
+        ...pages.files,
+        { path: name + '.json', text },
+        { path: name + '.search.json', text: search },
+        ...blobs,
+        ...(was ? gonePages(there, was, pages.files) : []),
+      ];
     },
     n => word.say(`Sending photos and files, ${n} of ${count}`),
   );
@@ -136,96 +145,109 @@ const watchSite = (version, word, done) => {
     };
   setTimeout(look, 8000);
 };
-const list = (L, cls) =>
-  L.length ? `<ul class="${cls}">${L.map(t => `<li>${escapeHtml(t)}</li>`).join('')}</ul>` : '';
+const list = L => `<ul>${L.map(t => `<li>${escapeHtml(t)}</li>`).join('')}</ul>`;
+const linkOf = a => `${location.origin}${ROOT}${a.way || a.id}/`;
+/* one window for all of it: what is missing, who can see the article, and which version it becomes. It opens from the same word whatever state the article is in */
 const openPublish = async a => {
   await flush();
-  const { draft: d, is } = stateOf(a);
-  if (!d || is === 'same') return tell('Nothing has changed since it was published.');
-  const { stop, warn } = problemsOf(
-      d.article,
-      ARTICLES.some(x => x !== a && x.id === a.id),
-    ),
-    numbers = (a.versions || (d.base ? [{ version: a.version }] : [])).map(v => v.version),
+  const { draft: d, is } = stateOf(a),
+    changed = is === 'new' || is === 'changed',
+    { stop, warn } = changed
+      ? problemsOf(
+          d.article,
+          ARTICLES.some(x => x !== a && x.id === a.id),
+        )
+      : { stop: [], warn: [] },
+    there = is !== 'new',
+    was = (there && a.seen) || d?.seen || 'all',
+    body = el('div', 'publish'),
+    numbers = (a.versions || (there ? [{ version: a.version }] : [])).map(v => v.version),
     top = Math.max(0, ...numbers),
-    body = el('div', 'plain');
-  body.innerHTML =
-    (stop.length ? `<p>This has to be put right first:</p>${list(stop, 'stop')}` : '') +
-    (warn.length
-      ? `<p>${stop.length ? 'And worth a look' : 'Worth a look, but not in the way'}:</p>${list(warn, 'warn')}`
-      : '');
+    send1 = changed && !stop.length,
+    main = {
+      says: send1 ? 'Publish' : 'Done',
+      main: true,
+      run: () => {
+        if (!send1) return void (who.value() !== was && changeSeen(a, who.value()));
+        const v = fields?.values() || { no: '1', main: 'yes' };
+        start(a, d, {
+          no: +v.no,
+          says: v.says?.trim(),
+          main: +v.no === a.version || v.main === 'yes' || !there,
+          seen: who.value(),
+        });
+      },
+    },
+    /* the text is not ready to go out, but who sees the article can change at once */
+    only = { says: 'Only change who can see it', run: () => void changeSeen(a, who.value()) },
+    who = seenPart(was, now => {
+      if (only.node) only.node.hidden = now === was;
+    });
+  if (stop.length) body.append(el('div', 'plain', list(stop)));
+  if (there || !stop.length) body.append(who.node);
   const fields =
-      d.base && !stop.length
-        ? fieldsOf(
-            [
-              {
-                k: 'no',
-                says: 'Publish as',
-                kind: 'pick',
-                options: [
-                  [String(a.version), `Version ${a.version}, with the changes`],
-                  [String(top + 1), `New version ${top + 1}, the old one stays readable`],
-                ],
-                changed: (v, api) => show(v, api),
-              },
-              {
-                k: 'says',
-                says: 'What has changed',
-                kind: 'text',
-                hint: 'Readers see it in the list of versions. Can stay empty',
-              },
-              {
-                k: 'main',
-                says: 'Readers get',
-                kind: 'pick',
-                options: [
-                  ['yes', 'this version'],
-                  ['', 'the one before, this one is in the list of versions'],
-                ],
-              },
-            ],
-            { no: d.as ? String(d.as) : String(a.version), says: d.says },
-          )
-        : null,
-    who = d.base || stop.length ? null : seenPart(d.seen || 'all'),
-    show = (v, api) => {
-      const fresh = +v > top;
-      api.row('says').hidden = !fresh && numbers.length < 2;
-      api.row('main').hidden = !fresh && +v === a.version;
-    };
+    there && send1
+      ? fieldsOf(
+          [
+            {
+              k: 'no',
+              says: 'Publish as',
+              kind: 'pick',
+              options: [
+                [String(a.version), `Version ${a.version}`],
+                [String(top + 1), `New version ${top + 1}`],
+              ],
+              changed: (v, api) => show(v, api),
+            },
+            {
+              k: 'says',
+              says: 'What has changed',
+              kind: 'text',
+              hint: 'Readers see it in the list of versions. Can stay empty',
+            },
+            {
+              k: 'main',
+              says: 'Readers get',
+              kind: 'pick',
+              options: [
+                ['yes', 'This version'],
+                ['', 'The one before'],
+              ],
+            },
+          ],
+          { no: String(d.as || a.version), says: d.says },
+        )
+      : null;
+  const show = (v, api) => {
+    const fresh = +v > top;
+    api.row('says').hidden = !fresh && numbers.length < 2;
+    api.row('main').hidden = !fresh && +v === a.version;
+  };
   if (fields) {
     body.append(fields.node);
     show(fields.values().no, fields);
   }
-  if (!stop.length && !d.base)
-    body.append(el('h3', '', 'Who can see it'), who.node);
+  if (warn.length && !stop.length) body.append(el('div', 'worth', 'Worth a look:' + list(warn)));
+  let under;
+  if (there && was !== 'private') {
+    under = el('p', '', '<button type="button">Copy the link</button>');
+    under.firstChild.onclick = () => copyLink(linkOf(a));
+  }
   openPanel({
-    title: stop.length ? 'Not ready yet' : 'Publish',
+    title: stop.length ? 'Not ready yet' : changed ? 'Publish' : 'Who can see it',
     body,
-    buttons: stop.length
-      ? []
-      : [
-          {
-            says: 'Publish',
-            main: true,
-            run: () => {
-              const v = fields?.values() || { no: '1', main: 'yes' };
-              start(a, d, {
-                no: +v.no,
-                says: v.says?.trim(),
-                main: +v.no === a.version || v.main === 'yes' || !d.base,
-                seen: who?.value() || a.seen || 'all',
-              });
-            },
-          },
-        ],
+    under,
+    buttons: stop.length && !there ? [] : [...(send1 && there ? [only] : []), main],
   });
+  if (only.node) only.node.hidden = true;
 };
 /* GitHub has to know this browser. It is asked once and never again */
 const connect = async () => !!theKey() || askKey();
 const start = async (a, d, how) => {
   if (!(await connect())) return;
   await save('published');
+  published.busy = true;
+  published.done();
   const word = working('Getting it ready'),
     from = Date.now();
   try {
@@ -252,15 +274,19 @@ const start = async (a, d, how) => {
     await addMoment(d, 'published');
     await keepDraft(d);
     published.done();
-    watchSite(version, word, ok =>
+    watchSite(version, word, ok => {
+      published.busy = false;
+      published.done();
       ok
         ? (word.end(),
           entry.seen === 'private'
             ? tell('It is published for you only. Just the editor shows it.')
-            : tell('It is on the site.', { says: 'Open', run: () => window.open(`${ROOT}${entry.way || d.id}/`, '_blank') }))
-        : word.end('GitHub needs longer than usual. The article is there, it will come by itself.'),
-    );
+            : tell('It is on the site.', { says: 'Open', run: () => window.open(linkOf(a), '_blank') }))
+        : word.end('GitHub needs longer than usual. The article is there, it will come by itself.');
+    });
   } catch (e) {
+    published.busy = false;
+    published.done();
     word.end(e.message);
     if (e.status === 401 || e.status === 403) askKey();
   }

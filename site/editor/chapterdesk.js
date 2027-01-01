@@ -1,6 +1,7 @@
 /* a chapter as a place to write: its name, its text, and what can be done with the chapter as a whole */
 import { faceOf } from '../engine/content.js';
-import { bodyClass, byId, el, ROOT, PLACE } from '../engine/core.js';
+import { Selection } from 'prosemirror-state';
+import { bodyClass, el, main, ROOT, PLACE } from '../engine/core.js';
 import { closeList, listChapters } from '../engine/chapters.js';
 import { guest } from '../engine/guest.js';
 import { fitArrows } from '../engine/article.js';
@@ -14,11 +15,14 @@ import { LIMITS } from './limits.js';
 import { makeCover, showAgain } from './covers.js';
 import { refreshEntry } from './shelfdata.js';
 import { renameChapters, slug } from './names.js';
-import { fieldsOf, openMenu, openPanel, tell } from './parts.js';
+import { fieldsOf } from './parts.js';
+import { icon } from './icons.js';
+import { openMenu, tell } from './menus.js';
+import { openPanel } from './window.js';
 import { draftFor, flush, remember, touch, whenChanged } from './session.js';
 import { hideTools, toolsFor } from './tools.js';
 import { makeDesk } from './writing.js';
-export { shownData, putText };
+export { shownData, putText, addChapterAtEnd };
 
 /* how a chapter stood before it was made anew: its text, its undo */
 const states = new WeakMap();
@@ -75,17 +79,34 @@ const takeOver = c => {
   });
   named(c);
   if (c.no === chapters.length) {
-    const more = el(
-      'button',
-      'one-more',
-      '<b>New chapter</b><i><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v14M3 10h14"/></svg></i>',
-    );
+    const more = el('button', 'one-more', `<b>New chapter</b>${icon('add')}`);
     more.type = 'button';
     more.onclick = () => addChapter(chapters.length);
     end.append(more);
   }
 };
 guest.chapter = takeOver;
+/* a press beside the text or under it puts the cursor at the nearest place: a page where one writes has no dead ground */
+main.addEventListener('mousedown', e => {
+  const c = chapter;
+  if (e.button || !c?.desk || bodyClass.contains('preview') || e.target.closest('.desk,button,a,input,h1')) return;
+  e.preventDefault();
+  const h1 = c.a.querySelector('.top h1'),
+    r = c.desk.dom.getBoundingClientRect();
+  if (e.clientY < h1.getBoundingClientRect().bottom) {
+    h1.focus({ preventScroll: true });
+    return getSelection().selectAllChildren(h1), getSelection().collapseToEnd();
+  }
+  const { state } = c.desk,
+    at = c.desk.posAtCoords({
+      left: Math.max(r.left + 1, Math.min(r.right - 1, e.clientX)),
+      top: Math.max(r.top + 1, Math.min(r.bottom - 1, e.clientY)),
+    }),
+    end = state.doc.content.size - 1,
+    pos = e.clientY > r.bottom ? end : (at?.pos ?? end);
+  c.desk.dispatch(state.tr.setSelection(Selection.near(state.doc.resolve(pos), e.clientX > r.right ? -1 : 1)));
+  c.desk.focus();
+});
 const named = c => {
   let n = 0;
   c.heads.length = 0;
@@ -117,15 +138,18 @@ const freshList = () => {
 whenChanged(() => afterTransition(freshList));
 
 /* the order of the chapters has changed: they are built anew with their new numbers, the open one stays where it is */
-const again = () => {
-  for (const c of chapters)
+const again = (a = article) => {
+  closeList();
+  for (const c of a.built || [])
     if (c.desk) {
       states.set(c.data, c.desk.state);
       c.desk.destroy();
     }
   hideTools();
-  rebuild(article);
-  article.chapters = article.data.chapters.length;
+  rebuild(a);
+  a.chapters = a.data.chapters.length;
+  /* its author has gone to another article meanwhile: this one is built when it is opened again */
+  if (a !== article) return touch(null, null, a);
   if (chapter && chapters.includes(chapter)) takeOver(chapter);
   listed = '';
   freshList();
@@ -152,7 +176,7 @@ const putText = async (a, text, auto) => {
     const i = data.chapters.findIndex(c => c.id === open.id);
     open.data = data.chapters[i < 0 ? Math.min(open.no, data.chapters.length) - 1 : i];
   }
-  again();
+  again(a);
   if (open) {
     history.replaceState(history.state, '', `${ROOT}${a.id}/${PLACE}#${chapter.id}`);
     document.title = nameOf(chapter) + ' · Armchair Articles';
@@ -163,7 +187,9 @@ const putText = async (a, text, auto) => {
 };
 const wayOf = no => `${article.id}/#${article.data.chapters[no].id}`;
 const addChapter = async no => {
+  const a = article;
   await flush();
+  if (article !== a) return;
   closeList();
   const L = article.data.chapters,
     d = draftFor(article),
@@ -181,6 +207,7 @@ const addChapter = async no => {
 };
 const moveChapter = async (c, d) => {
   await flush();
+  if (!chapters.includes(c)) return;
   const L = article.data.chapters,
     no = c.no - 1;
   L.splice(no + d, 0, ...L.splice(no, 1));
@@ -189,6 +216,7 @@ const moveChapter = async (c, d) => {
 };
 const deleteChapter = async c => {
   await flush();
+  if (!chapters.includes(c) || chapters.length < 2) return;
   const L = article.data.chapters,
     no = c.no - 1,
     a = article;
@@ -197,8 +225,10 @@ const deleteChapter = async c => {
   visit(wayOf(no ? no - 1 : 1));
   afterTransition(() =>
     setTimeout(() => {
-      L.splice(L.indexOf(c.data), 1);
-      again();
+      const at = L.indexOf(c.data);
+      if (at < 0) return;
+      L.splice(at, 1);
+      again(a);
       tell(`"${nameOf(c)}" is deleted.`, {
         says: 'Undo',
         run: () => {
@@ -227,17 +257,12 @@ const choosePicture = c => {
   openPanel({
     title: 'Picture in the list of chapters',
     body: fields.node,
-    buttons: [
-      {
-        says: 'Done',
-        main: true,
-        run: () => {
-          const { picture } = fields.values();
-          picture ? (c.data.picture = picture) : delete c.data.picture;
-          touch();
-        },
-      },
-    ],
+    live: () => {
+      const { picture } = fields.values();
+      if ((picture || '') === (c.data.picture || '')) return;
+      picture ? (c.data.picture = picture) : delete c.data.picture;
+      touch();
+    },
   });
 };
 const chooseAddress = c => {
@@ -246,59 +271,42 @@ const chooseAddress = c => {
   openPanel({
     title: 'Address of the chapter',
     body: fields.node,
-    buttons: [
-      {
-        says: 'Done',
-        main: true,
-        run: async () => {
-          const id = slug(fields.values().id, names),
-            d = draftFor(article);
-          if (id === c.id) return;
-          await flush();
-          /* the links inside the article go along with the new name */
-          const text = JSON.stringify(article.data).replaceAll(`](#${c.id})`, `](#${id})`);
-          const fresh = JSON.parse(text);
-          article.data.sources = fresh.sources;
-          article.data.chapters.forEach((x, i) => {
-            if (JSON.stringify(x.blocks) !== JSON.stringify(fresh.chapters[i].blocks)) {
-              x.blocks = fresh.chapters[i].blocks;
-              article.built[i].desk?.destroy();
-              article.built[i].desk = null;
-              states.delete(x);
-            }
-          });
-          d.auto = d.auto?.filter(x => x !== c.id);
-          c.data.id = id;
-          again();
-          history.replaceState(history.state, '', `${ROOT}${article.id}/${PLACE}#${id}`);
-        },
-      },
-    ],
+    live: async () => {
+      const id = slug(fields.values().id, names),
+        d = draftFor(article);
+      if (id === c.id) return;
+      await flush();
+      /* the links inside the article go along with the new name */
+      const text = JSON.stringify(article.data).replaceAll(`](#${c.id})`, `](#${id})`);
+      const fresh = JSON.parse(text);
+      article.data.sources = fresh.sources;
+      article.data.chapters.forEach((x, i) => {
+        if (JSON.stringify(x.blocks) !== JSON.stringify(fresh.chapters[i].blocks)) {
+          x.blocks = fresh.chapters[i].blocks;
+          article.built[i].desk?.destroy();
+          article.built[i].desk = null;
+          states.delete(x);
+        }
+      });
+      d.auto = d.auto?.filter(x => x !== c.id);
+      c.data.id = id;
+      again();
+      history.replaceState(history.state, '', `${ROOT}${article.id}/${PLACE}#${id}`);
+    },
   });
 };
 const chapterMenu = (c, from) => {
   const n = article.data.chapters.length;
   openMenu(from, [
-    { says: 'New chapter after this one', run: () => addChapter(c.no) },
-    { says: 'Move earlier', line: true, off: c.no === 1, run: () => moveChapter(c, -1) },
-    { says: 'Move later', off: c.no === n, run: () => moveChapter(c, 1) },
-    { says: 'Picture in the list', line: true, run: () => choosePicture(c) },
-    { says: 'Address', hint: '#' + c.id, run: () => chooseAddress(c) },
-    { says: 'Delete', line: true, off: n === 1, run: () => deleteChapter(c) },
+    { says: 'New chapter after this one', icon: 'add', run: () => addChapter(c.no) },
+    c.no > 1 && { says: 'Move earlier', icon: 'up', run: () => moveChapter(c, -1) },
+    c.no < n && { says: 'Move later', icon: 'down', run: () => moveChapter(c, 1) },
+    { says: 'Picture in the list', icon: 'photo', run: () => choosePicture(c) },
+    { says: 'Address', hint: '#' + c.id, icon: 'link', run: () => chooseAddress(c) },
+    n > 1 && { says: 'Delete', icon: 'bin', run: () => deleteChapter(c) },
   ]);
 };
-/* the plus in the list of chapters */
-const more = el(
-  'button',
-  'list-more',
-  '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v14M3 10h14"/></svg><span>New chapter</span>',
-);
-more.type = 'button';
-more.onclick = e => {
-  e.stopPropagation();
-  addChapter(chapters.length);
-};
-byId('dock').append(more);
+const addChapterAtEnd = () => addChapter(chapters.length);
 
 /* the data of an article as it goes to the site: every chapter with a proper name in its address */
 const shownData = d => renameChapters(d.article, d.auto);

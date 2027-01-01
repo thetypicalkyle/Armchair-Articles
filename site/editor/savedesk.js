@@ -5,13 +5,15 @@ import { article } from '../engine/state.js';
 import { escapeHtml } from '../engine/text.js';
 import { putText } from './chapterdesk.js';
 import { addMoment, lastSave, momentsOf } from './moments.js';
-import { openPanel, tell } from './parts.js';
+import { openPanel } from './window.js';
+import { tell } from './menus.js';
 import { draftFor, flush, save, stateOf } from './session.js';
 import { keepDraft } from './store.js';
 export { saveNow, cancel, openHistory, backToSite };
 
 const saveNow = async () => {
-  if (!article || !stateOf(article).open) return tell('Everything is saved.');
+  if (!article || !stateOf(article).open) return;
+  saveNow.done?.();
   await save();
 };
 /* m = a moment. like = the time of the last Save that fits to it: after Cancel there is nothing to save, after the history there is */
@@ -42,7 +44,7 @@ const backToSite = async a => {
   await bring(a, { text, auto: [], same: true }, undefined, 'The article is what it is on the site.');
 };
 
-const WHY = { start: 'Before the changes', saved: 'Saved', published: 'Published', auto: 'Kept by itself', before: 'Before going back' },
+const WHY = { now: 'As it is on the site', start: 'Before the changes', saved: 'Saved', published: 'Published', auto: 'Kept by itself', before: 'Before going back' },
   clock = t => new Date(t).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }),
   dayOf = t => {
     const days = Math.round((new Date().setHours(0, 0, 0, 0) - new Date(t).setHours(0, 0, 0, 0)) / 864e5);
@@ -71,13 +73,15 @@ const openHistory = async a => {
     now = JSON.stringify(d.article),
     body = el('div', 'history', '<div class="moments"></div><div class="sheet-of" tabindex="0"></div>'),
     [names, sheet] = body.children;
+  /* nothing was changed yet: there is only the text of now */
+  if (!L.length) L.push({ text: now, at: Date.now(), why: 'now' });
   let chosen = null;
   const choose = (m, b) => {
       chosen = m;
       for (const x of names.children) x.setAttribute('aria-pressed', x === b);
       sheet.innerHTML = sheetOf(JSON.parse(m.text));
       sheet.scrollTop = 0;
-      back.node.disabled = m.text === now;
+      back.node.hidden = m.text === now;
     },
     back = {
       says: 'Bring it back',
@@ -93,7 +97,7 @@ const openHistory = async a => {
     );
     b.type = 'button';
     b.onclick = () => choose(m, b);
-    b.ondblclick = () => back.node.disabled || back.node.click();
+    b.ondblclick = () => back.node.hidden || back.node.click();
     names.append(b);
   }
   choose(L[0], names.firstChild);

@@ -3,10 +3,11 @@ import { setBlockType, toggleMark } from 'prosemirror-commands';
 import { bodyClass, el } from '../engine/core.js';
 import { article } from '../engine/state.js';
 import { docOf, schema } from './doc.js';
+import { icon } from './icons.js';
 import { KINDS, sayWrong } from './kinds.js';
 import { addLink, linkTo } from './linkwindow.js';
 import { pullable } from './dragging.js';
-import { closeMenu, openMenu } from './parts.js';
+import { closeMenu, openMenu } from './menus.js';
 import { desks, insertBlock, lineFor, moveNode, removeNode, topNode } from './writing.js';
 export { toolsFor, viewOf, hideTools };
 
@@ -18,42 +19,35 @@ const N = schema.nodes,
     b.title = says;
     b.setAttribute('aria-label', says);
     b.onmousedown = e => e.preventDefault();
-    b.hidden = true;
     document.body.append(b);
     return b;
   },
-  plus = button(
-    'rail plus',
-    'Insert',
-    '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v14M3 10h14"/></svg>',
-  ),
-  dots = button(
-    'rail dots',
-    'Press to change this block, pull to move it',
-    '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v.01M10 10v.01M10 16v.01"/></svg>',
-  ),
+  plus = button('rail plus', 'Insert', icon('add')),
+  dots = button('rail dots', 'Press to change this block, pull to move it', icon('pull')),
   bar = el('div', 'choices');
-bar.hidden = true;
 bar.onmousedown = e => e.preventDefault();
 document.body.append(bar);
 
 const viewOf = node => [...desks].find(v => v.dom.contains(node)),
   /* in a window the tools stand over it */
   over = (x, view) => x.classList.toggle('above', !!view.dom.closest('#view'));
-/* beside the first line of a block, outside of the column. Without room there it stands inside */
+/* beside the first line of a block, outside of the column. On the page it lies in the page and goes along with it. In the window of a link it stands over the window, and only as long as its line is seen there */
 const putBeside = (x, view, node) => {
   const r = node.getBoundingClientRect(),
     column = view.dom.getBoundingClientRect(),
     box = view.dom.closest('.read')?.getBoundingClientRect(),
-    text = node.matches('p,h2'),
-    high = text ? parseFloat(getComputedStyle(node).lineHeight) : 40,
+    high = node.matches('p,h2') ? parseFloat(getComputedStyle(node).lineHeight) : 40,
     y = r.top + high / 2 - 20;
-  /* gone behind the header or out of its window */
-  x.hidden = y < (box ? box.top - 10 : 64) || y > (box ? box.bottom - 30 : innerHeight - 20);
+  /* at another block it is another one: it comes anew and never flies over the page */
+  if (x.node !== node && x.matches('.on'))
+    x.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, easing: 'ease-out' });
+  x.node = node;
   over(x, view);
+  x.classList.toggle('on', !box || (y > box.top - 10 && y < box.bottom - 30));
   x.style.left = Math.max(box ? box.left + 6 : 6, column.left - (box ? 44 : 54)) + 'px';
-  x.style.top = y + 'px';
+  x.style.top = (box ? y : y + scrollY) + 'px';
 };
+const leaves = x => x.classList.contains('using') || x.classList.remove('on');
 let now = null /* the view that is written in */,
   hovered = null; /* { view, node }: the block under the mouse */
 const place = () => {
@@ -61,15 +55,15 @@ const place = () => {
     top = v && v.hasFocus() && v.editable && v.state.selection.empty && topNode(v.state),
     line = top && top.node.type === N.paragraph && !top.node.content.size && v.nodeDOM(top.pos);
   if (line) putBeside(plus, v, line);
-  else if (!plus.classList.contains('using')) plus.hidden = true;
+  else leaves(plus);
   if (hovered && !hovered.view.dom.contains(hovered.node)) hovered = null;
   if (hovered && hovered.view.editable && hovered.node !== line) putBeside(dots, hovered.view, hovered.node);
-  else if (!dots.classList.contains('using')) dots.hidden = true;
+  else leaves(dots);
 };
 const hideTools = () => {
   closeMenu();
   hovered = null;
-  for (const x of [plus, dots, bar]) x.hidden = true;
+  for (const x of [plus, dots, bar]) x.classList.remove('on');
 };
 
 /* chosen words */
@@ -77,7 +71,7 @@ const isOn = (state, mark) => state.doc.rangeHasMark(state.selection.from, state
 const showBar = () => {
   const v = now,
     s = v?.state.selection;
-  if (!v || !v.editable || !v.hasFocus() || s.empty || s.node || choosing) return (bar.hidden = true);
+  if (!v || !v.editable || !v.hasFocus() || s.empty || s.node || choosing) return bar.classList.remove('on');
   const { $from, $to } = s,
     one = $from.sameParent($to),
     p = $from.parent,
@@ -97,10 +91,10 @@ const showBar = () => {
   }
   if (plain && p.type === N.heading)
     L.push(['Plain text', false, () => setBlockType(N.paragraph)(v.state, v.dispatch)]);
-  if (!L.length) return (bar.hidden = true);
+  if (!L.length) return bar.classList.remove('on');
   bar.replaceChildren(
     ...L.map(([t, on, run, keys]) => {
-      const b = el('button', on ? 'on' : '', t);
+      const b = el('button', on ? 'now' : '', t);
       b.type = 'button';
       if (keys) b.title = keys;
       b.onclick = () => {
@@ -112,7 +106,7 @@ const showBar = () => {
     }),
   );
   over(bar, v);
-  bar.hidden = false;
+  bar.classList.add('on');
   const a = v.coordsAtPos(s.from),
     z = v.coordsAtPos(s.to),
     mid =
@@ -133,7 +127,7 @@ const turnInto = (view, make) => {
 let choosing = false;
 addEventListener('pointerdown', e => {
   choosing = !!e.target.closest?.('.desk');
-  if (choosing) bar.hidden = true;
+  if (choosing) bar.classList.remove('on');
 });
 addEventListener('pointerup', () => {
   choosing = false;
@@ -142,11 +136,11 @@ addEventListener('pointerup', () => {
 
 /* the menu of the plus. What is only typed comes at once, everything else is asked for first */
 const typed = [
-  { says: 'Quote', hint: 'with its author', make: () => N.quote.createAndFill() },
-  { says: 'List', hint: 'dots or numbers', make: () => N.list.createAndFill() },
+  { says: 'Quote', icon: 'quote', make: () => N.quote.createAndFill() },
+  { says: 'List', icon: 'list', find: 'numbers points', make: () => N.list.createAndFill() },
   {
     says: 'Table',
-    hint: 'rows and columns',
+    icon: 'table',
     make: () =>
       N.table.create(
         null,
@@ -158,7 +152,7 @@ const typed = [
         ),
       ),
   },
-  { says: 'Subheading', hint: 'inside a chapter', make: () => N.heading.create() },
+  { says: 'Subheading', icon: 'heading', find: 'heading title', make: () => N.heading.create() },
 ];
 const insert = async (view, kind) => {
   try {
@@ -183,7 +177,7 @@ plus.onclick = () => openInserts(now);
 const slash = view => {
   now = view;
   place();
-  if (plus.hidden) return false;
+  if (!plus.matches('.on')) return false;
   openInserts(view, {
     says: 'What to insert',
     back: () => view.focus(),
@@ -252,7 +246,7 @@ dots.onclick = () => {
     no = view.state.doc.resolve(pos).index(0),
     own = n.attrs.b && KINDS[n.attrs.b.kind]?.edit;
   openMenu(dots, [
-    own && { says: 'Change', hint: 'or press the block itself', run: () => edit(view, pos) },
+    own && { says: 'Change', icon: 'edit', run: () => edit(view, pos) },
     n.type === N.table && { says: 'Add a row', run: () => cut(view, pos, '+row') },
     n.type === N.table && { says: 'Add a column', run: () => cut(view, pos, '+col') },
     n.type === N.table && { says: 'Remove this row', run: () => cut(view, pos, '-row') },
@@ -261,11 +255,11 @@ dots.onclick = () => {
       says: n.attrs.numbered ? 'Dots instead of numbers' : 'Numbers instead of dots',
       run: () => view.dispatch(view.state.tr.setNodeMarkup(pos, null, { numbered: !n.attrs.numbered })),
     },
-    { says: 'New line above', run: () => lineFor(view, pos) },
-    { says: 'New line below', run: () => lineFor(view, pos, true) },
-    { says: 'Move up', line: true, off: !no, run: () => moveNode(view, pos, -1) },
-    { says: 'Move down', off: no === view.state.doc.childCount - 1, run: () => moveNode(view, pos, 1) },
-    { says: 'Delete', line: true, run: () => removeNode(view, pos) },
+    { says: 'New line above', icon: 'add', run: () => lineFor(view, pos) },
+    { says: 'New line below', icon: 'add', run: () => lineFor(view, pos, true) },
+    no > 0 && { says: 'Move up', icon: 'up', run: () => moveNode(view, pos, -1) },
+    no < view.state.doc.childCount - 1 && { says: 'Move down', icon: 'down', run: () => moveNode(view, pos, 1) },
+    { says: 'Delete', icon: 'bin', run: () => removeNode(view, pos) },
   ]);
 };
 pullable(dots, () => {
@@ -309,7 +303,7 @@ addEventListener(
   { passive: true },
 );
 for (const k of ['scroll', 'resize'])
-  addEventListener(k, () => (place(), bar.hidden || showBar()), { passive: true, capture: true });
+  addEventListener(k, () => (place(), bar.matches('.on') && showBar()), { passive: true, capture: true });
 /* a press on a block that has something to change opens it */
 document.addEventListener(
   'click',
@@ -328,6 +322,12 @@ const toolsFor = () => ({
   slash,
   link: addLink,
   linkTo,
+  /* the tools and their menus belong to a text that is there */
+  gone: view => {
+    if (now !== view && hovered?.view !== view) return;
+    if (now === view) now = null;
+    hideTools();
+  },
   moved: view => {
     if (view.hasFocus()) now = view;
     place();

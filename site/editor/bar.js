@@ -1,123 +1,151 @@
-/* the upper right corner of the editor: what state the article is in, a look at it as a reader, and publishing */
-import { bodyClass, el, ROOT } from '../engine/core.js';
+/* the words and the icon at the top of the editor, on the line of the logo. On the left Cancel, on the right Save, Publish and the menu. Save and Cancel are there only when something was written since the last Save. The one word Publish says by itself where the article is, and always opens the same window */
+import { bodyClass, byId, el, ROOT } from '../engine/core.js';
 import { guest } from '../engine/guest.js';
 import { readLabels } from '../engine/labels.js';
 import { moveShelf } from '../engine/home.js';
 import { article } from '../engine/state.js';
-import { newArticle, openDetails, removeDraft } from './details.js';
+import { newArticle, openCover, removeDraft } from './details.js';
 import { forgetDraft, sendDrafts, sending } from './drafts.js';
+import { closeFan, openFan } from './fanmenu.js';
 import { askKey } from './github.js';
+import { icon } from './icons.js';
+import { tell } from './menus.js';
 import { signOut } from './login.js';
-import { openMenu } from './parts.js';
+import { addChapterAtEnd } from './chapterdesk.js';
 import { openPublish, published } from './publish.js';
 import { backToSite, cancel, openHistory, saveNow } from './savedesk.js';
-import { deleteForGood, openSeen } from './seen.js';
-import { SEEN } from './places.js';
+import { deleteForGood } from './seen.js';
 import { stateOf, whenChanged } from './session.js';
-import { setKey, theKey } from './store.js';
+import { storeFails, theKey } from './store.js';
 import { hideTools } from './tools.js';
 import { desks } from './writing.js';
 import { openVersionsDesk } from './versionsdesk.js';
 export { startBar };
 
 const bar = el('div', 'editor-bar'),
-  button = (cls, run) => {
-    const b = el('button', cls);
+  button = (cls, run, html = '') => {
+    const b = el('button', cls, html);
     b.type = 'button';
     b.onclick = () => run(b);
     bar.append(b);
     return b;
   };
+/* a word that changes: the new one comes while the old one goes, in one place */
+const word = (b, t) => {
+  if (b.dataset.says === t) return;
+  b.dataset.says = t;
+  const old = [...b.children],
+    now = el('span', 'coming', t);
+  b.append(now);
+  void now.offsetWidth;
+  now.classList.remove('coming');
+  for (const x of old) {
+    x.classList.add('going');
+    setTimeout(() => x.remove(), 240);
+  }
+};
 const preview = on => {
   bodyClass.toggle('preview', on);
   hideTools();
   for (const v of desks) v.setProps({});
   for (const h of document.querySelectorAll('.top h1[data-hint]')) h.contentEditable = on ? 'false' : 'plaintext-only';
-  look.textContent = on ? 'Write' : 'Preview';
+  show();
 };
-const keyItem = () =>
-  theKey()
-    ? { says: 'Disconnect GitHub', hint: 'on this computer', run: () => setKey(null).then(show) }
-    : {
-        says: 'Connect to GitHub',
-        hint: 'one time, for publishing',
-        run: () => askKey().then(ok => ok && (show(), sendDrafts())),
-      };
-/* Cancel and Save always stand there, and wake up when something was written since the last Save */
-const undo = button('look', cancel),
-  keep = button('look keep', saveNow);
-/* the plus of the wheel can stand far away, so the same thing is always here */
-const fresh = button('look', newArticle);
-const state = button('state', from => {
-    const a = bodyClass.contains('front') ? null : article,
-      now = a && stateOf(a);
-    openMenu(from, [
-      a && { says: 'Title, date and cover', run: () => openDetails(a) },
-      a && { says: 'History', hint: 'every moment of the text', run: () => openHistory(a) },
-      a && { says: 'Versions', off: now.is === 'new', run: () => openVersionsDesk(a) },
-      a &&
-        now.is !== 'new' &&
-        a.seen !== 'private' && {
-          says: 'Open as readers see it',
-          hint: 'on the site now',
-          run: () => window.open(`${ROOT}${a.seen === 'link' ? a.way : a.id}/`, '_blank'),
-        },
-      a &&
-        now.is !== 'new' && {
-          says: 'Who can see it',
-          hint: SEEN[a.seen || 'all'].says.toLowerCase(),
-          line: true,
-          run: () => openSeen(a),
-        },
-      a && now.is === 'changed' && { says: 'Back to the published text', run: () => backToSite(a) },
-      a && now.is === 'new' && { says: 'Delete this article', line: true, run: () => removeDraft(a) },
-      a &&
-        now.is !== 'new' &&
-        a.seen === 'private' && { says: 'Delete this article', run: () => deleteForGood(a, () => removeDraft.now(a)) },
-      { ...keyItem(), line: !!a },
-      { says: 'Sign out', run: signOut },
-    ]);
-  }),
-  look = button('look', () => preview(!bodyClass.contains('preview'))),
-  out = button('do', () => openPublish(article));
-fresh.textContent = 'New article';
-look.textContent = 'Preview';
-out.textContent = 'Publish';
-undo.textContent = 'Cancel';
+const undo = button('undo', () => cancel()),
+  keep = button('keep', () => saveNow()),
+  out = button('out', () => (bodyClass.contains('preview') ? preview(false) : openPublish(article))),
+  more = button('more', b => openFan(b, items()), icon('dots', 'rest') + icon('x', 'x'));
 undo.title = 'Back to the last Save';
-keep.title = 'Ctrl S';
+keep.title = 'Save (Ctrl S)';
+more.title = more.ariaLabel = 'Menu';
+more.setAttribute('aria-expanded', 'false');
+word(undo, 'Cancel');
+word(keep, 'Save');
+const items = () => {
+  const a = bodyClass.contains('front') ? null : article,
+    now = a && stateOf(a);
+  return [
+    a && { says: 'Cover and title', icon: 'cover', run: () => openCover(a) },
+    a && { says: 'Preview', icon: 'see', run: () => preview(true) },
+    a && { says: 'History', icon: 'history', run: () => openHistory(a) },
+    a && now.is !== 'new' && { says: 'Versions', icon: 'versions', run: () => openVersionsDesk(a) },
+    a &&
+      now.is !== 'new' &&
+      a.seen !== 'private' && {
+        says: 'Open on the site',
+        icon: 'open',
+        run: () => window.open(`${ROOT}${a.seen === 'link' ? a.way : a.id}/`, '_blank'),
+      },
+    a && now.is === 'changed' && { says: 'Back to the published text', icon: 'undo', run: () => backToSite(a) },
+    !a && { says: 'New article', icon: 'add', run: () => newArticle(more) },
+    !theKey() && {
+      says: 'Connect to GitHub',
+      icon: 'link',
+      run: () => askKey().then(ok => ok && sendDrafts()),
+    },
+    a && now.is === 'new' && { says: 'Delete', icon: 'bin', run: () => removeDraft(a) },
+    a &&
+      now.is !== 'new' &&
+      a.seen === 'private' && { says: 'Delete', icon: 'bin', run: () => deleteForGood(a, () => removeDraft.now(a)) },
+    { says: 'Sign out', icon: 'out', run: signOut },
+  ];
+};
+/* the same plus in the corner of the home page and in the list of chapters, beside the icons of the site */
+const plus = el('button', 'list-more', icon('add'));
+plus.type = 'button';
+plus.onclick = e => {
+  e.stopPropagation();
+  bodyClass.contains('front') ? newArticle(plus) : addChapterAtEnd();
+};
+byId('dock').append(plus);
+
 /* in one word where the article is */
 const wordOf = (a, is) =>
-  is === 'new'
-    ? 'Draft'
-    : is === 'changed'
-      ? 'Changed'
-      : { link: 'Only with the link', private: 'Private' }[a.seen] || 'On the site';
+  is === 'new' || is === 'changed' ? 'Publish' : { link: 'By link', private: 'Private' }[a.seen] || 'Published';
+let savedT = 0;
 const show = () => {
-  const home = bodyClass.contains('front');
-  for (const b of [undo, keep, look, out]) b.hidden = home;
-  fresh.hidden = !home;
-  if (home) return (state.textContent = 'Editor');
-  const { is, open, fails } = stateOf(article);
-  state.textContent = fails ? 'Not kept' : wordOf(article, is);
-  state.title = fails
-    ? 'The browser keeps nothing in this window. Is it a private one?'
-    : sending.state === 'fail'
-      ? 'Everything is kept on this computer. ' + sending.says
-      : 'Menu of the article. Everything is kept as you write';
-  undo.disabled = keep.disabled = !open;
-  keep.textContent = open ? 'Save' : 'Saved';
-  out.disabled = is === 'same';
+  const home = bodyClass.contains('front'),
+    looks = bodyClass.contains('preview');
+  plus.title = plus.ariaLabel = home ? 'New article' : 'New chapter';
+  if (home || !article) {
+    for (const b of [undo, keep, out]) b.classList.remove('on');
+    return;
+  }
+  const { is, open } = stateOf(article),
+    was = keep.classList.contains('on') && keep.dataset.says === 'Save';
+  out.classList.add('on');
+  out.classList.toggle('busy', !!published.busy);
+  word(out, looks ? 'Write' : published.busy ? 'Publishing' : wordOf(article, is));
+  out.title = looks
+    ? 'Back to writing'
+    : published.busy
+      ? 'It takes about a minute'
+      : sending.state === 'fail'
+        ? sending.says
+        : 'Who can see it, and publishing';
+  undo.classList.toggle('on', open && !looks);
+  if (open && !looks) {
+    clearTimeout(savedT);
+    savedT = 0;
+    word(keep, 'Save');
+    keep.classList.add('on');
+  } else if (was && !looks && keep.pressed) {
+    /* it says that it has done it, and leaves */
+    word(keep, 'Saved');
+    savedT = setTimeout(() => keep.classList.remove('on'), 1100);
+  } else if (!savedT) keep.classList.remove('on');
+  keep.pressed = false;
 };
 guest.label = a => {
   if (a.plus) return null;
   const { is } = stateOf(a),
-    like = is === 'changed' ? 'Finished' : 'New',
-    says = a.seen === 'private' && is !== 'new' ? 'Private' : a.seen && is === 'same' ? 'By link' : wordOf(a, is);
-  return is === 'same' && !a.seen ? null : { says, like };
+    says =
+      is === 'new' ? 'Draft' : is === 'changed' ? 'Changed' : { link: 'By link', private: 'Private' }[a.seen] || '';
+  return says ? { says, like: is === 'changed' ? 'Finished' : 'New' } : null;
 };
 const startBar = () => {
   document.body.append(bar);
+  saveNow.done = () => (keep.pressed = true);
   show();
   whenChanged(() => {
     show();
@@ -125,8 +153,19 @@ const startBar = () => {
     moveShelf();
   });
   /* the page tells by its classes where the reader is */
-  new window.MutationObserver(show).observe(document.body, { attributes: true, attributeFilter: ['class'] });
-  setInterval(show, 1500);
+  let front = bodyClass.contains('front');
+  new window.MutationObserver(() => {
+    const now = bodyClass.contains('front');
+    if (now === front) return;
+    front = now;
+    closeFan();
+    if (bodyClass.contains('preview')) preview(false);
+    show();
+  }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+  addEventListener('keydown', e => {
+    if (e.key === 'Escape' && !e.defaultPrevented && bodyClass.contains('preview')) preview(false);
+  });
   published.done = show;
   removeDraft.gone = forgetDraft;
+  if (storeFails) tell('This browser window keeps nothing. Is it a private one?');
 };

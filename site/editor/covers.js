@@ -1,5 +1,5 @@
 /* the covers of articles that are only on this device: cut out of their photo, or, without a photo, the title on black */
-import { own, photoUrl } from '../engine/core.js';
+import { nap, own, photoUrl } from '../engine/core.js';
 import { addFlap, PICS, moveShelf } from '../engine/home.js';
 import { fill } from '../engine/opening.js';
 import { painter } from '../engine/painter.js';
@@ -50,15 +50,16 @@ const makeCover = async (id, article) => {
         };
   for (const [end, blob] of Object.entries(made)) await keepFile(`media/web/${id}${end}`, blob, true);
 };
-/* the wheel gets its pictures and words anew */
+/* the wheel gets its pictures and words anew. The answer comes when the front one is there */
 const showAgain = () => {
   for (const p of PICS) p.a.setAttribute('aria-label', p.d.title || p.d.line?.[0] || '');
-  fill(painter.works);
+  const there = fill(painter.works);
   for (const p of PICS) {
     p.came = true;
     p.here = 1;
   }
   moveShelf();
+  return Promise.race([there, nap(700)]);
 };
 /* the last cover of the wheel is a plus. It is no article, so neither search nor the list know it */
 const plusData = {

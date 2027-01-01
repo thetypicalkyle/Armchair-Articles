@@ -1,6 +1,7 @@
 /* the way to GitHub, where the site lies. The key belongs to the author, opens this one repository and is kept only on this device (store.js). Without it everything can be written, and nothing can be published */
 import { el, ROOT } from '../engine/core.js';
-import { fieldsOf, openPanel } from './parts.js';
+import { fieldsOf } from './parts.js';
+import { openPanel } from './window.js';
 import { setKey, theKey } from './store.js';
 export { askKey, commit, headOf, treeOf, readFile, blobAt };
 

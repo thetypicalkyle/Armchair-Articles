@@ -3,14 +3,15 @@
 import { ROOT } from '../engine/core.js';
 import { commit, treeOf } from './github.js';
 import { ARTICLES } from '../engine/library.js';
-import { openPanel, tell, working, askSure } from './parts.js';
+import { askSure } from './window.js';
+import { copyLink, tell, working } from './menus.js';
 import { connect, pagesFor, published, siteAt, watchSite } from './publish.js';
 import { draftFor } from './session.js';
 import { keepDraft } from './store.js';
-import { SEEN, lineFor, place, seenPart, takeOut, wordsFor } from './places.js';
-export { openSeen, deleteForGood };
+import { SEEN, gonePages, lineFor, place, takeOut, wordsFor } from './places.js';
+export { changeSeen, deleteForGood };
 
-const change = async (a, seen) => {
+const changeSeen = async (a, seen) => {
   if (!(await connect())) return;
   const word = working('One moment');
   let version, entry;
@@ -39,36 +40,13 @@ const change = async (a, seen) => {
   published.done();
   watchSite(version, word, () => (word.end(), sayWhere(a)));
 };
-/* the pages an article had at its old address */
-const gonePages = (there, old, files) => {
-  const now = new Set(files.map(f => f.path));
-  return Object.keys(there)
-    .filter(p => p.endsWith('/index.html') && p.startsWith((old.way || old.id) + '/') && !now.has(p))
-    .map(path => ({ path, gone: true }));
-};
 const sayWhere = a =>
   a.seen === 'link'
     ? tell('Only people with the link can open it now.', {
         says: 'Copy the link',
-        run: () => navigator.clipboard.writeText(location.origin + ROOT + a.way + '/').then(() => tell('Copied.')),
+        run: () => copyLink(location.origin + ROOT + a.way + '/'),
       })
     : tell(wordsFor(a.seen));
-const openSeen = a => {
-  const part = seenPart(a.seen || 'all', a);
-  openPanel({
-    title: 'Who can see it',
-    body: part.node,
-    buttons: [
-      {
-        says: 'Done',
-        main: true,
-        run: () => {
-          if (part.value() !== (a.seen || 'all')) change(a, part.value());
-        },
-      },
-    ],
-  });
-};
 /* only for a private one: first it leaves the eyes of the readers, and then it can go */
 const deleteForGood = (a, then) =>
   askSure(
