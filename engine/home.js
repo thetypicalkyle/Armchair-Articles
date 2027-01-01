@@ -64,8 +64,8 @@ const flow = {
   sum: 0,
   last: 0,
   over: -1,
-  /* the glass of the fan (wheel.js) */
-  glass: { d: 0, vd: 0, g: 0, vg: 0 },
+  /* the glass of the fan (wheel.js): where it is, how strong, and how far the front cover has come out */
+  glass: { x: 0, vx: 0, g: 0, vg: 0, h: 0 },
 };
 flow.at = flow.to = Math.max(
   0,
@@ -101,7 +101,7 @@ function say() {
     line = about.children[1];
   if (!line.children.length) line.append(el('span'), el('span'), el('span'));
   retype(about.firstChild, d.h);
-  lineOf1(d).forEach((t, k) => retype(line.children[k], t));
+  [d.date[1], d.more, d.lang].forEach((t, k) => retype(line.children[k], t));
 }
 function stir() {
   if (!ticking) {
@@ -160,12 +160,12 @@ function tick(now) {
   }
   if (fanned()) {
     const { glass } = flow,
-      on = under >= 0 && under !== wrap(Math.round(flow.at)) && !flow.finger,
-      to = on ? wheel.find((flow.mx - shelf.clientWidth / 2) / PW, (flow.my + PH / 2) / PW) : glass.d;
-    /* it opens where the mouse is, and then follows it */
-    if (!glass.g) glass.d = to;
-    spring(glass, 'd', to, 420, 0.002);
-    spring(glass, 'g', +on, 300, 0.002);
+      on = under >= 0 && !flow.finger && !calm.matches,
+      to = on ? (flow.mx - shelf.clientWidth / 2) / PW : glass.x;
+    /* it opens where the mouse is, and then follows it over all covers, the front one too */
+    if (!glass.g) glass.x = to;
+    spring(glass, 'x', to, 520, 0.001);
+    spring(glass, 'g', +on, 260, 0.002);
   }
   const was = under;
   place();
@@ -203,13 +203,15 @@ function place() {
     E = wheel.eye * PW,
     front = wrap(Math.round(at)),
     L = [];
-  let hit = -1,
-    closest = 1.5;
+  let hit = -1;
+  flow.glass.h = PICS[front].h;
   for (const p of PICS) {
     p.d1 = wrap(p.i - at + n / 2) - n / 2;
     p.q = wheel.at(p.d1, flow.glass);
   }
-  const over = p => p.q.top ?? Math.abs(p.d1),
+  /* in the fan the place under the mouse says which cover is meant, so nothing the covers do can change the answer */
+  const place1 = fanned() ? wheel.find((mx - c) / PW) : 0,
+    over = p => (wheel.rise && p.h && p.i !== front ? 0.9 - 0.3 * near01(p.h) : Math.abs(p.d1)),
     near = [...PICS].sort((a, b) => over(a) - over(b));
   /* from the front one to the farthest: what lies nearer covers what is behind it */
   for (const p of near) {
@@ -233,17 +235,10 @@ function place() {
     if (!seen) continue;
     /* where on the cover the mouse is: -1 to 1 from edge to edge */
     const [u, v] = onCover(B, mx - c, my).map((t, k) => t / (k ? PH : PW) / 0.5);
-    if (fanned() && !own) {
-      /* the glass moves the covers apart, so a gap between two of them belongs to the nearer one. Otherwise the glass would close over the gap and open again. An open glass also holds its cover a little beyond the edge */
-      const held = under === p.i,
-        miss = flow.over === p.i ? 0 : Math.abs(v) <= (held ? 1.5 : 1.06) ? Math.abs(u) * (held ? 0.75 : 1) : 9;
-      if (hit !== front && miss < closest) {
-        closest = miss;
-        hit = p.i;
-      }
-    } else if (
-      (hit < 0 || fanned()) &&
-      (flow.over === p.i || (Math.abs(u) <= 1 + 12 / PW && Math.abs(v) <= 1 + 12 / PH))
+    if (
+      hit < 0 &&
+      (flow.over === p.i || (fanned() ? Math.abs(d1 - place1) <= 0.5 : Math.abs(u) <= 1 + 12 / PW)) &&
+      (flow.over === p.i || Math.abs(v) <= 1 + 12 / PH)
     ) {
       hit = p.i;
       const cap = q => Math.max(-1, Math.min(1, q)),
@@ -252,15 +247,18 @@ function place() {
       p.tx = own ? -8.7 * far1(v) : 0;
       p.ty = own ? 11.6 * far1(u) : 0;
     }
+    /* the tilt has a stronger perspective of its own. It is for the tilt only: the bend of a cover must not get it, or every cover bends more than the ring and has a dip of its own */
+    const tilt = lens(PW * 1.9)
+      .rotateAxisAngleSelf(1, 0, 0, p.rx)
+      .rotateAxisAngleSelf(0, 1, 0, p.ry);
+    tilt.m34 = 0;
     const side = Math.min(1, far),
       k = 1 + (0.07 + (wheel.grow - 0.07) * side) * p.h,
       M = base
         .translateSelf(0, -PH * (k - 1) * 0.36, 0)
         .rotateAxisAngleSelf(0, 1, 0, (q.a * (1 - wheel.turn * side * p.h)) / RAD)
         .scaleSelf(k, k)
-        .multiplySelf(lens(PW * 1.9))
-        .rotateAxisAngleSelf(1, 0, 0, p.rx)
-        .rotateAxisAngleSelf(0, 1, 0, p.ry)
+        .multiplySelf(tilt)
         .scaleSelf(1 - 0.05 * p.s, 1 - 0.05 * p.s);
     S.transform = `translate3d(${(c - PW / 2).toFixed(2)}px,0,0) ${M}`;
     const z = 100 - Math.round(over(p) * 10),
@@ -278,7 +276,6 @@ function place() {
       o: q.o,
       soft: PW * t ** 1.5 * (0.011 + 0.021 * flow.rush) * (1 - near01(p.h)) ** 2,
       mark: markOf(p.d),
-      read: readOf(p.d),
       side: fanned() ? 0 : 0.27 * Math.max(-1, Math.min(1, d1)),
       lift: 0.06 * (1 - side),
     });
@@ -301,7 +298,6 @@ const fit = () => {
   said = -1;
   say();
   cover.classList.toggle('slanted', fanned());
-  root.classList.toggle('leftdeck', fanned());
   const r = rowEl.offsetHeight;
   choice.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.w === shape));
   if (!shelf.clientWidth || !r) return;
@@ -312,7 +308,7 @@ const fit = () => {
     /* from the middle of the front cover to the upper and the lower edge of the page */
     up = rowEl.getBoundingClientRect().top - cover.getBoundingClientRect().top + PH / 2,
     low = cover.clientHeight - up;
-  wheel = { ...WHEELS[shape](wide / 2 / PW, up / PW), low };
+  wheel = { ...WHEELS[shape](wide / 2 / PW, up / PW, low / PW, 1 / PW), low };
   STEP = PW * wheel.step;
   rowEl.style.setProperty('--W', PW + 'px');
   rowEl.classList.toggle('drawn', !!band.draw);
@@ -345,10 +341,10 @@ const nose = e => {
 addEventListener('pointermove', e => {
   const D = flow.drag;
   if (D && D.id === e.pointerId) {
-    const dx = along(e) - D.x;
+    const dx = e.clientX - D.x;
     if (!D.moved && Math.abs(dx) > 6) {
       D.moved = true;
-      D.x = along(e);
+      D.x = e.clientX;
       return;
     }
     if (D.moved) {
@@ -399,13 +395,11 @@ const calmed = () => {
   say();
 };
 /* scrolling by hand: a finger, a held mouse button or two fingers sideways on a trackpad */
-/* in the fan the hand goes along the arc */
-const along = e => (fanned() ? 0.9 * e.clientX + 0.43 * e.clientY : e.clientX),
-  grab = e => {
-    if (e.button || PICS.length < 2) return;
-    flow.slid = false;
-    flow.drag = { id: e.pointerId, x: along(e), at: flow.at, t: e.timeStamp, v: 0, moved: false };
-  };
+const grab = e => {
+  if (e.button || PICS.length < 2) return;
+  flow.slid = false;
+  flow.drag = { id: e.pointerId, x: e.clientX, at: flow.at, t: e.timeStamp, v: 0, moved: false };
+};
 shelf.addEventListener('pointerdown', grab);
 const drop = e => {
   const D = flow.drag;

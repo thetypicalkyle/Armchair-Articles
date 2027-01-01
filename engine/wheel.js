@@ -1,7 +1,7 @@
 'use strict';
 /* the wheel of articles. home.js turns it (one number, flow.at), here is where every cover stands on it, the painter that draws the covers and their labels, and the retyping of the title.
    All lengths are in widths of the front cover. d = how many places a cover is from the front, x = to the side, y = down, z = toward the reader, a = turn, roll = lean on the page, bend = how much the cover itself is bent, o = how solid. eye = distance of the reader, step = how far a finger goes for one article, grow and turn = how much a side cover grows and turns to the reader under the mouse, blur = where the softness begins and where it is the strongest.
-   One law for all: the front cover is flat, straight and the main one, the same as on the main site. Only it comes forward under the mouse. A side cover keeps its place, its form and its picture, and only turns a little toward the reader. half, up, down = from the middle of the front cover to the edges of the page */
+   One law for all: the front cover is flat, straight and the main one, the same as on the main site. Only it comes forward under the mouse. A side cover keeps its place, its form and its picture, and only turns a little toward the reader. half, up, low = from the middle of the front cover to the edges of the page, px = one point of the screen */
 const near01 = v => Math.max(0, Math.min(1, v)),
   RAD = Math.PI / 180,
   /* z at which a thing looks s times as large */
@@ -43,7 +43,7 @@ const near01 = v => Math.max(0, Math.min(1, v)),
     toward(half) {
       const S = 0.45,
         R = 2.85,
-        GAP = 0.028,
+        GAP = 0.022,
         eye = 2 * R * S,
         sizeAt = u => (S * 2) / (1 + Math.cos(u / R)),
         FINE = 50,
@@ -55,6 +55,8 @@ const near01 = v => Math.max(0, Math.min(1, v)),
         step: 0.55,
         grow: 0.05,
         turn: 0.06,
+        /* the cover under the mouse lies over its neighbors, only not over the front one */
+        rise: 1,
         blur: [half * 0.45, half * 1.1],
         at(d) {
           const far = Math.min(7.9, Math.abs(d)) * FINE,
@@ -76,33 +78,54 @@ const near01 = v => Math.max(0, Math.min(1, v)),
         },
       };
     },
-    /* the fan: one even arc over the whole page, from the upper left corner through the middle down to the lower right one, and the covers lean with it. The front cover stands where it stands in all wheels and is as large.
-       Under the mouse a glass makes the covers larger, as in the Dock: the one the mouse points at the most, its neighbors less, and they move apart along the arc. glass = {d: over which place it is, g: how strong}. The point of the arc under the mouse stays where it is, and the other side of the arc doesn't move. Covers above the middle grow down and those below it grow up, there the page is free */
-    fan(half, up) {
+    /* the fan: one line in the form of an S, from the upper left through the middle to the lower right, flat at both ends. So the corner with the search button stays free.
+       The page from left to right is cut into places, one for each cover, and a cover is as wide as its place. That is why covers never lie over each other, not at rest, not in a turn and not under the glass. The front cover has the largest place */
+    fan(half, up, low, px) {
       const eye = 3,
-        TURN = 0.07,
-        MORE = 0.62,
-        REACH = 1.9,
-        X = half - 0.3,
-        Y = up - 0.42,
-        /* so steep in the middle that the upper end comes out in the corner */
-        steep = Math.atan2(Y, X) + (TURN * Math.hypot(X, Y)) / 2,
-        ring = far => 0.52 / (1 + 0.17 * (far - 1)),
-        /* what the glass does t places away from its middle: how much larger it makes a cover, and how far it moves it along the arc. Toward the front cover it reaches only the next one, there is no room */
-        reach = t => (t < 0 ? 1 : REACH),
-        bell = t => (Math.abs(t) < reach(t) ? 0.5 + 0.5 * Math.cos((Math.PI * t) / reach(t)) : 0),
-        move = (t, m) => {
-          const r = reach(t),
-            q = Math.max(-r, Math.min(r, t));
-          return 1.09 * ring(m) * 0.5 * (q + (r / Math.PI) * Math.sin((Math.PI * q) / r));
+        GAP = 0.06,
+        SIDE = 0.52,
+        LESS = 0.17,
+        LONG = 1.05,
+        /* how far the front cover pushes the others away when it comes out under the mouse: as much as it grows and its corners turn */
+        OUT = 0.06,
+        /* so high and low that the third cover ends well above the search button */
+        A = Math.max(0.25, Math.min(0.62, (low - 105 * px - 0.24) / 0.915)),
+        /* the edge of a place: the cover d places from the front stands between edge(d - 0.5) and edge(d + 0.5) */
+        edge = t => {
+          const q = Math.abs(t),
+            front = q < 0.5 ? q + Math.sin(2 * Math.PI * q) / (2 * Math.PI) : 0.5,
+            others = q < 1 ? q : 1 + Math.log(1 + LESS * (q - 1)) / LESS;
+          return Math.sign(t) * (GAP * q + SIDE * others + (1 - SIDE) * front);
         },
-        /* the places on the arc without the glass */
-        along1 = d => {
-          const far = Math.abs(d);
-          return (
-            Math.sign(d) *
-            ((1.09 * 0.52 * Math.log(1 + (0.17 * far) / 0.83)) / 0.17 + 0.05 * far + 0.23 * (1 - frontOf(d)))
-          );
+        F = edge(0.5),
+        ease = v => near01(v) ** 2 * (3 - 2 * near01(v)),
+        REACH = 0.85,
+        /* how much room the glass adds from its middle to a point that far away */
+        room = t => {
+          const q = Math.max(-REACH, Math.min(REACH, t));
+          return 0.5 * (q + (REACH / Math.PI) * Math.sin((Math.PI * q) / REACH));
+        },
+        /* the glass, as in the Dock: it stretches the page around the mouse, and the covers with it. The point under the mouse stays where it is, so a cover never runs away from it. Outward there is room. Between the mouse and the front cover there is none: what the cover under the mouse gets, the others there give, and the front cover moves aside a little.
+           glass = {x: where it is, g: how strong, h: how far the front cover has come out under the mouse}. Over the front cover the glass gets weaker and is gone in its middle, so nothing jumps on the way */
+        seen = (x, { x: m, g, h }) => {
+          const side = Math.sign(m) || 1,
+            X = x * side,
+            at = Math.abs(m),
+            K = g * (0.85 - 0.25 * near01((at - 0.8) / 0.8)) * ease((at - 0.1) / 0.65),
+            give = (0.04 * g * ease((at - F) / 0.3)) / (1 + 0.6 * (at - F)),
+            to =
+              at <= F
+                ? X >= F
+                  ? X + K * (room(X - at) - room(F - at))
+                  : X <= -F
+                    ? X - K * (room(at - X) - room(at + F))
+                    : X
+                : X >= at
+                  ? X + K * room(X - at)
+                  : X >= F
+                    ? X - K * room(at - X) + ((K * room(at - F) - give) * (at - X)) / (at - F)
+                    : X - give;
+          return to * side + Math.max(-1, Math.min(1, x / F)) * OUT * h;
         };
       return {
         eye,
@@ -110,44 +133,38 @@ const near01 = v => Math.max(0, Math.min(1, v)),
         grow: 0,
         turn: 0,
         blur: [half * 0.6, half * 1.4],
-        at(d, { d: m, g } = { d: 0, g: 0 }) {
+        at(d, glass) {
           const far = Math.abs(d),
-            front = frontOf(d),
-            at0 = Math.abs(m),
-            t = far - at0,
-            /* only on the side of the mouse */
-            more = d * m > 0 ? MORE * g * (1 - front) : 0,
-            /* the first cover never goes under the front one: then all of this side moves outward */
-            free = Math.max(0, bell(1 - at0) * 0.52 * 0.545 - move(1 - at0, at0)),
-            s0 = ring(far) + (1 - ring(far)) * front,
-            s = s0 * (1 + more * bell(t)),
-            u = along1(d) + Math.sign(d) * more * (move(t, at0) + free),
-            lean = steep + TURN * u,
-            down = u => (Math.cos(steep) - Math.cos(steep + TURN * u)) / TURN,
-            /* the outer edge of the cover under the glass keeps its height, below it is the title of the front one */
-            y = down(u) + (down(along1(d)) - down(u)) * g * bell(t);
+            a = edge(d - 0.5),
+            b = edge(d + 0.5),
+            a1 = seen(a, glass),
+            b1 = seen(b, glass),
+            front = far < 1 ? 1 - far + Math.sin(2 * Math.PI * far) / (2 * Math.PI) : 0,
+            s0 = b - a - GAP,
+            s = b1 - a1 - GAP - 2 * OUT * glass.h * front,
+            x = (a1 + b1) / 2,
+            line = Math.tanh(x / LONG),
+            /* above the middle a cover grows down and below it up: there the page is free, and the titles and the search button keep their room */
+            y = A * line - Math.sign(d) * (1 - front) * (s - s0) * 0.625;
           return {
-            x: (Math.sin(lean) - Math.sin(steep)) / TURN / s,
-            y: (y - Math.sign(d) * (s - s0) * 0.625) / s,
+            x: x / s,
+            y: y / s,
             z: zOf(eye, s),
             a: 0,
-            roll: TURN * u,
+            roll: 0.3 * Math.atan((A / LONG) * (1 - line * line)) * (1 - front),
             bend: 0,
-            /* the cover under the glass lies over its neighbors, but never over the front one */
-            top: far < 0.5 ? far : Math.max(0.5, far - 2 * more * bell(t) ** 4),
             o: near01(6 - far),
           };
         },
-        /* over which place the mouse is */
-        find(x, y) {
-          const u = (Math.atan2(x + Math.sin(steep) / TURN, Math.cos(steep) / TURN - y) - steep) / TURN;
+        /* which place the point x belongs to */
+        find(x) {
           let a = 0,
             b = 8;
           for (let i = 0; i < 20; i++) {
             const m = (a + b) / 2;
-            along1(m) < Math.abs(u) ? (a = m) : (b = m);
+            edge(m) < Math.abs(x) ? (a = m) : (b = m);
           }
-          return Math.sign(u) * a;
+          return Math.sign(x) * a;
         },
       };
     },
@@ -182,7 +199,7 @@ void main() {
   COVER2 =
     `#version 300 es
 precision highp float; precision highp sampler2DArray;
-in vec2 at; uniform sampler2DArray covers; uniform vec3 paper, ink; uniform vec2 bar; uniform float W, dot_, layer, dim, hot, solid;
+in vec2 at; uniform sampler2DArray covers; uniform vec3 paper, ink; uniform float W, dot_, layer, dim, hot, solid;
 float edge(float t, float d) { return clamp(t * dot_ - d + .5, 0., 1.); }
 float soft(float x, float h) { return smoothstep(-28., 28., x + h) - smoothstep(-28., 28., x - h); }
 vec4 look(vec2 at, vec2 dx, vec2 dy) {
@@ -192,15 +209,6 @@ vec4 look(vec2 at, vec2 dx, vec2 dy) {
   if (out_ > 1. && hot == 0.) return vec4(0.);
   float pic = edge(0., out_), gap = edge(2.5, out_), line = edge(4.4, out_);
   vec3 img = textureGrad(covers, vec3(at * one + .5, layer), dx * one * .7, dy * one * .7).rgb;
-  /* how much is read: a bar along the lower edge, one part for every chapter. bar = how many chapters, how many of them are read */
-  if (bar.x > 0.) {
-    vec2 dots = d + vec2(.5, .625) / max(vec2(length(vec2(dx.x, dy.x)), length(vec2(dx.y, dy.y))), vec2(1e-6)), one_ = abs(at) / max(dots, vec2(1e-6));
-    float x = at.x + .5, part = x * bar.x, cell = fract(part),
-      wall = min(part < 1. ? 1. : cell, part > bar.x - 1. ? 1. : 1. - cell) / bar.x - min(1.5 / W, .1 / bar.x),
-      on = clamp(wall / one_.x + .5, 0., 1.) * clamp((at.y - .625 + 10. / W) / one_.y + .5, 0., 1.),
-      full = clamp((bar.y / bar.x - x) / one_.x + .5, 0., 1.);
-    img = mix(img, mix(paper, mix(mix(paper, ink, .3), ink, full), on), clamp((at.y - .625 + 13. / W) / one_.y + .5, 0., 1.));
-  }
   img *= dim;
   float shade = .42 * soft(c.x, W * .5 - 10.) * soft(c.y - 16., W * .625 - 10.) * hot * (1. - line);
   return vec4(img, 1.) * pic + (vec4(paper, 1.) * (gap - pic) + vec4(ink, 1.) * (line - gap) + vec4(0., 0., 0., shade)) * hot;
@@ -218,12 +226,18 @@ void main() {
   vec4 q = M * vec4((b.x * W + side * W) * near, (W * .625 + p.y * 48.) * near, b.y * W + z * W, 1.);
   gl_Position = vec4(q.x * 2. / size.x, -q.y * 2. / size.y, 0., q.w);
 }`,
+  /* wide = half of its plate. Under the mouse a label may change its words: now = 0 to 1, the old words go, then the new ones come, and the plate takes their width */
   TAG2 =
     `#version 300 es
 precision highp float; precision highp sampler2DArray;
-in vec2 at; uniform sampler2DArray marks; uniform float layer, dim, solid;
-vec4 look(vec2 at, vec2 dx, vec2 dy) { return textureGrad(marks, vec3(at, layer), dx * .7, dy * .7) * vec4(vec3(dim), 1.); }` +
-    BLUR;
+in vec2 at; uniform sampler2DArray marks; uniform vec2 layers, wide; uniform vec2 tone; uniform float now, dim, solid;
+vec4 look(vec2 at, vec2 dx, vec2 dy) {
+  vec2 d = (abs(at - .5) - vec2(mix(wide.x, wide.y, smoothstep(0., 1., now)), 1. / 3.)) / max(vec2(length(vec2(dx.x, dy.x)), length(vec2(dx.y, dy.y))), vec2(1e-6));
+  float plate = clamp(.5 - max(d.x, d.y), 0., 1.),
+    a = textureGrad(marks, vec3(at, layers.x), dx * .7, dy * .7).a * clamp(1. - now * 2., 0., 1.);
+  if (now > .5) a = textureGrad(marks, vec3(at, layers.y), dx * .7, dy * .7).a * (now * 2. - 1.);
+  return vec4(vec3(mix(tone.x, tone.y, a) * dim), 1.) * plate;
+}` + BLUR;
 /* letters = counts up when the fonts have come, then the labels are written anew */
 /* view = where the picture stands: how far its lower edge lies from the lower edge of the canvas, and its height */
 const band = { el: null, draw: null, dpr: 1, letters: 0, view: [0, 1] };
@@ -320,29 +334,29 @@ band.make = images => {
   gl.enable(gl.BLEND);
   gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
   let look = null,
-    paper = null,
-    ink = null,
     words = [];
-  /* the colors of the page and the labels in them. They are drawn anew with the theme, with their font and when a label says something new */
-  const colors = L => {
-    const dark = !!root.dataset.theme,
-      now = [dark, band.letters, ...new Set(L.map(q => q.mark).filter(Boolean))].sort().join();
+  /* the words of the labels, letters only: the plate is drawn by the painter. They are written anew with their font and when a label says something new */
+  const write = L => {
+    const all = [...new Set(L.flatMap(q => q.mark || []))].sort(),
+      now = [band.letters, ...all].join();
     if (now === look) return;
     look = now;
-    [paper, ink] = (dark ? [18, 236] : [255, 18]).map(v => [v / 255, v / 255, v / 255]);
-    words = [...new Set(L.map(q => q.mark).filter(Boolean))];
+    const made = all.map(wordOf);
+    words = Object.fromEntries(all.map((t, i) => [t, { no: i, wide: made[i].wide }]));
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
-    gl.texImage3D(A, 0, gl.RGBA8, 512, 192, Math.max(1, words.length), 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
-    words.forEach((t, i) => gl.texSubImage3D(A, 0, 0, 0, i, 512, 192, 1, gl.RGBA, gl.UNSIGNED_BYTE, labelOf(t, dark)));
+    gl.texImage3D(A, 0, gl.RGBA8, 512, 192, Math.max(1, all.length), 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    made.forEach((w, i) => gl.texSubImage3D(A, 0, 0, 0, i, 512, 192, 1, gl.RGBA, gl.UNSIGNED_BYTE, w.c));
     gl.generateMipmap(A);
     gl.texParameteri(A, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
     for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(A, k, gl.CLAMP_TO_EDGE);
     if (fine) gl.texParameterf(A, fine.TEXTURE_MAX_ANISOTROPY_EXT, 8);
   };
-  /* L = the covers from the farthest to the front one: {M, bend, i, dim, hot, o, soft, mark, side, lift} */
+  /* L = the covers from the farthest to the front one: {M, bend, i, dim, hot, o, soft, mark (its words, and the words under the mouse), side, lift} */
   band.draw = (W, L) => {
-    colors(L);
+    write(L);
     const px = band.dpr,
+      dark = !!root.dataset.theme,
+      [paper, ink] = (dark ? [18, 236] : [255, 18]).map(v => [v / 255, v / 255, v / 255]),
       [low, high] = band.view;
     /* the middle of the picture is the middle of the front cover, not of the page */
     gl.viewport(0, low * px, c.width, high * px);
@@ -367,13 +381,16 @@ band.make = images => {
       put(one, q);
       gl.uniform1f(one.at.layer, q.i);
       gl.uniform1f(one.at.hot, q.hot);
-      gl.uniform2fv(one.at.bar, q.read);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 66);
       if (!q.mark) continue;
       put(tag, q);
       gl.uniform1f(tag.at.z, q.lift);
       gl.uniform1f(tag.at.side, q.side);
-      gl.uniform1f(tag.at.layer, words.indexOf(q.mark));
+      const [w, w2] = [q.mark[0], q.mark[1] || q.mark[0]].map(t => words[t]);
+      gl.uniform2f(tag.at.layers, w.no, w2.no);
+      gl.uniform2f(tag.at.wide, w.wide, w2.wide);
+      gl.uniform2fv(tag.at.tone, PLATES[q.mark[0]][dark ? 0 : 1]);
+      gl.uniform1f(tag.at.now, w === w2 ? 0 : near01(q.hot));
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 66);
     }
   };
@@ -481,47 +498,44 @@ function retype(box, text) {
   step(t0);
 }
 
-/* where the reader is with an article. New and Finished have a label with the word, an article in progress has a bar along the lower edge of its cover instead, one part for every chapter, filled as far as it is read. All of it is a part of the cover: the painter draws it with the same matrix, so it tilts, bends, darkens, blurs and hides with the cover */
-const markOf = d => ({ new: 'New', read: 'Finished' })[d.mark === undefined && !stopped ? 'new' : d.mark] || '',
-  /* how many chapters, how many of them are read. The part of the open chapter is filled as a whole, a bit of a part would look like a mistake. Only an article of one chapter shows how far it is */
-  readOf = d => {
-    const n = parseInt(d.more);
-    if (typeof d.mark === 'number') return [n, d.mark];
-    const c = d.mark === undefined && stopped && chapters.find(c => c.id === stopped.id);
-    return c ? [n, n > 1 ? c.no : Math.max(0.2, Math.min(0.95, stopped.i / c.a.children.length))] : [0, 0];
+/* where the reader is with an article: the words of its label, and for an article in progress the words under the mouse, how far it is. An article of one chapter has no number, so it says a part of a hundred.
+   The label is a part of the cover: the painter draws it with the same matrix, so it tilts, bends, darkens, blurs and hides with the cover */
+const markOf = ({ mark, more }) => {
+    if (mark === 'new' || (mark === undefined && !stopped)) return ['New'];
+    if (mark === 'read') return ['Finished'];
+    const n = parseInt(more),
+      c = mark === undefined && chapters.find(c => c.id === stopped.id),
+      done = mark ?? (n > 1 ? c?.no : stopped.i / c?.a.children.length);
+    return done ? ['In progress', n > 1 ? `${Math.ceil(done)} of ${n}` : Math.round(done * 100) + '%'] : null;
   },
-  /* the line under the title: an article in progress says what a press does */
-  lineOf1 = d => {
-    const [n, read] = readOf(d);
-    return [d.date[1], !n ? d.more : n > 1 ? 'Continue from chapter ' + Math.ceil(read) : 'Continue reading', d.lang];
-  },
-  /* plate and letters: New is bright, Finished is quiet */
-  PLATES = {
-    dark: [
-      [236, 18],
-      [50, 168],
-    ],
-    light: [
-      [18, 255],
-      [226, 104],
-    ],
-  };
-/* a label as a picture, four times its size, with an empty edge all around for the blur */
-const labelOf = (t, dark) => {
+  /* plate and letters in the dark and in the light theme. New is bright, In progress has a quiet plate and bright letters, Finished is quiet */
+  PLATES = Object.fromEntries(
+    Object.entries({
+      'New': [
+        [236, 18],
+        [18, 255],
+      ],
+      'In progress': [
+        [58, 255],
+        [222, 0],
+      ],
+      'Finished': [
+        [50, 168],
+        [226, 104],
+      ],
+    }).map(([k, v]) => [k, v.map(x => x.map(y => y / 255))]),
+  );
+/* the words of a label as a picture, four times their size, and half the width of their plate as a part of it */
+const wordOf = t => {
   const c = Object.assign(document.createElement('canvas'), { width: 512, height: 192 }),
-    g = c.getContext('2d'),
-    [plate, letters] = PLATES[dark ? 'dark' : 'light'][t === 'New' ? 0 : 1].map(v => `rgb(${v},${v},${v})`);
+    g = c.getContext('2d');
   g.font = `560 68px ${getComputedStyle(root).getPropertyValue('--show')}`;
   g.letterSpacing = '1px';
-  const w = Math.round(g.measureText(t).width) + 88;
-  g.fillStyle = plate;
-  g.fillRect(256 - w / 2, 32, w, 128);
-  g.fillStyle = g.strokeStyle = letters;
   g.lineWidth = 1.4;
   g.textAlign = 'center';
   g.fillText(t, 256, 119);
   g.strokeText(t, 256, 119);
-  return c;
+  return { c, wide: (g.measureText(t).width + 88) / 1024 };
 };
 
 /* which wheel: only for the test, to compare them */
