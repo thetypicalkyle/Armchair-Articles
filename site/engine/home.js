@@ -26,9 +26,8 @@ const shelf = by('shelf'),
   rowEl = by('row'),
   about = by('about'),
   PICS = [...ARTICLES, ...MORE].map((d, i) => {
-    const a = el('a', 'flap', '<img alt="" draggable="false"><span class="tale"></span>');
+    const a = el('a', 'flap', '<img alt="" draggable="false">');
     photo(a.firstChild, d.img, '700px');
-    a.lastChild.textContent = d.h;
     a.href = '#' + d.to;
     a.style.cssText = d.css;
     a.setAttribute('aria-label', d.h);
@@ -63,14 +62,13 @@ const flow = {
   slow: false,
   sum: 0,
   last: 0,
-  over: -1,
-  /* the glass of the fan (wheel.js): over which place it is, how strong, how far up or down the mouse is from the middle of the cover */
-  glass: { t: 0, a: 0, off: 0 },
   /* how far the covers have left the home page on the way into an article: 0 = they stand in their places, 1 = all are gone. gone = where that leads to now */
   away: 0,
   vaway: 0,
   gone: 0,
-  easy: false,
+  /* the colors of the labels and the outlines: 0 = light theme, 1 = dark. They change with the page */
+  dark: +!!root.dataset.theme,
+  vdark: 0,
 };
 flow.at = flow.to = Math.max(
   0,
@@ -92,11 +90,8 @@ let under = -1,
   STEP = 1;
 function turnTo(i) {
   flow.to = inside(i);
-  /* in the fan the glass belongs to the place on the page and not to a cover, so it may stay open while the covers go by under it */
-  if (!fanned()) {
-    flow.still = [flow.mx, flow.my];
-    flow.on = false;
-  }
+  flow.still = [flow.mx, flow.my];
+  flow.on = false;
   stir();
 }
 /* the caption below always names the article in front. While a hand turns the wheel fast, or on a longer way, it waits until the wheel comes near its stop, so the title changes once and not at every cover that passes */
@@ -159,11 +154,6 @@ function tick(now) {
     if (flow.finger && down) p.touched = true;
     const K = p.touched ? (down ? FIRM : 230) : 420,
       soft = p.touched && !down ? 0.5 : 1;
-    /* in the fan all this follows from the glass (lensed) */
-    if (fanned()) {
-      spring(p, 's', down, K, 0.0006, soft);
-      continue;
-    }
     spring(p, 'h', flow.kept === p.i ? 0.34 : flow.finger ? 0 : on, flow.kept === p.i ? FIRM : 520);
     spring(p, 's', down, down ? FIRM : K, 0.0006, soft);
     const lean = flow.finger ? on * down : on;
@@ -171,43 +161,26 @@ function tick(now) {
     spring(p, 'ry', lean * p.ty, K, 0.01, soft);
     if (!down && !p.s && !p.rx && !p.ry) p.touched = false;
   }
-  if (fanned() && aimGlass(dt)) rest++;
-  spring(flow, 'away', flow.gone, flow.easy ? 20 : flow.gone ? 70 : 36, 0.0005);
+  /* the page is gone in a quarter of a second, so away the covers part at once, or it is not seen. Back they come softly */
+  spring(flow, 'away', flow.gone, flow.gone ? 230 : 36, 0.0005);
+  spring(flow, 'dark', +!!root.dataset.theme, 420, 0.002);
   const was = under;
   place();
   if (was !== under) rest++;
   ticking = rest ? requestAnimationFrame(tick) : 0;
 }
-/* the glass runs after the mouse, as in the chapter list: every frame it goes a part of the way that is left, the place and the strength in the same time. Near a cover it is already a little open, so there is no border where something starts. Returns whether it still moves */
-function aimGlass(dt) {
-  const { glass } = flow,
-    on = flow.on && !flow.drag?.moved && !flow.finger && !calm.matches && !flow.gone,
-    { t, off, out } = on ? pointed() : glass,
-    a = on ? near01(1 - (out - 1) / 0.35) : 0,
-    q = 1 - Math.exp(-dt / 0.055),
-    was = { ...glass };
-  /* it opens where the mouse is */
-  if (glass.a < 0.01) Object.assign(glass, { t, off });
-  glass.t += (t - glass.t) * q;
-  glass.off += (off - glass.off) * q;
-  glass.a += (a - glass.a) * q;
-  if (Math.abs(a - glass.a) < 0.002 && Math.abs(t - glass.t) < 0.001 && Math.abs(off - glass.off) < 0.002) {
-    Object.assign(glass, { t, off, a });
-    return was.a !== a || was.t !== t || was.off !== off;
-  }
-  return true;
-}
-/* the place of the fan under the mouse */
-const pointed = () => wheel.find((flow.mx - shelf.clientWidth / 2) / PW, (flow.my + PH / 2) / PW, flow.at);
-/* the covers leave with the home page and come back with it. In the fan they run along the arc like a snake, the ones at the top first, and on the way back they slow down exactly in their places. In the ring each goes up with a speed of its own, a new one every time. gone = they leave, fresh = they begin from outside */
+/* the covers leave with the home page and come back with it, each with a speed of its own, a new one every time. gone = they leave, fresh = they begin from outside. way = how far a cover goes on top of the way of the page, in heights of the window: the slowest stays a little behind the page, the fastest is almost twice as fast. The steps of 0.618 (the golden ratio) spread the speeds evenly and never give neighbors nearly the same one */
 function leaveHome(gone, fresh) {
   if (calm.matches) return;
   if (fresh) {
     flow.away = +!gone;
     flow.vaway = 0;
   }
-  if (gone ? !flow.away : flow.away === 1) for (const p of PICS) p.rush = Math.random();
-  flow.easy = fresh && !cur && !move;
+  if (fresh || (gone && !flow.away)) {
+    const from = Math.random(),
+      step = Math.random() < 0.5 ? 0.618 : 0.382;
+    for (const p of PICS) p.way = 0.85 * ((from + p.i * step) % 1) - 0.1;
+  }
   flow.gone = +gone;
   stir();
 }
@@ -234,17 +207,7 @@ const spotOf = (M, x, y) => {
     return [(c * e - b * f) / D, (a * f - c * d) / D];
   };
 /* how far a cover tilts after the mouse, up and down and to the sides */
-const TILT = [8.7, 11.6],
-  /* what the glass does with a cover besides its size: outline, light and tilt */
-  lensed = p => {
-    const { glass } = flow,
-      cap = q => Math.max(-1, Math.min(1, q));
-    p.h = wheel.meant(p.d1, glass);
-    p.lit = wheel.light(p.d1, glass);
-    /* less than in the ring: here the neighbors stand close */
-    p.rx = -0.45 * TILT[0] * cap(glass.off) * p.h;
-    p.ry = 0.45 * TILT[1] * cap((glass.t - p.d1) * 2) * p.h;
-  };
+const TILT = [8.7, 11.6];
 function place() {
   if (!shelf.clientWidth || !PW || !wheel) return;
   const { at, mx } = flow,
@@ -257,44 +220,30 @@ function place() {
   let hit = -1;
   for (const p of PICS) {
     p.d1 = wrap(p.i - at + n / 2) - n / 2;
-    /* the snake: the upper ones are already on the way when the lower ones start. Each starts softly, and on the way back it stops as softly */
-    if (fanned() && flow.away) p.d1 -= 12 * near01(flow.away * 1.35 - (0.35 * (p.d1 + n / 2)) / n) ** 1.4;
-    p.q = wheel.at(p.d1, flow.glass);
-    if (fanned()) lensed(p);
+    p.q = wheel.at(p.d1);
   }
-  /* in the fan the place under the mouse says which cover is meant, so nothing the covers do can change the answer */
-  const spot1 = fanned() ? pointed() : null,
-    over = p => (wheel.rise && p.h && p.i !== front ? 0.9 - 0.3 * near01(p.h) : Math.abs(p.d1)),
+  const over = p => (p.h && p.i !== front ? 0.9 - 0.3 * near01(p.h) : Math.abs(p.d1)),
     near = [...PICS].sort((a, b) => over(a) - over(b));
   /* from the front one to the farthest: what lies nearer covers what is behind it */
   for (const p of near) {
     const { q, d1 } = p,
       far = Math.abs(d1),
       own = p.i === front,
-      base = lens(E)
-        .translateSelf(q.x * PW, q.y * PW, q.z * PW)
-        .rotateSelf(0, 0, q.roll / RAD),
+      base = lens(E).translateSelf(q.x * PW, 0, q.z * PW),
       /* the cover as it stands without an answer to the mouse */
       B = base.rotateAxisAngle(0, 1, 0, q.a / RAD),
-      [l, lt] = spotOf(B, -PW / 2, -PH / 2),
-      [r, rt] = spotOf(B, PW / 2, -PH / 2),
+      [l] = spotOf(B, -PW / 2, 0),
+      [r] = spotOf(B, PW / 2, 0),
       /* a bent cover reaches a little farther than a flat one */
       more = Math.abs(q.bend) * PW,
-      seen =
-        q.o > 0.02 && l < c + more && r > -c - more && r > l && Math.min(lt, rt) < wheel.low && E - q.z * PW > PW * 0.3,
+      seen = q.o > 0.02 && l < c + more && r > -c - more && r > l && E - q.z * PW > PW * 0.3,
       S = p.a.style;
     if (p.seen !== seen) S.visibility = (p.seen = seen) ? '' : 'hidden';
     p.a.classList.toggle('main', own);
     if (!seen) continue;
     /* where on the cover the mouse is: -1 to 1 from edge to edge */
     const [u, v] = onCover(B, mx - c, my).map((t, k) => t / (k ? PH : PW) / 0.5);
-    if (
-      hit < 0 &&
-      (flow.over === p.i ||
-        (fanned()
-          ? Math.abs(d1 - spot1.t) <= 0.5 && spot1.out <= 1.03 + 0.3 * flow.glass.a
-          : Math.abs(u) <= 1 + 12 / PW && Math.abs(v) <= 1 + 12 / PH))
-    ) {
+    if (hit < 0 && Math.abs(u) <= 1 + 12 / PW && Math.abs(v) <= 1 + 12 / PH) {
       hit = p.i;
       const cap = q => Math.max(-1, Math.min(1, q)),
         /* a finger is seldom at the very edge, so its tilt grows faster from the middle */
@@ -309,8 +258,8 @@ function place() {
     tilt.m34 = 0;
     const side = Math.min(1, far),
       k = 1 + (wheel.main + (wheel.grow - wheel.main) * side) * p.h,
-      /* in the ring every cover goes up with its own speed. The page itself goes up too, this comes on top of it */
-      rise = fanned() || !flow.away ? 0 : -flow.away * innerHeight * (0.75 * p.rush - 0.08),
+      /* the page itself goes up too, this comes on top of it */
+      rise = flow.away && -flow.away * innerHeight * p.way,
       M = new DOMMatrix()
         .translateSelf(0, rise, 0)
         .multiplySelf(base)
@@ -321,11 +270,11 @@ function place() {
         .scaleSelf(1 - 0.05 * p.s, 1 - 0.05 * p.s);
     S.transform = `translate3d(${(c - PW / 2).toFixed(2)}px,0,0) ${M}`;
     const z = 100 - Math.round(over(p) * 10),
-      dim = 1 - 0.26 * side * (1 - (fanned() ? p.lit : p.h));
+      dim = 1 - 0.26 * side * (1 - p.h);
     if (p.z !== z) S.zIndex = p.z = z;
     /* soft toward the ends, more while the wheel turns. Under the mouse the whole cover gets sharp */
     const k0 = E / (E - q.z * PW),
-      t = near01((Math.hypot(q.x, q.y) * k0 - wheel.blur[0]) / (wheel.blur[1] - wheel.blur[0]));
+      t = near01((Math.abs(q.x) * k0 - wheel.blur[0]) / (wheel.blur[1] - wheel.blur[0]));
     L.push({
       M,
       bend: q.bend,
@@ -335,16 +284,12 @@ function place() {
       o: q.o,
       soft: PW * t ** 1.5 * (0.011 + 0.021 * flow.rush) * (1 - near01(p.h)) ** 2,
       mark: markOf(p.d),
-      side: fanned() ? 0 : 0.27 * Math.max(-1, Math.min(1, d1)),
+      side: 0.27 * Math.max(-1, Math.min(1, d1)),
       lift: 0.06 * (1 - side),
     });
     /* without the chip the page shows the covers itself */
     const o = band.draw ? q.o : q.o * dim;
     if (p.dim !== o) S.opacity = p.dim = o;
-    /* in the fan the covers at the sides have their own titles. The front one has its own below, and at the edge of the page there is no room */
-    const told = fanned() ? near01((far - 0.55) * 4) * near01((3.5 - far) * 2.5) : 0;
-    if (p.told !== told) p.a.lastChild.style.opacity = p.told = told;
-    p.a.classList.toggle('low', d1 > 0);
   }
   band.draw?.(PW, L.reverse());
   under = flow.on && !flow.drag?.moved ? hit : -1;
@@ -356,9 +301,7 @@ const fit = () => {
   /* after reading, the same article may say another chapter */
   said = -1;
   say();
-  cover.classList.toggle('slanted', fanned());
   const r = rowEl.offsetHeight;
-  choice.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.w === shape));
   if (!shelf.clientWidth || !r) return;
   PH = r;
   PW = Math.round(r * 0.4) * 2;
@@ -367,7 +310,7 @@ const fit = () => {
     /* from the middle of the front cover to the upper and the lower edge of the page */
     up = rowEl.getBoundingClientRect().top - cover.getBoundingClientRect().top + PH / 2,
     low = cover.clientHeight - up;
-  wheel = { ...WHEELS[shape](wide / 2 / PW, up / PW, low / PW, 1 / PW), low };
+  wheel = wheelOf(wide / 2 / PW);
   STEP = PW * wheel.step;
   rowEl.style.setProperty('--W', PW + 'px');
   rowEl.classList.toggle('drawn', !!band.draw);
@@ -425,8 +368,7 @@ addEventListener('pointermove', e => {
   flow.on = !page.contains('seeking');
   flow.mx = x;
   flow.my = y;
-  flow.over = PICS.findIndex(p => p.a === e.target.closest?.('.tale')?.parentNode);
-  if (fanned() || flow.over >= 0 || under >= 0 || (y > -PH * 1.1 && y < 12)) stir();
+  if (under >= 0 || (y > -PH * 1.1 && y < 12)) stir();
 });
 root.addEventListener('pointerleave', e => {
   /* a finger also leaves when it is lifted, and that is not the end of the press */

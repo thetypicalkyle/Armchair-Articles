@@ -45,30 +45,6 @@
 #about > span > span {
   position: relative;
 }
-/* the fan: every cover at the side has its own title, on the inner side of the line, where the page is free: below the covers that go up, above the covers that go down. It is a part of the link, so it grows and leans with the cover */
-.tale {
-  display: none;
-}
-.slanted .tale {
-  position: absolute;
-  top: calc(100% + 30px);
-  left: 0;
-  right: 0;
-  display: block;
-  font: 450 calc(var(--cap) * 1.2) / 1.12 var(--show);
-  letter-spacing: -0.012em;
-  text-align: center;
-  text-wrap: balance;
-  color: var(--mut);
-  transition: color 0.16s linear;
-}
-.slanted .low .tale {
-  top: auto;
-  bottom: calc(100% + 24px);
-}
-.slanted .hot .tale {
-  color: var(--ink);
-}
 /* the logo lies over the covers. Only its letters take the mouse */
 #cover h1 {
   position: relative;
@@ -77,30 +53,4 @@
 }
 #cover h1 a {
   pointer-events: auto;
-}
-/* only for the test: which wheel */
-#pick {
-  position: absolute;
-  z-index: 3;
-  left: var(--edge);
-  bottom: 12px;
-  display: flex;
-  gap: 18px;
-}
-#pick button {
-  padding: 4px 0;
-  font: 400 14px/1.2 var(--sans);
-  color: var(--mut);
-}
-#pick .on {
-  color: var(--ink);
-  text-decoration: underline;
-  text-underline-offset: 5px;
-}
-.handy #pick {
-  left: 0;
-  right: 0;
-  top: 4px;
-  bottom: auto;
-  justify-content: center;
 }

@@ -78,8 +78,11 @@ function titleFlight(A, B, home, t) {
     run: t
       ? [
           bar.animate([at(L0), at(L1)], t),
-          /* clear as long as covers can still be behind it */
-          bar.animate({ opacity: home ? [1, 0, 0] : [0, 0, 1] }, t),
+          /* clear while the covers pass, and full before the title of the article does */
+          bar.animate(
+            { opacity: home ? [1, 1, 0, 0] : [0, 0, 1, 1], offset: home ? [0, 0.25, 0.55, 1] : [0, 0.45, 0.75, 1] },
+            t,
+          ),
         ]
       : [],
     extra: [bar, box, { remove: deaf }],

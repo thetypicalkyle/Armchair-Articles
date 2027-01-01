@@ -8,7 +8,7 @@ Status, 2027-01-01: a prototype for choosing stands on the test site, source in 
 - `scripts/publish.mjs` needs a test target: no "Published" mark, no change of the backup.
 
 ## Wheel
-Two wheels and a fan in the real site, with a switch in the corner that is only for the test. The address takes `?wheel=records`, `toward` or `fan`. What the user asked for on 2027-01-01:
+One wheel in the real site, Toward you. What the user asked for on 2027-01-01:
 - All effects of the main site stay: hover, tilt, press, the growing of the cover into the article, pull up to search.
 - Records (liked most): covers stand with their edge to the reader, the front one turns its face. No colored edges. Large. Always five on both sides, up to the edges of the screen. Since 03:20 on the same arc as "Toward you": they get larger and wider apart to the edges.
 - Toward you: the reader stands inside a real circle. Far ahead the ring is small, to the sides it comes closer. The distance seen between two covers is the same everywhere, the upper and lower edges of all covers make one unbroken curve (03:39). A cover lies exactly on that curve and has no dip of its own (03:56). The one under the mouse lies over its neighbors, only not over the front one. Three covers on each side (04:21): the first, beside the front one, and the third, at the edge of the screen, are each seen by about two thirds, the second is whole. The front one has stepped out of the ring and is large.
@@ -22,19 +22,15 @@ One law for all three (user's second answer, 2027-01-01 02:20):
 - The title always names the front article. It is typed anew only when another article comes to the front, once also on a longer way.
 - The title and the line under it always have one place, one size, one weight and one spacing, for every article. Every letter stands in a box of its own as wide as in the plain text. On a change the old letters run through a few others, turn into the new ones and move to their places (`retype` in `wheel.js`). No wipe, no fade.
 
-The fan, sixth try (from the user's drawing, 04:21): an arc from the upper left corner through the middle down to the bottom, before the search button. To both ends the covers get smaller in even steps until they are really small. Each has its own title. The logo lies over the covers.
-- The arc is cut into places, a cover is as large as its place. So covers never lie over each other, at rest, in a turn or under the mouse, and nothing changes its order.
-- The mouse works by one law for all covers, the front one too, as in the chapter list and the Dock: three numbers run softly after the mouse (the place on the arc, the strength, how high on the cover), and size, place, light, outline and tilt of every cover follow from them. What is under the mouse stays under it. At most the front one grows from 0.85 to 1.
-- Whether the mouse is on a cover is measured on the cover itself. Measured along the arc, the corners of leaning covers did not answer.
-- Turned down earlier: right to left, small squares, the arc with search on the left, an S line with a large front cover and small neighbors, a front cover with its own physics.
+Chosen by the user on 2027-01-01 18:10: Toward you. The fan is turned down for good (six tries, the last one is in the commit before) and deleted, with its switch.
 
 Going into an article and back (04:21). `leaveHome` in `home.js`: one number, `flow.away`, 0 = at home, 1 = gone, on a spring, so it can turn around at any moment.
-- Fan: the covers run up along the arc like a snake, the upper ones first. Back they come from the top and slow down in their places. Loading the page looks the same, a little slower.
-- Toward you: each cover goes up with a speed of its own, a new one every time. Loading the page turns the ring in.
+- Each cover goes up with a speed of its own, a new one every time, neighbors never nearly the same. The slowest stays a little behind the page, the fastest is almost twice as fast. The page keeps its speed. Away the covers part at once (18:10: before, the page was gone before it was seen), back they settle softly.
+- Loading the page turns the ring in.
 - The strip behind the flying logo is clear while covers are behind it.
 - For later: `pull.js` (pulling the search on a phone) uses the same strip and doesn't make it clear yet. Look at it when phones come.
 Records (practically ideal) is put aside in `archive/`, too many covers at once for now.
-All choices use one painter and one engine, a wheel is only a law of places in `WHEELS`.
+The wheel is one painter, one engine and one law of places (`wheelOf` in `wheel.js`).
 - Until the user has chosen: only a Windows computer in Chrome. All other devices after that.
 
 How it is made: `site/engine/wheel.js` holds the places of the covers, `home.js` turns them with one number. All covers are drawn by the graphics chip (WebGL 2) as strips that can bend, with the same matrix as their links on the page, so there is never a change from one picture to another. Without the chip the page shows the covers itself, flat.
@@ -49,7 +45,7 @@ Which article stops in front: the one being read, otherwise the newest unread on
 ## Marks
 A square label, half over the lower edge of its cover. It is a part of the cover: drawn with the same matrix, so it tilts, bends, darkens, blurs and hides with it. It lies exactly on the cover, only on the tilting front one a little nearer. No outline, no opening, no article name, no progress line. On side covers of the wheels it lies nearer to the outer edge, where the cover is seen. It has a plate that is seen on the page and on dark pictures, because on 03:20 the letters without a visible plate seemed to float.
 - New: 30 days after the article came out, until it is opened. Bright plate.
-- In progress: the quiet plate of Finished with bright letters. Under the mouse the words change to the time left, "57 min left", "1 h 20 min left", one form for every article (04:21): the old words go, the new ones come, the plate takes their width. The line under the title stays as on all articles, "14 chapters" (03:56). Goes away with the place after 7 days. A press goes on from the place. Turned down: a bar along the cover, "5 of 14", "45%", "Chapter 1 of 14", "Chapter 5", "Continue from chapter 5".
+- In progress: the quiet plate of Finished with bright letters. Under the mouse the words change to how much is read, "52% read", one form for every article, counted by the length of the text before the reading place (18:10): the old words go, the new ones come, the plate takes their width. The line under the title stays as on all articles, "14 chapters" (03:56). Goes away with the place after 7 days. A press goes on from the place. Turned down: a bar along the cover, time left (everybody reads at another speed, 18:10), "5 of 14", "45%" without a word, "Chapter 1 of 14", "Chapter 5", "Continue from chapter 5".
 - Finished: the end was reached. Kept for good. Not "Read": that word is also an order to read. Quiet dark plate.
 - New version: it was read and a newer version came out.
 Limit: Safari deletes what a site stored after 7 days of using Safari without touching the site (webkit.org, 7-day cap). A site without accounts can't keep the Read mark longer there. A site on the home screen is not affected.
