@@ -1,127 +1,98 @@
 /* the wheel of articles on the home page (engine/wheel.js) */
-#row {
-  --k: 1;
-}
 .band {
   position: absolute;
   left: 0;
   pointer-events: none;
-  display: none;
 }
-#row:not([data-wheel='records']) .band {
-  display: block;
-}
-/* a record is black behind its picture, so it gets darker toward the edge in both themes */
-#row[data-wheel='records'] .flap {
-  background: #000;
+/* the covers are drawn on the canvas, the links over them are only for the mouse, a finger and the keys */
+.drawn .flap img,
+.drawn .flap:not(:focus-visible):after {
+  visibility: hidden;
 }
 /* the caption keeps its height with every title, so the wheel over it never moves */
 #about {
+  left: auto;
+  justify-self: center;
+  margin-left: 0;
   height: calc(var(--cap) * 1.12 * var(--lines) + 31px);
 }
 #about.long b {
   font-size: calc(var(--cap) * 0.84);
 }
-/* the text is there, only unseen, while its letters are typed over it */
-.typing {
-  position: relative;
-  color: transparent !important;
-}
-.type {
+/* the letters that run in the wave while a title is typed anew */
+.runners {
   position: absolute;
   inset: 0;
-  color: var(--ink);
+  display: block;
+  font: 450 var(--cap)/1.12 var(--show);
+  letter-spacing: -0.012em;
   pointer-events: none;
 }
-#about > span .type {
-  color: var(--mut);
+.long .runners {
+  font-size: calc(var(--cap) * 0.84);
 }
-.type i {
+.runners i {
   position: absolute;
   font-style: normal;
-  white-space: pre;
   translate: -50% 0;
 }
-/* the mark: a label at the upper right edge of the front cover */
-#mark {
+/* the mark of a cover: a square tab, half out of its lower edge, like the number on the pictures of the chapter list. Black for what waits for the reader, the color of the page for what is done */
+#tabs {
   position: absolute;
-  left: 0;
-  top: calc((100% - var(--h)) / 2);
-  width: var(--w);
-  height: var(--h);
-  z-index: 110;
+  inset: 0;
+  z-index: 200;
   pointer-events: none;
 }
-#mark > div {
+.tab {
   position: absolute;
-  top: 16px;
-  right: -14px;
+  left: 0;
+  top: 0;
   height: 32px;
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  padding: 0 13px;
+  display: grid;
+  place-items: center;
   overflow: hidden;
-  white-space: nowrap;
-  border-radius: 16px;
   background: var(--ink);
   color: var(--paper);
-  box-shadow: 0 0 0 3px var(--paper);
-  scale: 0;
-  opacity: 0;
-  transform-origin: calc(100% - 14px) 50%;
+  box-shadow: 0 0 0 2.5px var(--paper);
   transition:
-    width 0.42s var(--out),
-    scale 0.2s ease-in,
-    opacity 0.12s linear 0.08s;
+    width 0.32s var(--out),
+    background-color 0.2s linear;
 }
-#mark > .on {
-  scale: 1;
-  opacity: 1;
-  transition:
-    width 0.42s var(--out),
-    scale 0.46s cubic-bezier(0.3, 1.4, 0.5, 1),
-    opacity 0.1s linear;
+.tab.mute {
+  visibility: hidden;
 }
-#mark b {
-  position: relative;
-  font: 500 15px/1.2 var(--sans);
-  letter-spacing: 0.01em;
+.tab b {
+  /* at this size the thin lines of the letters need help, as in the chapter list */
+  font: 560 17px/1 var(--show);
+  -webkit-text-stroke: 0.35px;
+  letter-spacing: 0.015em;
+  white-space: nowrap;
+  padding-bottom: 2px;
 }
-#mark .type {
+.tab.done,
+.tab.plain {
+  background: var(--paper);
+  color: var(--ink);
+}
+.tab.done b {
+  color: var(--mut);
+}
+/* it says the name of a side article, or where the reading goes on */
+.tab.told {
+  background: var(--ink);
+}
+.tab.told b {
   color: var(--paper);
 }
-#mark svg {
-  flex: none;
-  width: 16px;
-  height: 16px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2;
-  overflow: visible;
-}
-/* what is already read is quieter */
-#mark .read {
-  background: var(--tint);
-  color: var(--ink);
-}
-#mark .read .type {
-  color: var(--ink);
-}
-#mark .new svg {
-  display: none;
-}
-#mark circle {
-  rotate: -90deg;
-  transform-origin: 8px 8px;
-  transition: stroke-dasharray 0.5s var(--out);
-}
-#mark circle:first-child {
-  opacity: 0.3;
-}
-#mark .read circle,
-#mark .reading path {
-  display: none;
+/* how far the reading has come */
+.tab.going:after {
+  content: '';
+  position: absolute;
+  left: 11px;
+  bottom: 4px;
+  width: calc(var(--part) * (100% - 22px));
+  height: 1.5px;
+  background: var(--paper);
 }
 /* only for the test: which wheel */
 #pick {
@@ -150,13 +121,11 @@
   justify-content: center;
 }
 @media (max-height: 480px) {
-  #mark > div {
-    top: 8px;
+  .tab {
     height: 25px;
-    padding: 0 10px;
   }
-  #mark b {
-    font-size: 13px;
+  .tab b {
+    font-size: 14px;
   }
   #pick {
     top: 10px;
