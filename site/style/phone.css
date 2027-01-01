@@ -175,11 +175,20 @@
     gap: 10px;
   }
   .leaf {
-    font-size: clamp(11.5px, 3.8vw, 16px);
+    font-size: clamp(13px, 4.3vw, 18.5px);
+  }
+  /* a title longer than this takes two lines of about the same length, a short word never stays alone at the end of the first (typo). The width is counted in letters, so a title has as many lines on every phone, and as many when it is the bold one */
+  .leaf .t {
+    max-width: 16.1em;
+    white-space: normal;
+    text-wrap: balance;
+    text-align: right;
+    line-height: 1.12;
   }
 }
 @media print {
   #mast,
+  #room,
   #fan,
   #dock,
   .next {

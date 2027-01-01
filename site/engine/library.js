@@ -1,0 +1,41 @@
+/* the articles of the site. Their list comes with every page (entryOf in content.js). The text of an article is a file of its own and comes when it is needed: the article in front on the home page a moment after the page itself, the others when a hand goes to them */
+import { searchText } from './content.js';
+import { byId, ROOT } from './core.js';
+export { ARTICLES, loadArticle, searchForm, textsOnTheWay, loadTexts };
+
+const ARTICLES = JSON.parse(byId('list').textContent);
+const getJson = async u => {
+  const r = await fetch(ROOT + u);
+  if (!r.ok) throw Error(r.status + ' ' + u);
+  return r.json();
+};
+/* data = the article as it is written in its file, coming = it is on its way */
+const loadArticle = a =>
+  a.data
+    ? Promise.resolve()
+    : (a.coming ??= getJson(a.file)
+        .then(d => (a.data = d))
+        .finally(() => (a.coming = null)));
+/* the text for search: a.texts = what every chapter says, block by block (searchText in content.js), k = the same in the form in which it is compared. An article that is here has it already, from the others only this smaller file comes. textsOnTheWay = how many are on their way */
+const searchForm = s => s.toLowerCase().replace(/ё/g, 'е');
+const withSearchForm = L => {
+  for (const c of L) for (const f of c.found) f.k = searchForm(f.says);
+  return L;
+};
+let textsOnTheWay = 0;
+const loadTexts = (articles, then) => {
+  for (const a of articles) {
+    if (a.texts) continue;
+    if (a.data) a.texts = withSearchForm(searchText(a.data));
+    else {
+      textsOnTheWay++;
+      getJson(a.search)
+        .then(L => (a.texts ??= withSearchForm(L)))
+        .catch(() => {})
+        .finally(() => {
+          textsOnTheWay--;
+          then();
+        });
+    }
+  }
+};

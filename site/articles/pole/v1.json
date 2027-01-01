@@ -1,0 +1,76 @@
+{
+ "language": "en",
+ "title": "Race to the South Pole",
+ "words": "race to the south pole",
+ "date": "2026-11-08",
+ "cover": {"photo":"n_pole1911","at":"18%"},
+ "chapters": [
+  {
+   "id": "telegram",
+   "title": "The telegram",
+   "blocks": [
+    "Roald Amundsen had borrowed the ship Fram to go to the North Pole. In September 1909 two Americans said they had already been there. He kept quiet, sailed as planned and [turned south](^am). In October 1910 Robert Scott, on his way to Antarctica, read a telegram: “Beg leave to inform you Fram proceeding Antarctic”.",
+    {"kind":"photo","photo":"t_ice","caption":"Ice in the water."}
+   ]
+  },
+  {
+   "id": "dogs",
+   "title": "Dogs and ponies",
+   "blocks": [
+    "97 dogs on the Fram, 19 ponies on the Terra Nova, three motor sledges.",
+    "Amundsen took dogs, furs and men who had been on skis since childhood. Scott took ponies, motor sledges, some dogs and in the end mostly his own men, who pulled the sledges themselves.",
+    {"kind":"photos","photos":[{"photo":"t_dogs","caption":"Dog sledges in a snowstorm."},{"photo":"t_dogs_tall","caption":"What the driver sees."}]},
+    {"kind":"table","rows":[["","Amundsen","Scott"],["Start","19 October 1911","1 November 1911"],["At the pole","14 December 1911","17 January 1912"],["Back at the base","25 January 1912","never"]]}
+   ]
+  },
+  {
+   "id": "pole",
+   "title": "Ninety degrees south",
+   "blocks": [
+    "On 14 December 1911 the sledges stopped. Five men held the flag together, because [all of them had risked their lives](^exp). They spent three days measuring, left a tent with a letter to the king of Norway and asked Scott to deliver it.",
+    {"kind":"photo","photo":"n_pole1911","caption":"Amundsen, Hanssen, Hassel and Wisting at the tent. The fifth, Bjaaland, took the photo."},
+    "Scott found the tent 34 days later. “Great God! this is an awful place”, he wrote in his diary.",
+    {"kind":"photo","photo":"t_glacier","caption":"The edge of a glacier."}
+   ]
+  },
+  {
+   "id": "back",
+   "title": "The way back",
+   "blocks": [
+    "Edgar Evans died first, on 17 February. A month later Lawrence Oates, whose feet were frozen, [walked out of the tent into a blizzard](^oates). The last three stopped on 19 March, 18 kilometers from a depot with food and fuel. A storm kept them in the tent, and the last entry in the diary is from 29 March.",
+    "A search party found the tent in November. Next to the bodies lay 16 kilograms of stones that they had pulled along to the end. Among them were prints of a plant that showed that Antarctica had once been warm.",
+    "The Worst Journey in the World. Apsley Cherry-Garrard, 1922. Written by one of the men who found the tent.."
+   ]
+  },
+  {
+   "id": "why",
+   "title": "Why it ended this way",
+   "blocks": [
+    "For many years the story was told as bad luck. The [weather was in fact unusually cold](^scott) in March 1912. But Scott also had less food at the depots, fuel that leaked from its cans, and a fifth man in a party planned for four. As told in the chapter [about the animals](#dogs), most of the way his men were the engine."
+   ]
+  },
+  {
+   "id": "now",
+   "title": "The pole now",
+   "blocks": [
+    "In 1956 an airplane landed at the pole. Since then [people have lived there without a break](^station), about 150 in summer and about 40 in winter, when no airplane can come for months.",
+    {"kind":"photo","photo":"n_poleNow","caption":"The station at the pole. It stands on legs so the snow can blow under it."}
+   ]
+  }
+ ],
+ "sources": {
+  "am": {"title":"Wikipedia: Roald Amundsen","url":"https://en.wikipedia.org/wiki/Roald_Amundsen","notes":[{"text":"He told his crew that they were going south only on the way, at Madeira."}]},
+  "exp": {"title":"Wikipedia: Amundsen's South Pole expedition","url":"https://en.wikipedia.org/wiki/Amundsen's_South_Pole_expedition","notes":[{"text":"The party of five reached the pole on 14 December 1911 and came back to the base on 25 January 1912."}]},
+  "scott": {"title":"Wikipedia: Terra Nova Expedition","url":"https://en.wikipedia.org/wiki/Terra_Nova_Expedition","notes":[{"text":"Scott and four others reached the pole on 17 January 1912. All five died on the way back."}]},
+  "station": {"title":"Wikipedia: Amundsen–Scott South Pole Station","url":"https://en.wikipedia.org/wiki/Amundsen–Scott_South_Pole_Station","notes":[{"text":"People have lived at the pole all year round since 1956."}]},
+  "oates": {"title":"Wikipedia: Lawrence Oates","url":"https://en.wikipedia.org/wiki/Lawrence_Oates","notes":[{"text":"He left the tent on 16 or 17 March 1912 and was never found."}]}
+ },
+ "photos": {
+  "n_pole1911": [1700,1133],
+  "t_ice": [1024,768],
+  "t_dogs": [1024,683],
+  "t_dogs_tall": [1024,1024],
+  "t_glacier": [1024,670],
+  "n_poleNow": [1700,1133]
+ }
+}

@@ -1,0 +1,67 @@
+{
+ "language": "en",
+ "title": "Everything Is Connected",
+ "words": "everything is connected",
+ "date": "2025-08-16",
+ "cover": {"photo":"t_library","at":"50%"},
+ "chapters": [
+  {
+   "id": "chain",
+   "title": "The chain",
+   "blocks": [
+    "[Coffee](^k0) woke Europe up, [the printing press](^k1) gave it something to read, and [glass](^k2) gave old readers their eyes back. Two pieces of glass one behind the other made [the first telescope that anybody pointed at the sky for more than a moment and then wrote about](^k3), and [Galileo](^k4) saw that Jupiter has moons.",
+    "He also looked at a swinging lamp. From it came [the pendulum clock](^k5). On a ship it didn’t work, so nobody knew [how far east or west they were](^k6). [A](^k7) carpenter solved it with [a watch](^k7).",
+    "Then trains needed [one time for all stations](^k8), and the world got [its zones](^k9). News went ahead of the trains [by wire](^k10). What came of the wires [is what you are reading this on](^k11). And back to [the start](#chain) or [on to the end](#end)."
+   ]
+  },
+  {
+   "id": "windows",
+   "title": "Every kind of window",
+   "blocks": [
+    "A window with [one word](^w1), with [a long text](^w2), with [a table](^w3), with [a wide table](^w4), with [a photo](^w5), with [a tall photo](^w6), with [a tiny photo](^w7), with [three photos](^w8), with [a video](^w9), with [a YouTube video](^w10), with [a sound](^w11), with [a quote](^w12), with [a list](^w13), with [a book](^w14), with [a film](^w15), with [bars](^w16), with [everything at once](^w17), and [without a way out to a source](^w18)."
+   ]
+  },
+  {
+   "id": "end",
+   "title": "The end",
+   "blocks": [
+    "[Coffee](^k0)."
+   ]
+  }
+ ],
+ "sources": {
+  "k0": {"title":"Wikipedia: Coffee","url":"https://en.wikipedia.org/wiki/Coffee","notes":[{"text":"More about it: coffee. This note is long, so its window has to scroll. This note is long, so its window has to scroll. This note is long, so its window has to scroll. This note is long, so its window has to scroll. This note is long, so its window has to scroll. This note is long, so its window has to scroll. This note is long, so its window has to scroll. This note is long, so its window has to scroll. This note is long, so its window has to scroll. This note is long, so its window has to scroll. This note is long, so its window has to scroll. This note is long, so its window has to scroll. This note is long, so its window has to scroll. This note is long, so its window has to scroll. This note is long, so its window has to scroll. This note is long, so its window has to scroll. This note is long, so its window has to scroll. This note is long, so its window has to scroll. This note is long, so its window has to scroll. This note is long, so its window has to scroll. This note is long, so its window has to scroll. This note is long, so its window has to scroll. This note is long, so its window has to scroll. This note is long, so its window has to scroll. "}]},
+  "k1": {"title":"Wikipedia: Printing press","url":"https://en.wikipedia.org/wiki/Printing_press","notes":[{"text":"More about it: printing press. A short note."}]},
+  "k2": {"title":"Wikipedia: Glass","url":"https://en.wikipedia.org/wiki/Glass","notes":[{"text":"More about it: glass. A short note."}]},
+  "k3": {"title":"Wikipedia: Telescope","url":"https://en.wikipedia.org/wiki/Telescope","notes":[{"text":"More about it: telescope. A short note."}]},
+  "k4": {"title":"Wikipedia: Galileo Galilei","url":"https://en.wikipedia.org/wiki/Galileo_Galilei","notes":[{"text":"More about it: galileo galilei. This note is long, so its window has to scroll. This note is long, so its window has to scroll. This note is long, so its window has to scroll. This note is long, so its window has to scroll. This note is long, so its window has to scroll. This note is long, so its window has to scroll. This note is long, so its window has to scroll. This note is long, so its window has to scroll. This note is long, so its window has to scroll. This note is long, so its window has to scroll. This note is long, so its window has to scroll. This note is long, so its window has to scroll. This note is long, so its window has to scroll. This note is long, so its window has to scroll. This note is long, so its window has to scroll. This note is long, so its window has to scroll. This note is long, so its window has to scroll. This note is long, so its window has to scroll. This note is long, so its window has to scroll. This note is long, so its window has to scroll. This note is long, so its window has to scroll. This note is long, so its window has to scroll. This note is long, so its window has to scroll. This note is long, so its window has to scroll. "}]},
+  "k5": {"title":"Wikipedia: Pendulum clock","url":"https://en.wikipedia.org/wiki/Pendulum_clock","notes":[{"text":"More about it: pendulum clock. A short note."}]},
+  "k6": {"title":"Wikipedia: Longitude","url":"https://en.wikipedia.org/wiki/Longitude","notes":[{"text":"More about it: longitude. A short note."}]},
+  "k7": {"title":"Wikipedia: Marine chronometer","url":"https://en.wikipedia.org/wiki/Marine_chronometer","notes":[{"text":"More about it: marine chronometer. A short note."}]},
+  "k8": {"title":"Wikipedia: Railway time","url":"https://en.wikipedia.org/wiki/Railway_time","notes":[{"text":"More about it: railway time. This note is long, so its window has to scroll. This note is long, so its window has to scroll. This note is long, so its window has to scroll. This note is long, so its window has to scroll. This note is long, so its window has to scroll. This note is long, so its window has to scroll. This note is long, so its window has to scroll. This note is long, so its window has to scroll. This note is long, so its window has to scroll. This note is long, so its window has to scroll. This note is long, so its window has to scroll. This note is long, so its window has to scroll. This note is long, so its window has to scroll. This note is long, so its window has to scroll. This note is long, so its window has to scroll. This note is long, so its window has to scroll. This note is long, so its window has to scroll. This note is long, so its window has to scroll. This note is long, so its window has to scroll. This note is long, so its window has to scroll. This note is long, so its window has to scroll. This note is long, so its window has to scroll. This note is long, so its window has to scroll. This note is long, so its window has to scroll. "}]},
+  "k9": {"title":"Wikipedia: Time zone","url":"https://en.wikipedia.org/wiki/Time_zone","notes":[{"text":"More about it: time zone. A short note."}]},
+  "k10": {"title":"Wikipedia: Telegraphy","url":"https://en.wikipedia.org/wiki/Telegraphy","notes":[{"text":"More about it: telegraphy. A short note."}]},
+  "k11": {"title":"Wikipedia: Internet","url":"https://en.wikipedia.org/wiki/Internet","notes":[{"text":"More about it: internet. A short note."}]},
+  "w1": {"title":"Window 1","url":"https://en.wikipedia.org/wiki/Window","notes":[{"text":"Yes."}]},
+  "w2": {"title":"Window 2","url":"https://en.wikipedia.org/wiki/Window","notes":[{"text":"Paragraph 1. The text is longer than the screen, so the window scrolls inside and the page behind it stands still. Paragraph 2. The text is longer than the screen, so the window scrolls inside and the page behind it stands still. Paragraph 3. The text is longer than the screen, so the window scrolls inside and the page behind it stands still. Paragraph 4. The text is longer than the screen, so the window scrolls inside and the page behind it stands still. Paragraph 5. The text is longer than the screen, so the window scrolls inside and the page behind it stands still. Paragraph 6. The text is longer than the screen, so the window scrolls inside and the page behind it stands still. Paragraph 7. The text is longer than the screen, so the window scrolls inside and the page behind it stands still. Paragraph 8. The text is longer than the screen, so the window scrolls inside and the page behind it stands still. Paragraph 9. The text is longer than the screen, so the window scrolls inside and the page behind it stands still. Paragraph 10. The text is longer than the screen, so the window scrolls inside and the page behind it stands still. Paragraph 11. The text is longer than the screen, so the window scrolls inside and the page behind it stands still. Paragraph 12. The text is longer than the screen, so the window scrolls inside and the page behind it stands still. Paragraph 13. The text is longer than the screen, so the window scrolls inside and the page behind it stands still. Paragraph 14. The text is longer than the screen, so the window scrolls inside and the page behind it stands still."}]},
+  "w3": {"title":"Window 3","url":"https://en.wikipedia.org/wiki/Window","notes":[{"text":"Three columns. Planet, Moons, Day, Mars, 2, 25 hours, Jupiter, more than 90, 10 hours"}]},
+  "w4": {"title":"Window 4","url":"https://en.wikipedia.org/wiki/Window","notes":[{"text":"Seven columns, more than a phone can show. Year, Ship, Crew, Start, Landing, Place, Days, 1969, Eagle, 3, 16 July, 20 July, Sea of Tranquility, 8, 1971, Falcon, 3, 26 July, 30 July, Hadley, 12"}]},
+  "w5": {"title":"Window 5","url":"https://en.wikipedia.org/wiki/Window","notes":[{"text":"A square photo. Text under it."}]},
+  "w6": {"title":"Window 6","url":"https://en.wikipedia.org/wiki/Window","notes":[{"text":"Twice as high as wide."}]},
+  "w7": {"title":"Window 7","url":"https://en.wikipedia.org/wiki/Window","notes":[{"text":"322 pixels wide."}]},
+  "w8": {"title":"Window 8","url":"https://en.wikipedia.org/wiki/Window","notes":[{"text":"One. Two. Three."}]},
+  "w9": {"title":"Window 9","url":"https://en.wikipedia.org/wiki/Window","notes":[{"text":"A film from the site."}]},
+  "w10": {"title":"Window 10","url":"https://en.wikipedia.org/wiki/Window","notes":[{"text":"A film from YouTube."}]},
+  "w11": {"title":"Window 11","url":"https://en.wikipedia.org/wiki/Window","notes":[{"text":"Only sound."}]},
+  "w12": {"title":"Window 12","url":"https://en.wikipedia.org/wiki/Window","notes":[{"text":"Before the quote. “It has a stark beauty all its own.” Neil Armstrong. After the quote."}]},
+  "w13": {"title":"Window 13","url":"https://en.wikipedia.org/wiki/Window","notes":[{"text":"one, two, three, with a line that is long enough to take a second one on a phone."}]},
+  "w14": {"title":"Window 14","url":"https://en.wikipedia.org/wiki/Window","notes":[{"text":"Carrying the Fire. Michael Collins, 1974."}]},
+  "w15": {"title":"Window 15","url":"https://en.wikipedia.org/wiki/Window","notes":[{"text":"Apollo 10½. Richard Linklater, 2022."}]},
+  "w16": {"title":"Window 16","url":"https://en.wikipedia.org/wiki/Window","notes":[{"text":"Length in meters"}]},
+  "w17": {"title":"Window 17","url":"https://en.wikipedia.org/wiki/Window","notes":[{"text":"Text. A photo. “It has a stark beauty all its own.” Neil Armstrong. Planet, Moons, Day, Mars, 2, 25 hours, Jupiter, more than 90, 10 hours A film. Carrying the Fire. Michael Collins, 1974. a, b. The end."}]},
+  "w18": {"title":"Window 18","url":"https://en.wikipedia.org/wiki/Window","notes":[{"text":"This window has no source and no link “Open”."}]}
+ },
+ "photos": {
+  "t_library": [1024,682]
+ }
+}

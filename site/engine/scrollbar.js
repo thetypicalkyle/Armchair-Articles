@@ -1,5 +1,7 @@
-'use strict';
 /* scrollbar: the normal one takes space and shifts the whole page during transitions. This one lies on top and shows while scrolling and near the right edge */
+import { el, root } from './core.js';
+import { transition } from './motion.js';
+
 {
   const probe = el('div');
   probe.style.cssText = 'position:absolute;width:99px;height:99px;overflow:scroll;visibility:hidden';
@@ -31,7 +33,7 @@
         clearTimeout(off);
         off = setTimeout(() => hold || bar.classList.remove('on'), 900);
       };
-    addEventListener('scroll', () => move || wake(), { passive: true });
+    addEventListener('scroll', () => transition || wake(), { passive: true });
     addEventListener('pointermove', e => {
       if (hold) {
         const [far, way] = dims();

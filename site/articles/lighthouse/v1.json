@@ -1,0 +1,56 @@
+{
+ "language": "en",
+ "title": "The Light on the Rock",
+ "words": "the light on the rock",
+ "date": "2026-07-02",
+ "cover": {"photo":"t_light","at":"75%"},
+ "chapters": [
+  {
+   "id": "night",
+   "title": "A night and a hundred years",
+   "blocks": [
+    "The lighthouse stood on a rock that the sea covered twice a day. [To build it](^bell), the workers had about two hours between the tides, and only in summer. In the first year they worked for a few days in all. They cut a floor into the rock, and every time they came back it was full of water and weed.",
+    "Each stone was cut on land so that it locked into its neighbors like a piece of a puzzle. The whole ring was first put together in a yard, numbered, taken apart and carried out by boat. There was no room on the rock for a mistake.",
+    "The tower was wide at the bottom and curved inward as it went up, [like the trunk of an oak](^eddy). People said the engineer had copied a tree. He said it himself later, although his drawings speak more of weight than of trees: he wanted the heavy part as low as he could get it.",
+    {"kind":"photo","photo":"t_light_brick","caption":"A brick tower."},
+    "The door was twelve meters above the rock, and a ladder of metal rungs led to it. Behind the door the tower was solid stone with a narrow stair. The rooms began above that, one over another, all round and all the same width: oil, coal, food, beds, kitchen, and at the top the lamp.",
+    "Three keepers lived there. Nothing in the rooms could be straight against a wall. The beds were bent, and a tall man could not stretch out in one. The cupboards were bent. The table stood in the middle, because it was the only place for it.",
+    "There had been two keepers at first. The story goes that [one of them died in winter](^small), and the other was afraid that he would be taken for a murderer, so he kept the body until a boat came. It took weeks. Since then there were always three.",
+    "The work was simple and had no end. The lamp was lit half an hour before sunset. Somebody had to sit beside it all night, wind up the weight that turned the lens, trim the wick and keep the glass clean. The night was divided into three watches. A keeper who fell asleep lost his place, and so he was never alone for long: a bell pull hung next to the chair, and the next man could be woken without leaving the lamp.",
+    "In the morning the curtains were drawn. This was not for comfort. The lens that sent the light of a small flame 30 kilometers out to sea worked in the other direction too. On a sunny day it could gather the light and set the lamp room on fire.",
+    "The lens was [made of hundreds of glass rings](^lens). Each one bent the light a little, and all of them together turned it into a flat beam. Before that, most of the light of a lamp went up to the sky and down to the rock. Now nearly all of it went to the ships. It weighed several tons, and it floated in a trough of mercury, so that a child could turn it with a finger.",
+    {"kind":"photo","photo":"t_light_sea","caption":"A light in the water."},
+    "Every lighthouse had its own sign. One flashed every five seconds, another twice every fifteen, a third showed red. A captain counted the seconds and looked into a book, and then he knew not only that there was land, but which land.",
+    "In fog the light was useless. Then a bell was rung, later a gun was fired, later still a horn was blown. The horn could be heard for many kilometers, and the men beside it learned to talk in the gaps. After three days of fog they went on talking in the gaps when the horn was silent.",
+    "The storms came from the southwest. A wave hit the rock, stood up along the tower and went over the lamp, 40 meters high. The keepers said the first blow was the sound of a gun, and then the whole tower moved. It didn’t shake, it leaned and came back. The cups on the table slid to one side and then to the other.",
+    {"kind":"photo","photo":"t_storm","caption":"Lightning over the water."},
+    "A tower that doesn’t give way at all would break. The stones were free to move by less than the thickness of a nail, and the weight above them pushed them back into place. The keepers knew this and were afraid all the same.",
+    "A boat was supposed to come once a month. In winter it could be two. It could not land, it danced beside the rock on a rope, and a man was swung over in a harness. Some came to the rock dry and some did not. Letters, newspapers and bread came in the same way.",
+    "So the news was always old. The keepers read a month of newspapers in order, one each day, and did not look ahead. One of them wrote that in this way he followed a war for half a year after it had ended. That may not be true, but it was told on many rocks.",
+    "They fished with a kite. They made ships in bottles, shoes, rugs and furniture that had to be bent to fit. Two of them could play chess and the third had the watch. On some rocks they did not talk to each other for months, for a reason nobody remembered, and left notes on the table.",
+    "The light was tested from the land. Every evening somebody on the coast looked out and wrote down when it came on. If it was late, a letter was sent, and it arrived with the bread.",
+    "The children of the keepers lived in houses on the shore, all in one row. On Sundays the families stood on the hill with flags, and the men on the rock looked through a telescope. There was a code for birth, for illness and for all is well. Most Sundays it was the last one.",
+    "Then came the radio, and the silence was over. Then came the helicopter, and a platform was built over the lamp. The change of the keepers now took ten minutes. It did not depend on the waves any more, only on the wind.",
+    {"kind":"photo","photo":"t_heli","caption":"A helicopter."},
+    "Electric light had been tried early. It was brighter, but it needed an engine, and the engine needed a man who understood it. For a long time oil was better. It was poorer in light and richer in patience.",
+    "In the end the same thing that made the work easier made it unnecessary. A sensor lights the lamp when it gets dark. If the bulb burns out, a second one swings into its place. If that burns out, a message goes to an office far away.",
+    "The last keepers left in the 1980s and 1990s. They cleaned the lens once more, though nobody had asked for it. They took down the curtains, because the lens doesn’t stand still any more, and the sun can’t find the lamp.",
+    "Ships don’t need the light much now. A small box on the bridge tells the captain where he is to within a few meters. But the box can fail, and it can be fooled, and so the lamps are still lit.",
+    "The rooms are empty. The bent beds were left behind, because they fit nowhere else."
+   ]
+  }
+ ],
+ "sources": {
+  "eddy": {"title":"Wikipedia: Eddystone Lighthouse","url":"https://en.wikipedia.org/wiki/Eddystone_Lighthouse","notes":[{"text":"Four different lighthouses have stood on this rock. The third one, by John Smeaton, was shaped like an oak trunk and built of stones that lock together."}]},
+  "bell": {"title":"Wikipedia: Bell Rock Lighthouse","url":"https://en.wikipedia.org/wiki/Bell_Rock_Lighthouse","notes":[{"text":"Built between 1807 and 1810 on a reef that lies above the water for only a few hours at low tide."}]},
+  "small": {"title":"Wikipedia: Smalls Lighthouse","url":"https://en.wikipedia.org/wiki/Smalls_Lighthouse","notes":[{"text":"After one of two keepers died around 1801, lighthouses in Britain were given three keepers."}]},
+  "lens": {"title":"Wikipedia: Fresnel lens","url":"https://en.wikipedia.org/wiki/Fresnel_lens","notes":[{"text":"Augustin Fresnel’s lens was first used in a lighthouse in 1823."}]}
+ },
+ "photos": {
+  "t_light": [1024,683],
+  "t_light_brick": [681,1024],
+  "t_light_sea": [1024,1024],
+  "t_storm": [1024,555],
+  "t_heli": [1024,768]
+ }
+}

@@ -94,7 +94,7 @@
   position: relative;
   height: 100%;
 }
-.core img {
+.core :is(img, canvas) {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -107,7 +107,7 @@
 .off {
   pointer-events: none;
 }
-/* the color of the link over the whole window, see fly in flight.js. One pixel more, so no light edge of the window shows around it */
+/* the color of the link over the whole window, see flyOpen in flight.js. One pixel more, so no light edge of the window shows around it */
 .skin {
   position: absolute;
   inset: -1px;
@@ -116,13 +116,21 @@
 }
 img.lent {
   opacity: 0 !important;
+}
+/* its place is as large as at rest from the first moment. The press uses scale and the growth transform, so both end here (bug 140) */
+img.lent,
+.reel:has(> .lent) {
   transform: none !important;
+  scale: none !important;
   transition: none !important;
+}
+.reel:has(> .lent) {
+  background: none;
 }
 .ref {
   transition:
     background-color 0.12s linear,
-    color 0.17s linear;
+    color 0.1s linear;
 }
 /* a window comes back to a link of the usual gray, only then the mouse over it counts again */
 .locked .ref:hover {
@@ -138,7 +146,7 @@ img.lent {
   visibility: hidden;
   animation: none !important;
 }
-/* long loading, see loading in core.js. The line stands in the middle of what is free, like everything that opens */
+/* long loading, see loading in core.js. The line stands in the middle of what is free, like everything that opens: it hangs at the lower end of a box without a width, half as high as the free area. The browser lays it out, and viewer.js watches the height of the box */
 #haze {
   z-index: 18;
   opacity: 0;
@@ -150,9 +158,11 @@ img.lent {
 }
 #load {
   position: fixed;
-  top: 50vh;
-  top: 50dvh;
+  top: 0;
   left: 50%;
+  width: 0;
+  height: 50vh;
+  height: 50dvh;
   z-index: 21;
   opacity: 0;
   visibility: hidden;
@@ -165,10 +175,10 @@ img.lent {
 #load i {
   font-style: normal; /* an i without letters still made the browser load the slanted font, 50 KB */
   position: absolute;
-  left: -66px;
-  top: -1px;
-  width: 132px;
-  height: 2px;
+  left: -80px;
+  bottom: -1.5px;
+  width: 160px;
+  height: 3px;
   background: var(--line);
 }
 #load i:after {

@@ -1,0 +1,39 @@
+{
+ "language": "en",
+ "title": "Numbers",
+ "words": "numbers",
+ "date": "2026-01-23",
+ "cover": {"photo":"t_calc","at":"50%"},
+ "chapters": [
+  {
+   "id": "big",
+   "title": "1 000 000 000",
+   "blocks": [
+    "A million seconds is eleven and a half days. A billion is almost 32 years.",
+    "Light goes [299 792 458 meters](^light) in one second. Here is a number without a gap: 3.14159265358979323846264338327950288419716939937510582097494459230781640628620899.",
+    {"kind":"bars","title":"How long light needs","rows":[["From the Moon",1.28,"1.3 seconds"],["From the Sun",499,"8 minutes 19 seconds"],["From Neptune",15000,"about 4 hours"]]}
+   ]
+  },
+  {
+   "id": "table",
+   "title": "A wide table",
+   "blocks": [
+    {"kind":"table","rows":[["Planet","Diameter, km","Day","Year","Moons","From the Sun, million km"],["Mercury","4 879","59 days","88 days","0","58"],["Venus","12 104","243 days","225 days","0","108"],["Earth","12 756","24 hours","365 days","1","150"],["Mars","6 792","25 hours","687 days","2","228"],["Jupiter","142 984","10 hours","12 years","more than 90","778"],["Saturn","120 536","11 hours","29 years","more than 200","1 432"],["Uranus","51 118","17 hours","84 years","about 30","2 867"],["Neptune","49 528","16 hours","165 years","16","4 515"]]}
+   ]
+  },
+  {
+   "id": "pi",
+   "title": "3.14",
+   "blocks": [
+    "The [most famous number](^pi) never ends and never repeats."
+   ]
+  }
+ ],
+ "sources": {
+  "pi": {"title":"Wikipedia: Pi","url":"https://en.wikipedia.org/wiki/Pi","notes":[{"text":"The first digits are 3.14159."}]},
+  "light": {"title":"Wikipedia: Speed of light","url":"https://en.wikipedia.org/wiki/Speed_of_light","notes":[{"text":"Exactly 299 792 458 meters per second."}]}
+ },
+ "photos": {
+  "t_calc": [1024,683]
+ }
+}

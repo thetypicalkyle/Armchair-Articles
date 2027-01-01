@@ -1,0 +1,9 @@
+# programs and files made automatically
+tools/
+node_modules/
+published/
+history/
+tests/changed/
+.claude/settings.local.json
+.DS_Store
+out/

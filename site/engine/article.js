@@ -1,116 +1,99 @@
-'use strict';
+/* builds an article from its data */
+import { kindOf } from './content.js';
+import { el, onNewWidth } from './core.js';
+import { chapter } from './state.js';
+import { escapeHtml, typography } from './text.js';
+import { buildBlock } from './blocks.js';
+export { buildArticle, fitArrows };
+
 /* layout: one centered column, a subheading stays above its part, a caption under its photo */
-const box = (c, ...L) => {
+const group = (c, ...L) => {
   const d = el('div', c);
   d.append(...L);
   return d;
 };
-function lay(a, L) {
+/* L = [kind, node] of every block */
+const layOut = (a, L) => {
   let h = null;
   for (let i = 0; i < L.length; i++) {
-    const x = L[i],
+    const [kind, n] = L[i],
       top = h ? [h] : [];
-    if (x.kind === 'h') {
-      h = x.n;
+    if (kind === 'heading') {
+      h = n;
       continue;
     }
     h = null;
-    if (x.kind === 'p') {
-      const P = [x.n];
-      while (L[i + 1]?.kind === 'p') P.push(L[++i].n);
-      a.append(box('row', ...top, box('run', ...P)));
-    } else if (x.n.tagName === 'FIGURE') {
-      x.n.prepend(...top);
-      x.n.classList.add('row');
-      a.append(x.n);
-    } else a.append(box('row', ...top, x.n));
+    if (kind === 'text') {
+      const P = [n];
+      while (L[i + 1]?.[0] === 'text') P.push(L[++i][1]);
+      a.append(group('row', ...top, group('run', ...P)));
+    } else if (n.tagName === 'FIGURE') {
+      n.prepend(...top);
+      n.classList.add('row');
+      a.append(n);
+    } else a.append(group('row', ...top, n));
   }
-}
-
-/* builds the chapters and the search index */
-const chapters = [],
-  idx = [],
-  norm = s => s.toLowerCase().replace(/ё/g, 'е');
-BOOK.forEach((c, no) => {
-  no++;
-  const a = el('article', 'ch'),
-    top = el('header', 'top'),
-    L = [];
-  a.id = c.id;
-  a.hidden = true;
-  top.append(el('p', 'no', `Chapter ${no}`), el('h1', '', typo(c.h)));
-  a.append(top);
-  const me = { id: c.id, was: c.was, no, h: c.h, a };
-  let subs = 0;
-  const put = (n, t, th, kind = 'f', ar = 1.6) => {
-    if (n !== top) L.push({ n, kind, ar, len: plain(t || '').length });
-    if (t) idx.push({ c: me, n, t: plain(t), k: norm(plain(t)), th, head: n === top || kind === 'h' });
-  };
-  put(top, c.h);
-  c.b.forEach((b, i) => {
-    if (typeof b === 'string') return put(el('p', '', md(b)), b, '', 'p');
-    if (b.h) {
-      const h = el('h2', '', typo(b.h).replace(/\u00a0(\S+)\u00a0/g, '\u00a0$1 '));
-      h.id = `${c.id}-${++subs}`;
-      return put(h, b.h, '', 'h');
-    }
-    if (b.img) {
-      const pv = c.b[i - 1],
-        nx = c.b[i + 1],
-        p = tiny(b.img);
-      if (b.side && pv?.img && pv.side) return;
-      if (b.side && nx?.img && nx.side)
-        return put(duo([b, nx]), b.cap + ' ' + nx.cap, p, 'f', Math.max(0.9, Math.min(ratio(b.img), ratio(nx.img))));
-      const f = el('figure');
-      f.append(img(b));
-      f.insertAdjacentHTML('beforeend', cap(b));
-      return put(f, b.cap, p, 'f', ratio(b.img));
-    }
-    if (b.video) return put(local(b), b.cap, tiny('p_' + b.video));
-    if (b.yt) return put(tube(b), b.cap, `https://i.ytimg.com/vi/${b.yt}/mqdefault.jpg`);
-    if (b.cmp) return put(compare(b), b.cap, tiny(b.cmp[1]), 'f', b.ar);
-    if (b.sim) return put(trial(b), b.cap);
-    if (b.bars) return put(bars(b), b.bars + ': ' + b.rows.map(r => r[0] + ' ' + r[2]).join(', '));
-    put(
-      table(b),
-      b.table
-        .slice(1)
-        .map(r => r.join(', '))
-        .join('; '),
-      '',
-      'x',
-    );
-  });
-  const lead = L.find(x => x.kind === 'p')?.n;
-  if (lead)
-    lead.innerHTML = lead.innerHTML.replace(
-      /^([^<\s])(?:\s|&nbsp;)?/,
-      (m, q) => `<span class="drop">${q}${m.length > 1 ? ' ' : ''}</span>`,
-    );
-  lay(a, L);
-  chapters.push(me);
-  main.append(a);
-});
+};
 /* the way to the next and the previous chapter */
-const arrow = (c, t, prev) =>
-  `<a class="${prev ? 'was' : ''}" href="#${c.id}" aria-label="${t}: ${c.h}"><b>${typo(c.h)}</b><i><svg viewBox="0 0 13 22" aria-hidden="true"><path d="M2 2l9 9l-9 9"/></svg></i></a>`;
-chapters.forEach((c, i) => {
-  const p = chapters[i - 1],
-    n = chapters[i + 1];
-  c.a.append(el('nav', 'next', (p ? arrow(p, 'Previous', true) : '') + (n ? arrow(n, 'Next') : '')));
-});
+const chapterArrow = (c, t, prev) =>
+  `<a class="${prev ? 'was' : ''}" href="#${c.id}" aria-label="${t}: ${escapeHtml(c.title)}"><b>${typography(c.title)}</b><i><svg viewBox="0 0 13 22" aria-hidden="true"><path d="M2 2l9 9l-9 9"/></svg></i></a>`;
+
+/* the chapters of an article: a = the chapter in the page, nodes = its blocks by their numbers in the data, heads = the names of its subheadings, way = its address */
+const buildArticle = article => {
+  const all = article.data.chapters.map((c, i) => {
+    const a = el('article', 'ch'),
+      top = el('header', 'top'),
+      heads = [];
+    a.id = c.id;
+    a.hidden = true;
+    top.append(el('p', 'no', `Chapter ${i + 1}`), el('h1', '', typography(c.title)));
+    a.append(top);
+    const nodes = c.blocks.map(b => {
+      const n = buildBlock(b, article.data);
+      if (kindOf(b) === 'heading') heads.push((n.id = `${c.id}-${heads.length + 1}`));
+      return n;
+    });
+    const lead = nodes[c.blocks.findIndex(b => kindOf(b) === 'text')];
+    if (lead)
+      lead.innerHTML = lead.innerHTML.replace(
+        /^([^<\s])(?:\s|&nbsp;)?/,
+        (m, q) => `<span class="drop">${q}${m.length > 1 ? ' ' : ''}</span>`,
+      );
+    layOut(
+      a,
+      nodes.map((n, k) => [kindOf(c.blocks[k]), n]),
+    );
+    return {
+      article,
+      id: c.id,
+      before: c.before,
+      no: i + 1,
+      title: c.title,
+      way: `${article.id}/#${c.id}`,
+      a,
+      nodes,
+      heads,
+    };
+  });
+  all.forEach((c, i) => {
+    const p = all[i - 1],
+      n = all[i + 1];
+    c.a.append(el('nav', 'next', (p ? chapterArrow(p, 'Previous', true) : '') + (n ? chapterArrow(n, 'Next') : '')));
+  });
+  return all;
+};
 
 /* arrow length follows the longest line of the title */
-const rule = () =>
-  cur?.a.querySelectorAll('.next b').forEach(b => {
+const fitArrows = () =>
+  chapter?.a.querySelectorAll('.next b').forEach(b => {
     b.style.setProperty('--w', '100vw');
     const r = document.createRange();
     r.selectNodeContents(b);
     b.style.setProperty('--w', Math.ceil(r.getBoundingClientRect().width) + 1 + 'px');
     b.parentNode.style.setProperty('--long', b.offsetWidth);
   });
-resized(() => rule());
+onNewWidth(() => fitArrows());
 /* the font arrives after the text, so the width is measured again, otherwise the title wraps */ document.fonts?.ready.then(
-  () => rule(),
+  () => fitArrows(),
 );
-document.fonts?.addEventListener?.('loadingdone', () => rule());
+document.fonts?.addEventListener?.('loadingdone', () => fitArrows());

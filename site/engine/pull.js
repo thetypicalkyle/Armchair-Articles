@@ -1,38 +1,67 @@
-'use strict';
-/* on a phone and an upright iPad search lies under the home page. It is pulled up with a finger: at first the page gives way slowly, and after some effort it snaps to search at once. Pulled down, search goes back. A tap on the two arrows does the same.
+/* on a phone and an upright iPad search lies under the home page. It is pulled up with a finger: at first the page gives way slowly, and after some effort it snaps to search at once. Pulled down, search goes back. A tap on the words at the lower edge does the same.
    Both pages, the title that shrinks into the logo and the strip behind it are animations that stand still. p says how far they are, 0 is home and 1 is search, and a spring or the finger moves p. So the motion can turn back at any point */
-const below = by('below'),
-  lure = by('lure'),
-  EFFORT = 110,
-  GIVE = 0.36,
-  arrows = [...below.children];
-let pass = null;
-/* the browser moves both pages and the strip itself, along a way that is known from start to end. Before, the code put them in place on every frame, and each time the keyboard or the page had something to do, the motion stumbled (bug 94). A finger is the only one that moves them step by step.
-   path(t) = how far the motion is after t milliseconds. It is a formula, so a motion can be stopped or turned at any moment from exactly where it is, with the speed it has */
-const pull1 = 14.5;
-const springPath = (p, v, goal) => {
-  const d = p - goal,
-    c = v + pull1 * d;
-  return t => goal + (d + (c * t) / 1000) * Math.exp((-pull1 * t) / 1000);
-};
-const build = (p, tap = false) => {
+import { bodyClass, byId, cover, el, find, handheld, onNewWidth, spot, view } from './core.js';
+import { chapter } from './state.js';
+import { chapterAt } from './address.js';
+import { calm, endTransition, lockScroll, setTransition, springPath, transition } from './motion.js';
+import { pauseVideos } from './video.js';
+import { flow } from './home.js';
+import { logoWords, openAddress, titleWords } from './route.js';
+import { logoBack, titleFlight, wordSpots } from './title.js';
+import { clamp } from './chapters.js';
+import { hideT, openSearch, placeSearch, results, searchCloses, searchOpens, showResults } from './search.js';
+export { lure, FULL_PULL, RESISTANCE, pulling, pullSearch, nudge };
+
+const below = byId('below'),
+  lure = byId('lure'),
+  FULL_PULL = 110,
+  RESISTANCE = 0.36;
+/* the words at the lower edge hang on the page like a thread: the page takes their middle along at once, and the farther from the middle, the later a letter follows. So they bend against the way of the finger, more the faster it goes, and get straight when it rests. --arc = how late a letter is, --bend = how far the page has run ahead of the ends, in pixels (home.css) */
+const LATE = 110,
+  MOST_BEND = 18;
+{
+  const letters = [...below.textContent];
+  below.replaceChildren(
+    ...letters.map((x, i) => {
+      const s = el('span');
+      s.textContent = x;
+      s.style.setProperty('--arc', ((2 * i) / (letters.length - 1) - 1).toFixed(3));
+      return s;
+    }),
+  );
+}
+const bendWords = y => below.style.setProperty('--bend', y.toFixed(2));
+let pulling = null;
+/* A phone opens the keyboard only for a field that gets the focus right in the tap or the swipe, and it moves the page to that field. So the focus first goes to an empty field that already stands in the right place, and to the real one when the page has arrived.
+   The very first keyboard is special: an iPhone loads it only then, and everything on the screen stands still for up to a second. That is most likely the stop in the middle of the first way down (bug 138). So the first time the field asks for no keyboard, and for the real one as soon as nothing moves any more */
+let keyboardWarm = false;
+const focusWaitingField = () => {
+    lure.inputMode = keyboardWarm ? '' : 'none';
+    lure.focus({ preventScroll: true });
+  },
+  focusSearchField = () => {
+    if (document.activeElement !== lure) return;
+    const go = () => document.activeElement === lure && find.focus({ preventScroll: true });
+    if (keyboardWarm) return go();
+    keyboardWarm = true;
+    lure.inputMode = '';
+    window.visualViewport?.addEventListener('resize', go, { once: true });
+    setTimeout(go, 1200);
+  };
+/* the browser moves both pages and the strip itself, along a way that is known from start to end. Before, the code put them in place on every frame, and each time the keyboard or the page had something to do, the motion stumbled (bug 94). A finger is the only one that moves them step by step. The way is a spring (motion.js) */
+const buildPull = p => {
   const H = innerHeight,
-    A = spots(WB);
-  clearTimeout(unspot);
-  clearTimeout(nudging);
-  digPit();
+    A = wordSpots(titleWords);
+  clearTimeout(hideT);
+  clearTimeout(nudgeT);
+  placeSearch();
   spot.className = 'over moving';
   spot.hidden = false;
-  const B = spots(WL);
-  page.add('sliding');
-  page.add('pulling');
-  const T = titleFlight(A, B, false),
-    /* the two arrows point the way: while the page goes up under the finger, they go down, as fast as the finger, and fade. The lower one is ahead. Back home they return the same way */
-    sinkArrow = far => p => ({
-      ...shift1(H * p * (1 + far)),
-      opacity: tap ? 1 : clamp(1 - (H * p * far) / 56, 0, 1).toFixed(3),
-    });
-  pass = {
+  const B = wordSpots(logoWords);
+  bodyClass.add('sliding');
+  bodyClass.add('pulling');
+  const T = titleFlight(A, B, false);
+  pulling = {
     p,
     goal: p,
     hand: false,
@@ -40,78 +69,76 @@ const build = (p, tap = false) => {
     draw: T.draw,
     extra: T.extra,
     moves: [
-      [cover, p => shift1(-H * p)],
-      [spot, p => shift1(H * (1 - p))],
-      [T.extra[0], p => shift1(T.lid(p))],
-      [arrows[0], sinkArrow(tap ? 0 : 1)],
-      [arrows[1], sinkArrow(tap ? 0 : 1.4)],
+      [cover, p => shiftBy(-H * p)],
+      [spot, p => shiftBy(H * (1 - p))],
+      [T.extra[0], p => shiftBy(T.lid(p))],
     ],
-    drop: [],
+    late: p,
     still: [],
     ride: [],
     path: null,
-    wait: 0,
-    frame: 0,
   };
-  lock();
-  pose(p);
-  move = {
+  lockScroll();
+  posePull(p);
+  drawFrames(pulling);
+  setTransition({
     goal: null,
     turn(h) {
-      if (whose(h)) {
-        land1();
-        route(h);
+      if (chapterAt(h)) {
+        landNow();
+        openAddress(h);
       }
     },
-  };
+  });
 };
-const shift1 = y => ({ transform: `translateY(${y.toFixed(2)}px)` });
+const shiftBy = y => ({ transform: `translateY(${y.toFixed(2)}px)` });
 /* one exact place, under a finger or where a motion was stopped */
-const pose = p => {
-  pass.p = p = clamp(p, 0, 1);
-  const L = pass.moves.map(([x, y]) => x.animate([y(p), y(p)], { duration: 1, fill: 'both' }));
+const posePull = p => {
+  pulling.p = p = clamp(p, 0, 1);
+  const L = pulling.moves.map(([x, y]) => x.animate([y(p), y(p)], { duration: 1, fill: 'both' }));
   L.forEach(a => a.pause());
-  pass.still.forEach(a => a.cancel());
-  pass.still = L;
-  pass.draw(p);
+  pulling.still.forEach(a => a.cancel());
+  pulling.still = L;
+  pulling.draw(p);
 };
-const since = P => (P.ride[0]?.currentTime ?? 0) - P.wait;
+const motionTime = P => P.ride[0]?.currentTime ?? 0;
+/* what the browser can't move by itself: the title, and the words at the edge. Once per frame, as long as the page is on its way, under a finger and alone */
+const drawFrames = (P, was = performance.now()) =>
+  requestAnimationFrame(now => {
+    if (pulling !== P) return;
+    if (P.path) P.draw((P.p = clamp(P.path(motionTime(P)), 0, 1)));
+    P.late += (P.p - P.late) * (1 - Math.exp(-Math.max(0, now - was) / LATE));
+    const ahead = (P.p - P.late) * P.H;
+    bendWords((MOST_BEND * ahead) / (Math.abs(ahead) + 40));
+    drawFrames(P, now);
+  });
 /* stops the motion where it is. The answer is its speed */
-const halt = () => {
-  const P = pass,
-    t = Math.max(0, since(P));
-  cancelAnimationFrame(P.frame);
+const stopMotion = () => {
+  const P = pulling,
+    t = motionTime(P);
   if (!P.path) return 0;
-  const v = since(P) > 0 ? ((P.path(t + 1) - P.path(t - 1)) / 2) * 1000 : 0;
-  pose(P.path(t));
+  const v = t > 0 ? ((P.path(t + 1) - P.path(t - 1)) / 2) * 1000 : 0;
+  posePull(P.path(t));
   P.ride.forEach(a => a.cancel());
   P.ride = [];
   P.path = null;
   return v;
 };
-const ride = (path, ms, wait = 0) => {
-  const P = pass,
+const playMotion = (path, ms) => {
+  const P = pulling,
     n = Math.ceil(ms / 16),
     L = Array.from({ length: n + 1 }, (_, k) => clamp(path((k * ms) / n), 0, 1));
   L[n] = P.goal;
   P.path = path;
-  P.wait = wait;
-  P.ride = P.moves.map(([x, y]) => x.animate(L.map(y), { duration: ms, delay: wait, easing: 'linear', fill: 'both' }));
-  P.ride[0].onfinish = () => pass === P && land1();
-  const follow = () => {
-    if (pass !== P || P.path !== path) return;
-    P.p = clamp(path(Math.max(0, since(P))), 0, 1);
-    P.draw(P.p);
-    P.frame = requestAnimationFrame(follow);
-  };
-  P.frame = requestAnimationFrame(follow);
+  P.ride = P.moves.map(([x, y]) => x.animate(L.map(y), { duration: ms, easing: 'linear', fill: 'both' }));
+  P.ride[0].onfinish = () => pulling === P && landNow();
 };
 /* the end: only the page that stays is left, everything stands where it stands without an animation */
-const land1 = () => {
-  const P = pass,
+const landNow = () => {
+  const P = pulling,
     home = P.goal === 0;
-  pass = null;
-  cancelAnimationFrame(P.frame);
+  pulling = null;
+  bendWords(0);
   spot.classList.remove('moving');
   if (home) {
     spot.hidden = true;
@@ -119,58 +146,49 @@ const land1 = () => {
     nudge();
   }
   logoBack();
-  [...P.ride, ...P.still, ...P.drop].forEach(a => a.cancel());
+  [...P.ride, ...P.still].forEach(a => a.cancel());
   P.extra.forEach(x => x.remove());
-  below.classList.remove('near');
-  page.remove('pulling');
-  lock();
-  done();
-  if (!home && document.activeElement === lure) find.focus({ preventScroll: true });
+  bodyClass.remove('pulling');
+  lockScroll();
+  endTransition();
+  if (!home) focusSearchField();
 };
 /* the device is turned on its side in the middle of the way: there search is no page under the home page, so the way ends at once where it was going. Before, its end came later and closed the search that had just been opened by the button (bug 131) */
-resized(() => {
-  if (!pass || touchy.matches) return;
-  pass.goal = +page.contains('seeking');
-  land1();
+onNewWidth(() => {
+  if (!pulling || handheld.matches) return;
+  pulling.goal = +bodyClass.contains('seeking');
+  landNow();
 });
-/* speed = of the finger. tap = the arrows were pressed: they run down at their own speed, one ahead of the other, and the page goes after them */
-const send = (goal, speed = 0, tap = false) => {
-  const v = halt() || speed;
-  pass.goal = goal;
-  pass.hand = false;
-  if (goal !== +page.contains('seeking'))
+/* speed = of the finger */
+const sendTo = (goal, speed = 0) => {
+  const v = stopMotion() || speed;
+  pulling.goal = goal;
+  pulling.hand = false;
+  if (goal !== +bodyClass.contains('seeking'))
     if (goal) {
-      arrive();
-      used();
-    } else depart();
-  if (tap)
-    pass.drop = arrows.map((x, i) =>
-      x.animate(
-        { translate: '0 52px', opacity: 0 },
-        { duration: 260, delay: i ? 0 : 50, easing: 'cubic-bezier(.35,0,.8,.7)', fill: 'forwards' },
-      ),
-    );
-  else if (!goal && pass.drop.length) turnBack(pass.drop);
-  ride(springPath(pass.p, v, goal), 640, tap ? 120 : 0);
+      searchOpens();
+      rememberPull();
+    } else searchCloses();
+  playMotion(springPath(pulling.p, v, goal), 640);
 };
-const quiet = () => {
+const dropFocus = () => {
   find.blur();
   lure.blur();
 };
-/* true = this file does it. A phone opens the keyboard only for a field that gets the focus right in the tap, and it moves the page to that field. So the focus first goes to an empty field that already stands in the right place, and to the real one when it has arrived */
-function lower(open, tap = false) {
-  if (cur || !touchy.matches || calm.matches || (move && !pass)) return false;
-  if (!pass) build(open ? 0 : 1, tap);
+/* true = this file does it */
+function pullSearch(open) {
+  if (chapter || !handheld.matches || calm.matches || (transition && !pulling)) return false;
+  if (!pulling) buildPull(open ? 0 : 1);
   if (open) {
-    hush();
+    pauseVideos();
     find.value = '';
-    look();
-    lure.focus({ preventScroll: true });
-  } else quiet();
-  send(+open, 0, tap);
+    showResults();
+    focusWaitingField();
+  } else dropFocus();
+  sendTo(+open);
   return true;
 }
-below.onclick = () => seek(true);
+below.onclick = () => openSearch();
 {
   let x0 = 0,
     y0 = 0,
@@ -180,21 +198,26 @@ below.onclick = () => seek(true);
     turn = 0,
     from = 0,
     snapped = false;
-  const near = () =>
-    below.classList.toggle('near', !!pass && !from && own && !snapped && pass.p * pass.H > EFFORT * GIVE * 0.7);
   const start = e => {
     own = null;
     snapped = false;
-    if (e.touches.length > 1 || cur || !touchy.matches || calm.matches || !view.hidden || (move && !pass)) {
+    if (
+      e.touches.length > 1 ||
+      chapter ||
+      !handheld.matches ||
+      calm.matches ||
+      !view.hidden ||
+      (transition && !pulling)
+    ) {
       own = false;
       return;
     }
     [x0, y0, t0] = [e.touches[0].clientX, e.touches[0].clientY, e.timeStamp];
-    from = page.contains('seeking') ? 1 : 0;
-    clearTimeout(nudging);
-    if (pass?.hint) {
-      pass.hint = false;
-      send(0);
+    from = bodyClass.contains('seeking') ? 1 : 0;
+    clearTimeout(nudgeT);
+    if (pulling?.hint) {
+      pulling.hint = false;
+      sendTo(0);
     }
   };
   const go1 = e => {
@@ -207,52 +230,53 @@ below.onclick = () => seek(true);
       if (d > 0 && Math.abs(dy) > Math.abs(dx) && e.cancelable) e.preventDefault();
       if (Math.hypot(dx, dy) < 7) return;
       own =
-        d > 0 && Math.abs(dy) > Math.abs(dx) * 1.2 && !flow.drag?.moved && !(from && res.scrollTop > 0) && e.cancelable;
+        d > 0 &&
+        Math.abs(dy) > Math.abs(dx) * 1.2 &&
+        !flow.drag?.moved &&
+        !(from && results.scrollTop > 0) &&
+        e.cancelable;
       if (!own) return;
-      if (!pass) build(from);
-      else if (pass.goal !== from) {
+      if (!pulling) buildPull(from);
+      else if (pulling.goal !== from) {
         own = false;
         return;
       }
       /* the keyboard starts to go at the first movement. When it left at the end of the pull, it came in the middle of the snap */
-      if (from) quiet();
-      halt();
-      pass.hand = true;
+      if (from) dropFocus();
+      stopMotion();
+      pulling.hand = true;
       flow.drag = null;
     }
     e.preventDefault();
-    if (snapped || !pass) return;
-    if (d > EFFORT) {
+    if (snapped || !pulling) return;
+    if (d > FULL_PULL) {
       snapped = true;
-      send(1 - from, (from ? -1 : 1) * 1.2);
-      near();
+      sendTo(1 - from, (from ? -1 : 1) * 1.2);
       return;
     }
     /* a finger tells its place more often than the screen can show it */
-    const o = (Math.max(0, d) * GIVE) / pass.H;
+    const o = (Math.max(0, d) * RESISTANCE) / pulling.H;
     at = from ? 1 - o : o;
     turn ||= requestAnimationFrame(() => {
       turn = 0;
-      if (!pass?.hand) return;
-      pose(at);
-      near();
+      if (!pulling?.hand) return;
+      posePull(at);
     });
   };
   const stop = e => {
     if (!own) return;
     own = null;
     if (snapped) {
-      if (!from) lure.focus({ preventScroll: true });
+      if (!from) focusWaitingField();
       return;
     }
-    if (!pass) return;
+    if (!pulling) return;
     const d = (from ? 1 : -1) * (e.changedTouches[0].clientY - y0),
       quick = e.type === 'touchend' && d > 45 && d / (e.timeStamp - t0) > 0.6;
     if (quick) {
-      send(1 - from);
-      if (!from) lure.focus({ preventScroll: true });
-    } else send(from);
-    near();
+      sendTo(1 - from);
+      if (!from) focusWaitingField();
+    } else sendTo(from);
   };
   for (const x of [cover, spot]) {
     x.addEventListener('touchstart', start, { passive: true });
@@ -262,8 +286,8 @@ below.onclick = () => seek(true);
   }
 }
 /* three seconds after the home page has opened it moves up a little and comes back, so it is seen that something lies below. Only until the reader has opened search once, and never under a finger */
-let nudging = 0;
-const used = () => {
+let nudgeT = 0;
+const rememberPull = () => {
     try {
       localStorage.pulled = 1;
     } catch {}
@@ -273,23 +297,23 @@ const used = () => {
     try {
       was = localStorage.pulled;
     } catch {}
-    clearTimeout(nudging);
-    if (was || cur || !touchy.matches || calm.matches) return;
-    nudging = setTimeout(() => {
+    clearTimeout(nudgeT);
+    if (was || chapter || !handheld.matches || calm.matches) return;
+    nudgeT = setTimeout(() => {
       if (
-        cur ||
-        !touchy.matches ||
-        move ||
-        pass ||
+        chapter ||
+        !handheld.matches ||
+        transition ||
+        pulling ||
         document.hidden ||
         !view.hidden ||
-        page.contains('seeking') ||
+        bodyClass.contains('seeking') ||
         document.querySelector('.pressed')
       )
         return;
-      build(0);
-      pass.hint = true;
-      const high = 34 / pass.H;
-      ride(t => high * Math.sin(Math.PI * Math.min(1, t / 1150)) ** 2, 1150);
+      buildPull(0);
+      pulling.hint = true;
+      const high = 34 / pulling.H;
+      playMotion(t => high * Math.sin(Math.PI * Math.min(1, t / 1150)) ** 2, 1150);
     }, 3000);
   };

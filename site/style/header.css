@@ -1,11 +1,24 @@
-/* Safari on an iPhone, an iPad and a Mac fills the place behind the clock and behind its own bars with one color as soon as a visible layer fixed to the screen lies four pixels from that edge and is at least nine tenths as wide or as high as the screen. It takes the color once and keeps it when the layer has long gone, and that was the strip that came back again and again (bugs 56, 65, 97, 110, 124). A layer narrower and lower than that, or one clearly taller than the screen, it leaves alone, and then the page itself is seen there. So no fixed layer of the site is that large: #mast and .strip are narrower and what they show goes past them on both sides, .words and #load are points, #view and #pan go far past the lower edge. A fixed layer can't draw behind the clock itself, Safari cuts it off there. Check 1.12 looks for such layers in the same way as Safari */
+/* Safari on an iPhone, an iPad and a Mac fills the place behind the clock and behind its own bars with one color as soon as a visible layer fixed to the screen lies four pixels from that edge and is at least nine tenths as wide or as high as the screen. It takes the color once and keeps it when the layer has long gone, and that was the strip that came back again and again (bugs 56, 65, 97, 110, 124). A layer narrower and lower than that, or one clearly taller than the screen, it leaves alone, and then the page itself is seen there. So no fixed layer of the site is that large: #mast and .strip are narrower and what they show goes past them on both sides, .words and #load are points, #view and #pan go far past the lower edge. Check 1.12 looks for such layers in the same way as Safari.
+   What the site itself shows behind the clock is a part of the header and comes and goes with it (bug 132). Safari cuts a fixed or sticky layer off at the edge of the page, but only one that lies right on the page. Inside another layer it isn't cut (viewportConstrainedSublayers in RenderLayerCompositor.cpp). #hood is that layer, as long as the page and empty. #room keeps the place of the header in the page */
+#hood {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  pointer-events: none;
+  will-change: opacity;
+}
+#room {
+  height: var(--mast);
+}
+.front #room {
+  display: none;
+}
 /* header: the logo in the center, the big title of the home page shrinks into it. #mast only keeps the place at the top and never moves, .head inside it moves. An iPhone keeps the place of such a layer by itself while a finger scrolls, and a motion of the same layer got lost there */
 #mast {
   position: sticky;
   top: 0;
   width: 80%;
   margin: 0 10%;
-  z-index: 6;
   height: var(--mast);
   pointer-events: none;
 }
@@ -20,6 +33,25 @@
   background: var(--paper);
   pointer-events: auto;
   will-change: transform;
+}
+/* the header goes on behind the clock of an iPhone */
+@supports (-webkit-touch-callout: none) {
+  :root {
+    --over: 80px;
+  }
+  .head,
+  .strip {
+    transform: translateY(0);
+  }
+  .head:before {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 100%;
+    height: var(--over);
+    background: inherit;
+  }
 }
 #mast a {
   color: inherit;
@@ -55,6 +87,17 @@
   font-size: 31px;
   white-space: nowrap;
 }
+/* the thinnest line of a letter is as thick as one pixel of the screen, or it can only be drawn gray, and the whole logo looks blurred (bug 147). A phone and a MacBook have smaller pixels, there it is so already */
+@media (max-resolution: 1.35dppx) {
+  #logo {
+    --bold: 16;
+  }
+}
+@media (max-resolution: 1.15dppx) {
+  #logo {
+    --bold: 20;
+  }
+}
 #logo span,
 #cover h1 span {
   display: inline-block;
@@ -88,7 +131,7 @@
 .strip:before {
   content: '';
   position: absolute;
-  inset: 0 -12.5%;
+  inset: calc(var(--over, 0px) * -1) -12.5% 0;
   background: var(--paper);
 }
 /* a page frozen for a transition. The extra space under it lets it stand at the very end of the text without a shift */

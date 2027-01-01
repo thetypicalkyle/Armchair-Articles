@@ -92,7 +92,7 @@
   transition: opacity var(--grow);
   pointer-events: none;
 }
-/* under a finger the outline comes in the same time as the growth and the tilt (tick in home.js) */
+/* under a finger the outline comes in the same time as the growth and the tilt (shelfFrame in home.js) */
 .handy .flap.hot img,
 .handy .flap.hot:after {
   transition-duration: 0.14s;
@@ -102,30 +102,24 @@
   opacity: 1;
 }
 /* phone and upright iPad: search lies under this page (pull.js) */
+/* quiet words at the lower edge say that the page goes on below. They hang on the page and bend with its speed (pull.js) */
 #below {
   display: none;
   position: absolute;
   left: 50%;
-  bottom: max(3px, env(safe-area-inset-bottom));
-  padding: 4px 24px 8px;
+  bottom: 0;
+  height: 46px;
+  padding: 0 20px;
   translate: -50% 0;
+  white-space: pre;
+  font: 400 var(--s2)/46px var(--sans);
+  letter-spacing: 0.02em;
   color: var(--mut);
 }
-#below svg {
-  display: block;
-  width: 24px;
-  height: 24px;
-}
-#below svg + svg {
-  margin-top: -14px;
-}
-#below.near {
-  color: var(--ink);
-}
-/* on the way to search the arrows go down past the edge of this page, over the one that comes (pull.js) */
-.pulling #cover {
-  overflow: clip visible;
-  z-index: 6;
+#below span {
+  display: inline-block;
+  transform: translateY(calc(var(--bend, 0) * var(--arc) * var(--arc) * 1px))
+    rotate(calc(var(--bend, 0) * var(--arc) * 1.6deg));
 }
 .handy #cover {
   will-change: transform;

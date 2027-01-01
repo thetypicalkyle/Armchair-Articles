@@ -1,0 +1,50 @@
+{
+ "language": "en",
+ "title": "Try It Yourself",
+ "words": "try it yourself",
+ "date": "2025-10-04",
+ "cover": {"photo":"n_dsn","at":"40%"},
+ "chapters": [
+  {
+   "id": "light",
+   "title": "Light",
+   "blocks": [
+    {"kind":"experiment","experiment":"exposure","caption":"How long the camera looks."},
+    {"kind":"experiment","experiment":"shadows","caption":"One sun or two lamps."},
+    {"kind":"experiment","experiment":"ping","caption":"A beam to the Moon and back."}
+   ]
+  },
+  {
+   "id": "motion",
+   "title": "Motion",
+   "blocks": [
+    {"kind":"experiment","experiment":"fall","caption":"A ball on the Earth and on the Moon."},
+    {"kind":"experiment","experiment":"parallax","caption":"Near and far."}
+   ]
+  },
+  {
+   "id": "compare",
+   "title": "Before and after",
+   "blocks": [
+    {"kind":"compare","photos":["mountA","mountB"],"labels":["With","Without"],"ratio":1.075521,"caption":"The same hills."},
+    {"kind":"compare","photos":["flagA2","flagB2"],"labels":["Hand up","Hand down"],"ratio":1.0375,"caption":"The flag stands still."},
+    {"kind":"compare","photos":["art193","art192"],"labels":["Short","Long"],"ratio":1.499118,"caption":"Two times of exposure."},
+    {"kind":"compare","photos":["kaguya","apollo15"],"labels":["Map","Photo"],"ratio":1.336478,"caption":"A mountain on the Moon."}
+   ]
+  }
+ ],
+ "sources": {
+
+ },
+ "photos": {
+  "n_dsn": [1371,1300],
+  "mountA": [1652,1536],
+  "mountB": [1652,1536],
+  "flagA2": [1660,1600],
+  "flagB2": [1660,1600],
+  "art193": [1700,1134],
+  "art192": [1700,1134],
+  "kaguya": [1700,1272],
+  "apollo15": [1700,1272]
+ }
+}

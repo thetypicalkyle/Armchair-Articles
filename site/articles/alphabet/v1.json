@@ -1,0 +1,266 @@
+{
+ "language": "en",
+ "title": "An Alphabet of Everyday Things",
+ "words": "an alphabet of everyday things",
+ "date": "2026-09-14",
+ "cover": {"photo":"t_keys","at":"60%"},
+ "chapters": [
+  {
+   "id": "anchor",
+   "title": "Anchor",
+   "blocks": [
+    "[An anchor](^anchor) doesn’t hold a ship by its weight. It digs into the bottom, and the long heavy chain keeps the pull flat.",
+    {"kind":"photo","photo":"t_harbor","caption":"Boats in a harbor."},
+    "When the ship moves right above it, the anchor comes out by itself."
+   ]
+  },
+  {
+   "id": "button",
+   "title": "Button",
+   "blocks": [
+    "[Buttons are](^button) thousands of years old, but for most of that time they were only an ornament. The buttonhole came to Europe in the 13th century.",
+    "Clothes became tight, and tailors became important."
+   ]
+  },
+  {
+   "id": "candle",
+   "title": "Candle",
+   "blocks": [
+    "[What burns](^candle) in a candle is not the wick and not the solid wax, but the vapor of the wax.",
+    "Blow the candle out and hold a match to the white smoke: the flame jumps back down to the wick."
+   ]
+  },
+  {
+   "id": "door",
+   "title": "Door",
+   "blocks": [
+    "[A door](^door) handle sits far from the hinges for a reason. Push a door close to its hinges and you need several times more strength.",
+    {"kind":"photo","photo":"t_door","caption":"An old door with a ring."},
+    "The same rule moves a seesaw and a wrench."
+   ]
+  },
+  {
+   "id": "egg",
+   "title": "Egg",
+   "blocks": [
+    "[An egg](^egg) stands a surprising weight along its long side and breaks easily from a small sharp blow.",
+    "That is right for its work: a hen can sit on it and a chick can get out."
+   ]
+  },
+  {
+   "id": "fork",
+   "title": "Fork",
+   "blocks": [
+    "[In Europe](^fork) the fork was long thought to be vain and a little sinful. God had given people fingers.",
+    "It came to most tables only in the 17th and 18th centuries."
+   ]
+  },
+  {
+   "id": "glass",
+   "title": "Glass",
+   "blocks": [
+    "[Old windows](^glass) are thicker at the bottom, and many people believe that the glass has flowed down. It hasn’t.",
+    {"kind":"photo","photo":"t_glass","caption":"Broken glass."},
+    "Panes were uneven from the start, and the workers put the heavy edge down."
+   ]
+  },
+  {
+   "id": "hammer",
+   "title": "Hammer",
+   "blocks": [
+    "[The handle](^hammer) does the work. It lets the head gather speed over a long way and give it back in a moment.",
+    "Hold it at the end and not in the middle."
+   ]
+  },
+  {
+   "id": "ink",
+   "title": "Ink",
+   "blocks": [
+    "[For more](^ink) than a thousand years Europe wrote with ink made of oak galls and iron salt.",
+    "It goes on pale and gets dark in the air, and with time it eats through the paper."
+   ]
+  },
+  {
+   "id": "jar",
+   "title": "Jar",
+   "blocks": [
+    "[Food in](^jar) jars began with a prize that the French government offered for feeding an army.",
+    {"kind":"photo","photo":"t_jars","caption":"Jars."},
+    "Nicolas Appert won it in 1810. Why it worked, nobody knew until Pasteur."
+   ]
+  },
+  {
+   "id": "key",
+   "title": "Key",
+   "blocks": [
+    "[A flat](^key) key lifts small pins to exactly the right height. Linus Yale made the lock popular in the 1860s, the idea is from ancient Egypt.",
+    "Egyptian keys were made of wood and as long as an arm."
+   ]
+  },
+  {
+   "id": "lamp",
+   "title": "Lamp",
+   "blocks": [
+    "[An old](^lamp) bulb turned about five percent of its energy into light. The rest was heat.",
+    "A diode lamp gives the same light for about an eighth of the power."
+   ]
+  },
+  {
+   "id": "mirror",
+   "title": "Mirror",
+   "blocks": [
+    "[A mirror](^mirror) doesn’t swap left and right. It swaps front and back.",
+    {"kind":"photo","photo":"t_mirror","caption":"What is behind is seen in front."},
+    "Point to the north, and your reflection points to the north too."
+   ]
+  },
+  {
+   "id": "needle",
+   "title": "Needle",
+   "blocks": [
+    "[The oldest](^needle) needles with an eye are about 40 000 years old and made of bone.",
+    "With them people could sew warm clothes and go to cold places."
+   ]
+  },
+  {
+   "id": "oven",
+   "title": "Oven",
+   "blocks": [
+    "[A pizza](^oven) oven is dome shaped so the heat comes back from the roof.",
+    "At 450 degrees a pizza needs about a minute and a half."
+   ]
+  },
+  {
+   "id": "pencil",
+   "title": "Pencil",
+   "blocks": [
+    "[There is](^pencil) no lead in a pencil and never was. It is graphite mixed with clay.",
+    {"kind":"photo","photo":"t_pencils","caption":"Pencils."},
+    "More clay makes it harder and paler."
+   ]
+  },
+  {
+   "id": "quilt",
+   "title": "Quilt",
+   "blocks": [
+    "[A quilt](^quilt) is not warm. It is you who are warm, and the quilt keeps the air around you still.",
+    "That is why a wet or flat one doesn’t help."
+   ]
+  },
+  {
+   "id": "rope",
+   "title": "Rope",
+   "blocks": [
+    "[A rope](^rope) is stronger than its threads because each one is held by all the others.",
+    "The strands are twisted against each other, so the rope can’t come apart."
+   ]
+  },
+  {
+   "id": "soap",
+   "title": "Soap",
+   "blocks": [
+    "[One end](^soap) of a soap molecule holds on to water, the other to fat.",
+    {"kind":"photo","photo":"t_soap","caption":"Soap."},
+    "So the water takes along what it could not touch before."
+   ]
+  },
+  {
+   "id": "table",
+   "title": "Table",
+   "blocks": [
+    "[A table](^table) with three legs never rocks. A table with four does, on every uneven floor.",
+    "Turn it slowly: within a quarter of a turn there is usually a place where it stands."
+   ]
+  },
+  {
+   "id": "umbrella",
+   "title": "Umbrella",
+   "blocks": [
+    "[For centuries](^umbrella) it was carried against the sun, and its name still says so: umbra is Latin for shade.",
+    "Jonas Hanway carried one in the London rain around 1750, and people laughed."
+   ]
+  },
+  {
+   "id": "valve",
+   "title": "Valve",
+   "blocks": [
+    "[A bicycle](^valve) valve is held shut by the air it keeps in.",
+    {"kind":"photo","photo":"t_wheels","caption":"Bicycles."},
+    "The harder the tire, the tighter it closes."
+   ]
+  },
+  {
+   "id": "wheel",
+   "title": "Wheel",
+   "blocks": [
+    "[The wheel](^wheel) is younger than the plow, the flute and the boat.",
+    "It needed two hard things first: a smooth axle and a road."
+   ]
+  },
+  {
+   "id": "xylophone",
+   "title": "Xylophone",
+   "blocks": [
+    "[The pitch](^xylophone) of a bar depends on its length, but not evenly: half as long sounds four times as high.",
+    "So the bars get shorter only slowly."
+   ]
+  },
+  {
+   "id": "yeast",
+   "title": "Yeast",
+   "blocks": [
+    "[Yeast is](^yeast) alive. It eats sugar and gives off gas, and that is what lifts bread.",
+    {"kind":"photo","photo":"t_dough","caption":"Dough before the oven."},
+    "In the oven it dies and the holes stay."
+   ]
+  },
+  {
+   "id": "zipper",
+   "title": "Zipper",
+   "blocks": [
+    "[The first](^zipper) zippers opened by themselves. It took about twenty years to make one that held.",
+    "The name was invented for rubber boots in 1923."
+   ]
+  }
+ ],
+ "sources": {
+  "anchor": {"title":"Wikipedia: Anchor","url":"https://en.wikipedia.org/wiki/Anchor","notes":[{"text":"What is known about this thing, with its history: anchor."}]},
+  "button": {"title":"Wikipedia: Button","url":"https://en.wikipedia.org/wiki/Button","notes":[{"text":"What is known about this thing, with its history: button."}]},
+  "candle": {"title":"Wikipedia: Candle","url":"https://en.wikipedia.org/wiki/Candle","notes":[{"text":"What is known about this thing, with its history: candle."}]},
+  "door": {"title":"Wikipedia: Door","url":"https://en.wikipedia.org/wiki/Door","notes":[{"text":"What is known about this thing, with its history: door."}]},
+  "egg": {"title":"Wikipedia: Egg","url":"https://en.wikipedia.org/wiki/Egg","notes":[{"text":"What is known about this thing, with its history: egg."}]},
+  "fork": {"title":"Wikipedia: Fork","url":"https://en.wikipedia.org/wiki/Fork","notes":[{"text":"What is known about this thing, with its history: fork."}]},
+  "glass": {"title":"Wikipedia: Glass","url":"https://en.wikipedia.org/wiki/Glass","notes":[{"text":"What is known about this thing, with its history: glass."}]},
+  "hammer": {"title":"Wikipedia: Hammer","url":"https://en.wikipedia.org/wiki/Hammer","notes":[{"text":"What is known about this thing, with its history: hammer."}]},
+  "ink": {"title":"Wikipedia: Iron gall ink","url":"https://en.wikipedia.org/wiki/Iron_gall_ink","notes":[{"text":"What is known about this thing, with its history: ink."}]},
+  "jar": {"title":"Wikipedia: Canning","url":"https://en.wikipedia.org/wiki/Canning","notes":[{"text":"What is known about this thing, with its history: jar."}]},
+  "key": {"title":"Wikipedia: Pin tumbler lock","url":"https://en.wikipedia.org/wiki/Pin_tumbler_lock","notes":[{"text":"What is known about this thing, with its history: key."}]},
+  "lamp": {"title":"Wikipedia: Incandescent light bulb","url":"https://en.wikipedia.org/wiki/Incandescent_light_bulb","notes":[{"text":"What is known about this thing, with its history: lamp."}]},
+  "mirror": {"title":"Wikipedia: Mirror","url":"https://en.wikipedia.org/wiki/Mirror","notes":[{"text":"What is known about this thing, with its history: mirror."}]},
+  "needle": {"title":"Wikipedia: Needle","url":"https://en.wikipedia.org/wiki/Needle","notes":[{"text":"What is known about this thing, with its history: needle."}]},
+  "oven": {"title":"Wikipedia: Oven","url":"https://en.wikipedia.org/wiki/Oven","notes":[{"text":"What is known about this thing, with its history: oven."}]},
+  "pencil": {"title":"Wikipedia: Pencil","url":"https://en.wikipedia.org/wiki/Pencil","notes":[{"text":"What is known about this thing, with its history: pencil."}]},
+  "quilt": {"title":"Wikipedia: Quilt","url":"https://en.wikipedia.org/wiki/Quilt","notes":[{"text":"What is known about this thing, with its history: quilt."}]},
+  "rope": {"title":"Wikipedia: Rope","url":"https://en.wikipedia.org/wiki/Rope","notes":[{"text":"What is known about this thing, with its history: rope."}]},
+  "soap": {"title":"Wikipedia: Soap","url":"https://en.wikipedia.org/wiki/Soap","notes":[{"text":"What is known about this thing, with its history: soap."}]},
+  "table": {"title":"Wikipedia: Table","url":"https://en.wikipedia.org/wiki/Table","notes":[{"text":"What is known about this thing, with its history: table."}]},
+  "umbrella": {"title":"Wikipedia: Umbrella","url":"https://en.wikipedia.org/wiki/Umbrella","notes":[{"text":"What is known about this thing, with its history: umbrella."}]},
+  "valve": {"title":"Wikipedia: Schrader valve","url":"https://en.wikipedia.org/wiki/Schrader_valve","notes":[{"text":"What is known about this thing, with its history: valve."}]},
+  "wheel": {"title":"Wikipedia: Wheel","url":"https://en.wikipedia.org/wiki/Wheel","notes":[{"text":"What is known about this thing, with its history: wheel."}]},
+  "xylophone": {"title":"Wikipedia: Xylophone","url":"https://en.wikipedia.org/wiki/Xylophone","notes":[{"text":"What is known about this thing, with its history: xylophone."}]},
+  "yeast": {"title":"Wikipedia: Yeast","url":"https://en.wikipedia.org/wiki/Yeast","notes":[{"text":"What is known about this thing, with its history: yeast."}]},
+  "zipper": {"title":"Wikipedia: Zipper","url":"https://en.wikipedia.org/wiki/Zipper","notes":[{"text":"What is known about this thing, with its history: zipper."}]}
+ },
+ "photos": {
+  "t_keys": [1024,768],
+  "t_harbor": [1024,535],
+  "t_door": [1024,606],
+  "t_glass": [1024,683],
+  "t_jars": [1024,768],
+  "t_mirror": [1024,678],
+  "t_pencils": [1024,678],
+  "t_soap": [1024,683],
+  "t_wheels": [1024,1024],
+  "t_dough": [1024,768]
+ }
+}

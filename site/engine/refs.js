@@ -1,52 +1,63 @@
-'use strict';
 /* what opens from a link in the text: a note, a photo or a video of the source */
+import { el, isDrawn, keepTrying, nap, photoUrl, whenDecoded } from './core.js';
+import { article, source } from './state.js';
+import { startWhenDrawn } from './motion.js';
+import { holdPressed } from './wait.js';
+import { deepLink, noteFor, siteName, sourceKind } from './links.js';
+import { escapeHtml, typography } from './text.js';
+import { flyOpen } from './flight.js';
+import { centerViewer, closeButton, closing, fillViewer, lendPhoto, shadeTop, stage, whenShut } from './viewer.js';
+import { photoFrame, revealPhoto, sayPhotoFailed, setPhotoSize, whenLoaded } from './photos.js';
+import { nearScreen, players, youtubePlayer } from './video.js';
+export { sourceLine, photoAddress, openSource };
+
 /* under everything that opens: a quiet underlined line to the source. It doesn't look like the links in the text and says what it does */
-const out = (k, n) =>
-  `<span class="credit"><a class="open" href="${deep(k, n)}" target="_blank" rel="noopener">Open ${host(S[k][1])}${n?.p ? ', page\u00a0' + n.p : ''}</a></span>`;
+const sourceLine = (s, n) =>
+  `<span class="credit"><a class="open" href="${deepLink(s, n)}" target="_blank" rel="noopener">Open ${siteName(s.url)}${n?.page ? ', page\u00a0' + n.page : ''}</a></span>`;
 /* note: a sheet with what exactly the source says and a page cutout. It is as high as its text, a long one scrolls inside. The line to the source stands under it, like under a photo */
-const sheet = (k, from) => {
-  const n = note(k, from.textContent) || { t: '' },
+const openNote = (s, from) => {
+  const n = noteFor(s, from.textContent) || { text: '' },
+    [w, h] = article.data.photos[n.photo] || [],
     a = el(
       'article',
       'note',
-      `<div class="read" tabindex="-1"><h3>${typo(S[k][0])}</h3>${n.t
+      `<div class="read" tabindex="-1"><h3>${typography(s.title)}</h3>${n.text
         .split('\n')
         .filter(Boolean)
         .map(p =>
           p[0] === '>'
-            ? `<blockquote><p>${typo(p.slice(1).split(' | ')[0].trim())}</p>${p.includes(' | ') ? `<p lang="en">${p.split(' | ')[1].trim()}</p>` : ''}</blockquote>`
-            : `<p>${typo(p)}</p>`,
+            ? `<blockquote><p>${typography(p.slice(1).split(' | ')[0].trim())}</p>${p.includes(' | ') ? `<p lang="en">${escapeHtml(p.split(' | ')[1].trim())}</p>` : ''}</blockquote>`
+            : `<p>${typography(p)}</p>`,
         )
         .join(
           '',
-        )}${n.img ? `<img src="${full(n.img)}" width="${n.r[0]}" height="${n.r[1]}" decoding="sync" alt="">` : ''}</div>`,
+        )}${n.photo ? `<img src="${photoUrl(n.photo)}" width="${w}" height="${h}" decoding="sync" alt="">` : ''}</div>`,
     );
-  a.lang = 'ru';
-  show(a, out(k, n), from);
-  seat();
+  a.lang = article.language;
+  fillViewer(a, sourceLine(s, n), from);
+  centerViewer();
   const cutout = a.querySelector('img');
-  if (!cutout || drawn(cutout)) return grow(a, from);
+  if (!cutout || isDrawn(cutout)) return growOpen(a, from);
   stage.className = 'wait';
-  decoded([cutout], 1500).then(() => {
-    if (a.isConnected && !gone) grow(a, from);
+  whenDecoded([cutout], 1500).then(() => {
+    if (a.isConnected && !closing) growOpen(a, from);
   });
 };
 
-const grow = (x, from) => {
+const growOpen = (x, from) => {
   shadeTop(true);
-  const L = fly(x, from, false, cross);
+  const L = flyOpen(x, from, false, closeButton);
   if (L) {
-    poised(L);
-    lend(from);
+    startWhenDrawn(L);
+    lendPhoto(from);
   }
-  hold(null);
+  holdPressed(null);
   stage.className = L ? 'flown' : 'up';
 };
 /* photo from another site: the address of the picture itself is looked up once */
-const found = {},
-  locate = k =>
-    (found[k] ??= (async () => {
-      const u = S[k][1];
+const photoAddresses = {},
+  photoAddress = u =>
+    (photoAddresses[u] ??= (async () => {
       if (u.includes('commons.')) return u.replace('/wiki/File:', '/wiki/Special:FilePath/') + '?width=1920';
       if (u.includes('images-assets')) return u.replace('~orig', '~large');
       const L = (
@@ -58,42 +69,45 @@ const found = {},
         L.find(x => /\.jpg/i.test(x))
       ).replace('http:', 'https:');
     })().catch(e => {
-      delete found[k];
+      delete photoAddresses[u];
       throw e;
     }));
-async function openRef(k, from) {
-  if (gone) return whenShut(() => openRef(k, from));
-  const [t, u] = S[k];
-  if (!here(k)) return sheet(k, from);
-  if (kind(k) === 'yt') {
-    const q = new URL(u).searchParams,
-      f = tube({ yt: q.get('v'), from: parseInt(q.get('t')) || 0, to: 1e9, raw: typo(t) + out(k) });
-    show(f, '', from, () => {
+async function openSource(k, from) {
+  if (closing) return whenShut(() => openSource(k, from));
+  const s = source(k),
+    kind = sourceKind(s);
+  if (kind === 'page') return openNote(s, from);
+  if (kind === 'youtube') {
+    const q = new URL(s.url).searchParams,
+      f = youtubePlayer(
+        { id: q.get('v'), from: parseInt(q.get('t')) || 0, to: 1e9, shape: s.shape },
+        typography(s.title) + sourceLine(s),
+      );
+    fillViewer(f, '', from, () => {
       f.me.pause();
-      near.unobserve(f);
+      nearScreen.unobserve(f);
       players.splice(players.indexOf(f.me), 1);
       setTimeout(f.me.drop, 600); /* after the window has closed */
     });
-    grow(f, from);
+    growOpen(f, from);
     /* the player is heavy to load, so it starts after the window has opened */ return setTimeout(
       () => f.isConnected && f.seen(true),
       440,
     );
   }
-  const i = frame(t, from, out(k)),
-    fail = () => {
-      if (!i.isConnected || gone) return;
-      i.closest('.pic').remove();
-      stage.className = 'up';
-      stage.prepend(el('p', '', 'The photo did not load. It can be opened on the source website.'));
-      seat();
-    };
-  try {
-    i.src = await locate(k);
-    await i.decode();
-    size(i.closest('.pic'), i.naturalWidth, i.naturalHeight);
-    reveal(i, from);
-  } catch {
-    fail();
-  }
+  const i = keepTrying(new Image()),
+    o = photoFrame(s.title, from, sourceLine(s), i);
+  i.alt = s.title;
+  i.decoding = 'sync';
+  const ok = await photoAddress(s.url)
+    .then(u => {
+      i.src = u;
+      return whenLoaded(i);
+    })
+    .catch(() => false);
+  if (!o.isConnected || closing) return;
+  if (!ok) return sayPhotoFailed(o);
+  await Promise.race([i.decode().catch(() => {}), nap(600)]);
+  setPhotoSize(o, i.naturalWidth, i.naturalHeight);
+  revealPhoto(o, from);
 }

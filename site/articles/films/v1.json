@@ -1,0 +1,75 @@
+{
+ "language": "en",
+ "title": "Ten Films from the Moon",
+ "words": "ten films from the moon",
+ "date": "2026-05-19",
+ "cover": {"photo":"rover","at":"30%"},
+ "chapters": [
+  {
+   "id": "up",
+   "title": "Up",
+   "blocks": [
+    {"kind":"video","video":"launch","caption":"Apollo 11 leaves, 16 July 1969."},
+    "The rocket is 110 meters high and moves slowly at first.",
+    {"kind":"video","video":"liftoff","from":6,"caption":"Apollo 17 leaves the Moon, 14 December 1972."},
+    "Here there is no fire to see and no smoke."
+   ]
+  },
+  {
+   "id": "down",
+   "title": "Down",
+   "blocks": [
+    {"kind":"video","video":"approach","caption":"The landing of Apollo 11, the film and a map."},
+    {"kind":"video","video":"step2","caption":"The first step."},
+    "The pictures [came to Earth live](^tv).",
+    {"kind":"video","video":"flagtv","caption":"The flag."}
+   ]
+  },
+  {
+   "id": "around",
+   "title": "Around",
+   "blocks": [
+    {"kind":"video","video":"drive","caption":"[The car](^rover) throws dust, and the dust falls at once."},
+    {"kind":"video","video":"hammer2","caption":"[A hammer and a feather](^feather)."},
+    {"kind":"video","video":"walk","caption":"Back on the ship."},
+    {"kind":"video","video":"artemis","caption":"Artemis II, April 2026."}
+   ]
+  },
+  {
+   "id": "old",
+   "title": "Old newsreels",
+   "blocks": [
+    {"kind":"youtube","id":"ONmwIdHCySQ","from":31,"to":76,"shape":"4:3","caption":"Newsreel, December 1957. The old 4:3 shape."},
+    {"kind":"youtube","id":"9iavKBdPo4U","from":1010,"to":1110,"caption":"A restored Apollo computer. The wide shape."},
+    {"kind":"youtube","id":"lIk9sP9pEPM","from":4,"to":96,"shape":"4:3","caption":"Newsreel, 1967."}
+   ]
+  },
+  {
+   "id": "elsewhere",
+   "title": "Films that can’t play here",
+   "blocks": [
+    "Apollo 10½: A Space Age Childhood. Richard Linklater, 2022.",
+    "First Man. Damien Chazelle, 2018. A card without a picture..",
+    "A page with a very long name that goes on and on, because pages on the internet often have such names. NASA.",
+    "Sound alone: the first step."
+   ]
+  }
+ ],
+ "sources": {
+  "tv": {"title":"Wikipedia: Apollo TV camera","url":"https://en.wikipedia.org/wiki/Apollo_TV_camera","notes":[{"text":"How the pictures were sent from the Moon."}]},
+  "rover": {"title":"Wikipedia: Lunar Roving Vehicle","url":"https://en.wikipedia.org/wiki/Lunar_Roving_Vehicle","notes":[{"text":"The car was used on the last three Apollo expeditions."}]},
+  "feather": {"title":"Wikipedia: David Scott","url":"https://en.wikipedia.org/wiki/David_Scott","notes":[{"text":"He dropped a hammer and a feather on the Moon on 2 August 1971."}]}
+ },
+ "photos": {
+  "rover": [1041,710],
+  "p_launch": [480,270],
+  "p_liftoff": [480,352],
+  "p_approach": [480,360],
+  "p_step2": [480,270],
+  "p_flagtv": [480,350],
+  "p_drive": [480,352],
+  "p_hammer2": [480,320],
+  "p_walk": [480,270],
+  "p_artemis": [480,270]
+ }
+}

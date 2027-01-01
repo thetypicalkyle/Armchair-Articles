@@ -1,25 +1,31 @@
-'use strict';
-/* comparison slider, experiments, bars, tables */
-function compare(b) {
-  const f = el('figure'),
-    c = el('div', 'cmp'),
+/* every kind of block an article can have. b = the block as it is written in the article, data = its article. A new kind gets one line in BLOCKS and one in content.js, so that search knows what it says */
+import { SIM } from './simulations.js';
+import { kindOf } from './content.js';
+import { el, setPhoto } from './core.js';
+import { caption, captionOf, escapeHtml, figure, markup, sourceLink, typography } from './text.js';
+import { loadAhead, photoElement, TALL } from './photos.js';
+import { videoFile, youtubePlayer } from './video.js';
+export { buildBlock };
+
+/* comparison slider */
+function comparison(b, data) {
+  const c = el('div', 'cmp'),
     bar = el('div', 'bar'),
     a = el('img'),
     z = el('img');
   for (const [i, f] of [
-    [a, b.cmp[1]],
-    [z, b.cmp[0]],
+    [a, b.photos[1]],
+    [z, b.photos[0]],
   ]) {
-    photo(i, f);
+    setPhoto(i, f, data.photos[f][0]);
     i.loading = 'lazy';
     i.decoding = 'async';
-    ahead.observe(i);
+    loadAhead.observe(i);
   }
-  a.alt = b.lab[1];
-  z.alt = b.lab[0];
-  const [W, H = 1] = String(b.ar).split('/');
-  c.style.aspectRatio = Math.max(TALL, W / H);
-  c.append(a, z, bar, el('div', 'lab l', b.lab[0]), el('div', 'lab r', b.lab[1]));
+  a.alt = b.labels[1];
+  z.alt = b.labels[0];
+  c.style.aspectRatio = Math.max(TALL, b.ratio);
+  c.append(a, z, bar, el('div', 'lab l', escapeHtml(b.labels[0])), el('div', 'lab r', escapeHtml(b.labels[1])));
   let q = 0.5;
   const move = x => {
       q = Math.max(0, Math.min(1, x));
@@ -45,18 +51,22 @@ function compare(b) {
     }
   };
   move(0.5);
-  f.append(c);
-  f.insertAdjacentHTML('beforeend', cap(b));
-  return f;
+  return figure(c, b, data);
 }
-function duo(L) {
-  const f = el('figure', 'duo'),
+/* several photos in one place, one at a time */
+function photoReel(b, data) {
+  const L = b.photos,
+    f = el('figure', 'duo'),
     w = el('div', 'reel'),
     c = el('div', 'says'),
     n = el('div', 'lab l');
   let k = 0;
-  const pics = L.map(img),
-    says = L.map(x => el('div', '', cap(x)));
+  const pics = L.map(x => photoElement(x, data)),
+    says = L.map(x => {
+      const d = el('div');
+      if (x.caption) d.append(caption(x, data));
+      return d;
+    });
   const show = async (i, now) => {
     const to = (k = (i + L.length) % L.length);
     if (!now) {
@@ -101,7 +111,7 @@ function duo(L) {
     }
   });
   const R = L.map(x => {
-      const [a, z] = DIM[x.img.replace(/-/g, '_')];
+      const [a, z] = data.photos[x.photo];
       return a / z;
     }),
     ar = Math.max(TALL, Math.min(...R));
@@ -115,14 +125,13 @@ function duo(L) {
   show(0, true);
   return f;
 }
-function trial(b) {
-  const f = el('figure'),
-    w = el('div', 'sim'),
+function experiment(b, data) {
+  const w = el('div', 'sim'),
     cv = el('canvas'),
     ctl = el('div', 'ctl');
   w.lang = 'en';
   w.append(cv, ctl);
-  const sim = SIM[b.sim](ctl);
+  const sim = SIM[b.experiment](ctl);
   let raf = 0,
     t0 = 0,
     seen = false;
@@ -162,30 +171,45 @@ function trial(b) {
     },
     { threshold: 0.15 },
   ).observe(w);
-  f.append(w);
-  f.insertAdjacentHTML('beforeend', cap(b));
-  return f;
+  return figure(w, b, data);
 }
-const bars = b => {
+const bars = (b, data) => {
   const m = Math.max(...b.rows.map(r => r[1]));
   return el(
     'div',
     'bars',
-    `<h3>${b.bars}</h3>` +
-      b.rows.map(r => `<div>${r[0]}<i style="--w:${(r[1] / m) * 100}%">${r[2]}</i></div>`).join('') +
-      (b.s ? `<p>${link(S[b.s]?.[0] || '', b.s)}</p>` : ''),
+    `<h3>${escapeHtml(b.title)}</h3>` +
+      b.rows
+        .map(r => `<div>${escapeHtml(r[0])}<i style="--w:${(r[1] / m) * 100}%">${escapeHtml(r[2])}</i></div>`)
+        .join('') +
+      (data.sources[b.source] ? `<p>${sourceLink(escapeHtml(data.sources[b.source].title), b.source, data)}</p>` : ''),
   );
 };
-const table = b =>
+const table = (b, data) =>
   el(
     'div',
     'tab',
     '<table><thead><tr>' +
-      b.table[0].map(x => `<th>${x}</th>`).join('') +
+      b.rows[0].map(x => `<th>${escapeHtml(x)}</th>`).join('') +
       '</tr></thead><tbody>' +
-      b.table
+      b.rows
         .slice(1)
-        .map(r => '<tr>' + r.map(x => `<td>${md(x)}</td>`).join('') + '</tr>')
+        .map(r => '<tr>' + r.map(x => `<td>${markup(x, data)}</td>`).join('') + '</tr>')
         .join('') +
       '</tbody></table>',
   );
+/* a subheading breaks after a short word only when it has to */
+const heading = b => el('h2', '', typography(b.text).replace(/\u00a0(\S+)\u00a0/g, '\u00a0$1 '));
+const BLOCKS = {
+  text: (b, data) => el('p', '', markup(b, data)),
+  heading,
+  photo: (b, data) => figure(photoElement(b, data), b, data),
+  photos: photoReel,
+  video: videoFile,
+  youtube: (b, data) => youtubePlayer(b, captionOf(b, data)),
+  compare: comparison,
+  experiment: experiment,
+  bars,
+  table,
+};
+const buildBlock = (b, data) => BLOCKS[kindOf(b)](b, data);

@@ -1,24 +1,25 @@
-'use strict';
 /* the corner buttons and the keyboard of a phone */
-/* on a phone the keyboard covers the end of the results, so the list gets longer by its height (--kb), and the theme button stands in the row over it. The button is tied to the keyboard by the two things Safari tells about it. When the keyboard begins to rise, the visible part of the page (visualViewport) changes at once to the height it will have in the end. When it begins to fall, the field loses the focus. Both come in the first moment of the motion, and the button starts right then, along the same curve as the keyboard itself (--keys in base.css, measured in a recording of a real iPhone). Safari doesn't tell where the keyboard is in between, no site can know that.
-   Before, the button fell under the edge and came back from there after a while, and it was seen apart from the keyboard (bugs 85, 111, 130).
-   Safari since version 26 puts a small pill with the address over the keyboard and counts its row as covered. The button stands in that row, beside the pill */
-const PILL = /iPhone/.test(navigator.userAgent) && +/Version\/(\d+)/.exec(navigator.userAgent)?.[1] >= 26 ? 50 : 0;
-let kb = 0,
+import { bodyClass, byId, find, root } from './core.js';
+import { lure } from './pull.js';
+export { seatDock, sinkDock, raiseDock };
+
+/* on a phone the keyboard covers the end of the results, so the list gets longer by its height (--kb), and the theme button stands right over it. Safari doesn't tell where its keyboard is on the way, no site can know that. It tells two things: the height the keyboard will have, when it begins to rise, and that the field has lost the focus, when it begins to fall. Only these two move the button, along the curve of the keyboard itself (--keys in base.css, measured in a recording of a real iPhone). What the site wishes or expects never moves it: started at the wish, the button ran ahead of the keyboard (bug 144), and a focus without a keyboard sent it to the middle of the screen (bug 145).
+   Safari since version 26 puts a pill with its address over the keyboard and counts that row as covered. The row belongs to Safari: a tap there closes the keyboard and never reaches the page, so the button stands over it (bug 145) */
+let keyboardHeight = 0,
   lowT = 0;
-const dock = by('dock'),
-  typingNow = () => page.contains('seeking') && [find, lure].includes(document.activeElement),
+const dock = byId('dock'),
+  typingNow = () => bodyClass.contains('seeking') && [find, lure].includes(document.activeElement),
   /* the whole row goes up or down */
   seatDock = h => {
-    if (h === kb) return;
-    kb = h;
-    root.style.setProperty('--kb', (kb && PILL && innerHeight > innerWidth ? kb - PILL : kb) + 'px');
+    if (h === keyboardHeight) return;
+    keyboardHeight = h;
+    root.style.setProperty('--kb', h + 'px');
   },
   /* low = under the lower edge and not seen. The home page of a phone has no buttons, so there the theme button comes from below together with the keyboard, and leaves with it. If no keyboard comes, it rises without it */
   sinkDock = still => {
     clearTimeout(lowT);
     /* search is opened again while the button is still on its way down: it turns around where it is */
-    if (still && dock.classList.contains('low') && by('theme').getBoundingClientRect().top < innerHeight)
+    if (still && dock.classList.contains('low') && byId('theme').getBoundingClientRect().top < innerHeight)
       return raiseDock();
     dock.classList.toggle('still', still);
     dock.classList.add('low');
@@ -31,13 +32,11 @@ const dock = by('dock'),
     clearTimeout(lowT);
     dock.classList.remove('low');
   };
-const lift = () => {
+const followKeyboard = () => {
   const v = window.visualViewport,
-    h = typingNow() && Math.abs(v.scale - 1) < 0.01 ? innerHeight - v.height - v.offsetTop : 0;
-  if (h > 60) {
-    seatDock(Math.round(h));
-    raiseDock();
-  } else seatDock(0);
+    h = typingNow() && Math.abs(v.scale - 1) < 0.01 ? Math.round(innerHeight - v.height - v.offsetTop) : 0;
+  seatDock(h > 60 ? h : 0);
+  if (h > 60) raiseDock();
 };
 find.addEventListener('blur', () => seatDock(0));
-for (const k of ['resize', 'scroll']) window.visualViewport?.addEventListener(k, lift);
+for (const k of ['resize', 'scroll']) window.visualViewport?.addEventListener(k, followKeyboard);

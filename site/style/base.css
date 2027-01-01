@@ -13,7 +13,7 @@
   --grow: 0.32s cubic-bezier(0.3, 0.4, 0.15, 1);
   /* the size of what is pressed: it sinks quickly and evenly, and comes back softly. One law for every button and picture (motion.css, press.js) */
   --press1: 0.34s var(--out);
-  /* the keyboard of an iPhone: a spring without a swing. Only for what goes along with it (dock.js) */
+  /* the keyboard of an iPhone: a spring without a swing. Only for what goes along with it (dock.js). The news that it has begun to move reaches the page about two frames late, so the button begins that far on its way */
   --keys: 0.4s
     linear(
       0,
@@ -37,7 +37,7 @@
       0.999,
       0.999,
       1
-    );
+    ) -0.04s;
   --sink: 0.34s cubic-bezier(0.25, 0.7, 0.25, 1);
   --paper: #ffffff;
   --ink: #121212;
@@ -140,6 +140,17 @@ html.locked {
   visibility: hidden;
   pointer-events: none;
 }
+/* an article that could not be loaded (start.js) */
+.lost {
+  margin: calc(50vh - var(--mast) - 2em) auto 0;
+  padding: 0 var(--edge);
+  font-size: 19px;
+  color: var(--mut);
+  text-align: center;
+}
+.lost a {
+  color: var(--ink);
+}
 #main.soon {
   position: fixed !important;
 }
@@ -173,7 +184,7 @@ button {
 /* all icons: one line of one width */
 #res img,
 .leaf .tile,
-figure > img {
+figure > :is(img, .reel) {
   outline: var(--rim) solid transparent;
   outline-offset: 2.5px;
 }

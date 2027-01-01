@@ -1,46 +1,50 @@
-'use strict';
 /* video: nothing starts by itself, only one plays */
+import { el, photoUrl, ROOT } from './core.js';
+import { afterTransition } from './motion.js';
+import { figure } from './text.js';
+import { loadAhead } from './photos.js';
+export { players, pauseVideos, scrolledAt, nearScreen, videoFile, dropSparePlayers, youtubePlayer };
+
 let serial = 0;
 const players = [],
-  hush = me => players.forEach(p => p !== me && p.pause());
+  pauseVideos = me => players.forEach(p => p !== me && p.pause());
 /* a player is heavy to load, so it waits until the page stops moving. Before, scrolling stumbled at every video */
-let moved = 0;
-addEventListener('scroll', () => (moved = performance.now()), { passive: true });
-const rest = f => {
-  const left = 180 - (performance.now() - moved);
-  left > 0 && moved ? setTimeout(rest, left, f) : f();
+let scrolledAt = 0;
+addEventListener('scroll', () => (scrolledAt = performance.now()), { passive: true });
+const whenStill = f => {
+  const left = 180 - (performance.now() - scrolledAt);
+  left > 0 && scrolledAt ? setTimeout(whenStill, left, f) : f();
 };
-const near = new IntersectionObserver(
+const nearScreen = new IntersectionObserver(
   L =>
     L.forEach(e => {
       e.target.near = e.isIntersecting;
-      later(() => rest(() => later(() => e.target.seen?.(e.target.near && e.target.getClientRects().length > 0))));
+      afterTransition(() =>
+        whenStill(() => afterTransition(() => e.target.seen?.(e.target.near && e.target.getClientRects().length > 0))),
+      );
     }),
   { rootMargin: '500px 0px' },
 );
-function local(b) {
-  const f = el('figure'),
-    v = el('video');
-  v.src = `media/${b.video}.mp4`;
-  v.dataset.poster = full('p_' + b.video);
-  ahead.observe(v);
+function videoFile(b, data) {
+  const v = el('video');
+  v.src = `${ROOT}media/${b.video}.mp4`;
+  v.dataset.poster = photoUrl('p_' + b.video);
+  loadAhead.observe(v);
   v.preload = 'none';
-  v.style.aspectRatio = DIM['p_' + b.video].join('/');
+  v.style.aspectRatio = data.photos['p_' + b.video].slice(0, 2).join('/');
   v.controls = v.playsInline = true;
   if (b.from) v.addEventListener('loadedmetadata', () => (v.currentTime = b.from), { once: true });
   const me = { pause: () => v.pause(), b, v };
   players.push(me);
-  v.onplay = () => hush(me);
-  f.append(v);
-  f.insertAdjacentHTML('beforeend', cap(b));
-  return f;
+  v.onplay = () => pauseVideos(me);
+  return figure(v, b, data);
 }
 /* YouTube: the player sends its time and state to the page as messages, so the separate YouTube script isn't needed */
 const YTO = 'https://www.youtube.com',
-  tubes = new Map();
+  youtubeListeners = new Map();
 /* a player that is not needed any more is taken off the page. Each one is a whole website inside the page and keeps its memory, and an iPhone reloads a page that takes too much. What stays: the players near the screen, those the reader has played, and the last few others, so that scrolling back a little doesn't load them again */
 const SPARE = 2;
-const sweep = () => {
+const dropSparePlayers = () => {
   const L = players.filter(p => p.spare?.()),
     far = L.filter(p => p.open()).sort((a, z) => z.used - a.used);
   for (const p of L) if (!p.open() || far.indexOf(p) >= SPARE) p.drop();
@@ -53,11 +57,12 @@ addEventListener('message', e => {
   } catch {
     return;
   }
-  tubes.get(d?.id)?.(d);
+  youtubeListeners.get(d?.id)?.(d);
 });
 addEventListener('blur', () => setTimeout(() => players.forEach(p => p.touched?.()), 1500));
 /* the player is set to the right frame in advance without sound. If the browser doesn't allow it, the cover stays and it starts from the same second */
-function tube(b) {
+/* b = { id, from, to, shape }, under = what stands under it */
+function youtubePlayer(b, under) {
   const f = el('figure'),
     w = el('div', 'yt'),
     hold = el('div', 'hold'),
@@ -70,11 +75,12 @@ function tube(b) {
   back.type = 'button';
   back.title = 'Back to the start of the clip';
   back.setAttribute('aria-label', 'Back to the start of the clip');
-  if (FOUR3.has(b.yt)) f.style.setProperty('--ar', '4/3');
+  if (b.shape) f.style.setProperty('--ar', b.shape.replace(':', '/'));
   w.append(hold, cover);
   f.append(w);
-  f.insertAdjacentHTML('beforeend', cap(b));
-  f.querySelector('figcaption').append(back);
+  const says = el('figcaption', '', under);
+  says.append(back);
+  f.append(says);
   const id = 'yt' + serial++;
   let fr = null,
     st = 'none',
@@ -94,7 +100,7 @@ function tube(b) {
     clearTimeout(guard);
     clearInterval(hello);
     cover.hidden = false;
-    cover.innerHTML = `<span>${t}</span><a href="https://www.youtube.com/watch?v=${b.yt}&t=${b.from}s" target="_blank" rel="noopener">Open on YouTube</a>`;
+    cover.innerHTML = `<span>${t}</span><a href="https://www.youtube.com/watch?v=${b.id}&t=${b.from}s" target="_blank" rel="noopener">Open on YouTube</a>`;
   };
   const ready = () => {
     if (st === 'ready' || st === 'fail') return;
@@ -133,7 +139,7 @@ function tube(b) {
           cmd('pauseVideo');
           ready();
         }, 400);
-      } else if (s === 1 && was !== 1 && st === 'ready') hush(me);
+      } else if (s === 1 && was !== 1 && st === 'ready') pauseVideos(me);
     }
     if (st !== 'ready' || state !== 1) return;
     played = true;
@@ -150,7 +156,6 @@ function tube(b) {
   };
   const warm = () => {
     if (st !== 'none') return;
-    if (!online) return fail('Video plays when the site is opened through Open site.bat');
     st = 'wait';
     guard = setTimeout(ready, 12000);
     fr = el('iframe');
@@ -159,7 +164,7 @@ function tube(b) {
     fr.allowFullscreen = true;
     fr.referrerPolicy = 'strict-origin-when-cross-origin';
     fr.onload = () => {
-      tubes.set(id, got);
+      youtubeListeners.set(id, got);
       clearInterval(hello);
       let n = 0;
       const hi = () => {
@@ -169,14 +174,14 @@ function tube(b) {
       hi();
       hello = setInterval(hi, 250);
     };
-    fr.src = `${YTO}/embed/${b.yt}?start=${b.from}&playsinline=1&rel=0&hl=en&iv_load_policy=3&enablejsapi=1&origin=${encodeURIComponent(location.origin)}`;
+    fr.src = `${YTO}/embed/${b.id}?start=${b.from}&playsinline=1&rel=0&hl=en&iv_load_policy=3&enablejsapi=1&origin=${encodeURIComponent(location.origin)}`;
     hold.append(fr);
   };
   /* back to the state before the player was loaded: it can be loaded again */
   const drop = () => {
     clearTimeout(guard);
     clearInterval(hello);
-    tubes.delete(id);
+    youtubeListeners.delete(id);
     fr?.remove();
     fr = null;
     st = 'none';
@@ -215,9 +220,9 @@ function tube(b) {
   f.seen = on => {
     me.used = performance.now();
     if (on) warm();
-    sweep();
+    dropSparePlayers();
   };
-  near.observe(f);
+  nearScreen.observe(f);
   f.me = me;
   return f;
 }

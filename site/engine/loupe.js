@@ -1,7 +1,10 @@
-'use strict';
 /* text magnifier: the letter under the pointer is the largest, the farther away the smaller */
-const cuts = new WeakMap(),
-  places = (e, u) => {
+import { el } from './core.js';
+import { calm } from './motion.js';
+export { magnifyText };
+
+const splitLines = new WeakMap(),
+  measureLetters = (e, u) => {
     u.w = e.offsetWidth;
     for (const q of u.L) {
       /* letters of a found word count from its own corner */ const m = q.n.offsetParent,
@@ -12,14 +15,14 @@ const cuts = new WeakMap(),
     }
   };
 /* a line is split once into letters, long text into words. The gaps between letters stay the same */
-function cut(e) {
-  let u = cuts.get(e);
+function splitLine(e) {
+  let u = splitLines.get(e);
   if (u) {
-    if (u.w !== e.offsetWidth) places(e, u);
+    if (u.w !== e.offsetWidth) measureLetters(e, u);
     return u;
   }
   u = { L: [] };
-  cuts.set(e, u);
+  splitLines.set(e, u);
   const whole = e.textContent.length > 60,
     k = e.getBoundingClientRect().width / e.offsetWidth || 1,
     size = parseFloat(getComputedStyle(e).fontSize) * k,
@@ -68,12 +71,12 @@ function cut(e) {
     .forEach(([a, d]) => {
       if (Math.abs(d) > 0.02) a.style.marginRight = (d / size).toFixed(4) + 'em';
     });
-  places(e, u);
+  measureLetters(e, u);
   u.M = [...e.querySelectorAll('mark')].map(m => ({ m, L: u.L.filter(q => m.contains(q.n)) })).filter(x => x.L.length);
   return u;
 }
 /* the orange behind a found word goes from the left edge of its first letter to the right edge of the last one, wherever they are now */
-const follow = u => {
+const followMouse = u => {
   for (const x of u.M) {
     const { m, L } = x;
     const a = L[0],
@@ -91,9 +94,9 @@ const follow = u => {
   }
 }; /* nothing is measured here, this runs on every frame */
 /* x and y: pointer position inside the line. One edge of the line stays in place, the letters spread from it */
-function loupe(e, x, y, A, R, Ry, right) {
+function magnifyText(e, x, y, A, R, Ry, right) {
   if (x == null || calm.matches) {
-    const u = cuts.get(e);
+    const u = splitLines.get(e);
     if (u?.on) {
       u.on = false;
       for (const q of u.L)
@@ -101,11 +104,11 @@ function loupe(e, x, y, A, R, Ry, right) {
           q.d = q.k = 0;
           q.n.style.transform = '';
         }
-      follow(u);
+      followMouse(u);
     }
     return;
   }
-  const u = cut(e),
+  const u = splitLine(e),
     a = right ? u.w : 0,
     T = v => Math.tanh((1.2 * v) / R);
   let line = null,
@@ -128,5 +131,5 @@ function loupe(e, x, y, A, R, Ry, right) {
     q.k = k;
     q.n.style.transform = d || k ? `translateX(${d.toFixed(2)}px) scale(${(1 + k).toFixed(4)})` : '';
   }
-  follow(u);
+  followMouse(u);
 }

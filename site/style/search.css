@@ -192,8 +192,13 @@ mark:before {
 #res button + button {
   border-top: 1px solid var(--line);
 }
+/* while the page is pale nothing on it can be pressed (highlight.js) */
+.glowing :is(#main, .head, #pit > *, #dock button) {
+  pointer-events: none;
+}
 /* the found place in the article (search.js). The orange comes in at its left edge and leaves over its right one */
-.pale {
+.pale,
+.glowing :is(.panel, #dock) {
   opacity: 0.09;
 }
 .ch {
@@ -227,7 +232,11 @@ mark:before {
   .hit.gone {
     transition: clip-path 0.4s var(--e);
   }
-  .clear {
+  .clear,
+  #dock {
     transition: opacity 0.4s var(--e);
+  }
+  body.glowing :is(.panel, #dock) {
+    transition: opacity 0.16s var(--e);
   }
 }

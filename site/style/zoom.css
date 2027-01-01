@@ -10,7 +10,7 @@
   touch-action: none;
 }
 /* each picture is a layer of its own: the screen draws it from the whole file at every size, so it stays sharp */
-.near .core img {
+.near .core :is(img, canvas) {
   will-change: transform;
 }
 .zoomed .pic {

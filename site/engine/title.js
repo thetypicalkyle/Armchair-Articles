@@ -1,8 +1,11 @@
-'use strict';
-/* the big title shrinks into the logo, or grows out of it (home). A strip behind it shrinks into the header. On the home page covers also stand behind the letters, so there the strip is clear, and it gets its color on the way.
+/* the big title shrinks into the logo, or grows out of it (home). A white strip behind it shrinks into the header.
    All three are the same shape (header.css). draw gives it the size and the thickness for the part of the way p, so the first frame is the title, the last one is the logo, and between them everything changes evenly */
+import { bodyClass, byId, cover, el } from './core.js';
+import { bigTitle, logo, logoWords, titleWords } from './route.js';
+export { wordSpots, logoBack, titleFlight };
+
 const onPixel = v => Math.round(v * devicePixelRatio) / devicePixelRatio,
-  spots = L =>
+  wordSpots = L =>
     L.map(x => {
       const r = x.getBoundingClientRect();
       return { left: onPixel(r.left), top: onPixel(r.top), bottom: r.bottom };
@@ -10,18 +13,18 @@ const onPixel = v => Math.round(v * devicePixelRatio) / devicePixelRatio,
 /* when the moving title gives its place back to the logo, the logo is simply there. With its usual soft transition it faded in again after every way (bug 108) */
 const logoBack = () => {
   logo.style.transition = 'none';
-  page.remove('sliding');
-  page.remove('steady');
+  bodyClass.remove('sliding');
+  bodyClass.remove('steady');
   void getComputedStyle(logo).opacity;
   logo.style.transition = '';
 };
 function titleFlight(A, B, home, t) {
-  const top = by('mast').offsetHeight,
+  const top = byId('mast').offsetHeight,
     look = x => {
       const s = getComputedStyle(x);
       return [parseFloat(s.fontSize), +s.getPropertyValue('--bold')];
     },
-    [F, D] = home ? [look(logo), look(big)] : [look(big), look(logo)],
+    [F, D] = home ? [look(logo), look(bigTitle)] : [look(bigTitle), look(logo)],
     low = R => R.at(-1).bottom,
     bar = el('div', 'strip'),
     box = el('div', 'words'),
@@ -32,13 +35,14 @@ function titleFlight(A, B, home, t) {
     H = Math.max(L0, L1),
     at = v => ({ transform: `translateY(${v - H}px)` });
   bar.style.height = H + 'px';
-  const W = WL.map(x => {
+  const W = logoWords.map(x => {
     const w = el('span', 'word', x.innerHTML);
     w.style.fontSize = F[0] + 'px';
     box.append(w);
     return w;
   });
-  document.body.append(bar, box);
+  byId('hood').append(bar);
+  document.body.append(box);
   /* the title of the home page is measured again when the page changes while the title flies, without the way its page has gone. On a phone the keyboard goes and the bars come back. With a place measured only at the start the flight ended where the title no longer was, and it jumped (bugs 74 and 84). Measured in every frame it was the largest part of the work of the motion (bug 106) */
   const O = home ? B : A,
     shifted = () => {
@@ -47,7 +51,7 @@ function titleFlight(A, B, home, t) {
     },
     live = () => {
       const y = shifted();
-      WB.forEach((x, i) => {
+      titleWords.forEach((x, i) => {
         const r = x.getBoundingClientRect();
         if (r.width) O[i] = { left: onPixel(r.left), top: onPixel(r.top - y) };
       });
@@ -75,16 +79,7 @@ function titleFlight(A, B, home, t) {
   };
   draw(0);
   return {
-    run: t
-      ? [
-          bar.animate([at(L0), at(L1)], t),
-          /* clear while the covers pass, and full before the title of the article does */
-          bar.animate(
-            { opacity: home ? [1, 1, 0, 0] : [0, 0, 1, 1], offset: home ? [0, 0.25, 0.55, 1] : [0, 0.45, 0.75, 1] },
-            t,
-          ),
-        ]
-      : [],
+    run: t ? [bar.animate([at(L0), at(L1)], t)] : [],
     extra: [bar, box, { remove: deaf }],
     draw,
     lid: p => L0 + (L1 - L0) * p - H,

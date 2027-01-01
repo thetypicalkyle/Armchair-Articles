@@ -1,11 +1,10 @@
-'use strict';
 /* theme: the same as on the device, and it follows the device when that changes. The button sets it for the whole site and it is remembered. Choosing what the device has now means following the device again */
+import { byId, root } from './core.js';
+
 const night = matchMedia('(prefers-color-scheme:dark)'),
   paint = dark => {
     if (dark) root.dataset.theme = 'dark';
     else delete root.dataset.theme;
-    /* the painter of the covers has colors of its own */
-    stir();
   };
 let turnT = 0;
 const repaint = dark => {
@@ -18,8 +17,8 @@ const repaint = dark => {
   }, 340);
 };
 /* the search field keeps the focus, so the keyboard stays and nothing around it moves */
-by('theme').onmousedown = e => e.preventDefault();
-by('theme').onclick = () => {
+byId('theme').onmousedown = e => e.preventDefault();
+byId('theme').onclick = () => {
   const dark = root.dataset.theme !== 'dark';
   repaint(dark);
   try {

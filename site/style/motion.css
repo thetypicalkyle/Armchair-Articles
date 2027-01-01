@@ -28,6 +28,9 @@
   .dusky {
     transition: --deep var(--calm) var(--out);
   }
+  .covered:not(.turning) {
+    transition: none;
+  }
   #haze,
   #load {
     transition:
@@ -99,17 +102,13 @@
   .reel img {
     transition:
       opacity 0.2s 0.16s var(--e),
-      visibility 0s 0.36s,
-      outline-color var(--grow);
+      visibility 0s 0.36s;
   }
   .reel img.on {
     z-index: 1;
     transition:
       opacity 0.22s var(--e),
-      visibility 0s,
-      outline-color var(--grow),
-      scale var(--press1),
-      transform var(--sink);
+      visibility 0s;
   }
   .says > div {
     transition:
@@ -130,33 +129,41 @@
       transform 0.13s ease-out,
       scale var(--press1);
   }
-  figure > img {
+  /* a set of photos with arrows is one picture: it grows, sinks and has its outline as a whole */
+  figure > :is(img, .reel) {
     transition:
       transform var(--sink),
       scale var(--press1),
       opacity 0.26s var(--e),
       outline-color var(--sink);
   }
-  figcaption {
+  :is(figcaption, .says) {
     transition: transform var(--grow);
   }
+  .turn,
+  .reel .lab {
+    transition:
+      translate var(--grow),
+      scale var(--press1);
+  }
   @media (hover: hover) {
-    figure:has(> img:hover) > figcaption {
+    figure:has(> :is(img, .reel):hover) > :is(figcaption, .says) {
       transform: translateY(11px);
     }
-    figure > img:hover {
+    /* what lies on the photo goes a little toward its edges, farther than the photo itself */
+    .reel:hover .turn.l {
+      translate: -6px 0;
+    }
+    .reel:hover .turn.r {
+      translate: 6px 0;
+    }
+    .reel:hover .lab {
+      translate: -6px -6px;
+    }
+    figure > :is(img, .reel):hover {
       transform: scale(1.02);
       outline-color: var(--ink);
     }
-  }
-  #below {
-    transition: color 0.16s var(--out);
-  }
-  #below svg {
-    transition: translate 0.22s cubic-bezier(0.3, 0, 0.3, 1);
-  }
-  #below svg + svg {
-    transition-delay: 0.07s;
   }
   button {
     transition:
@@ -206,7 +213,9 @@
   }
   /* search on a phone: the theme button goes up and down together with the keyboard */
   .handy #dock {
-    transition: transform var(--keys);
+    transition:
+      transform var(--keys),
+      opacity 0.4s var(--e);
   }
   .handy .seeking #theme {
     transition:
@@ -220,8 +229,8 @@
     transition:
       transform var(--keys),
       scale var(--press1),
-      opacity 0.12s linear 0.08s,
-      visibility 0s 0.2s;
+      opacity 0.1s linear 0.2s,
+      visibility 0s 0.3s;
   }
   .handy #dock.still #theme {
     transition: none;
@@ -243,7 +252,8 @@
   }
   :is(.pressed, .held) .tile,
   #res :is(.pressed, .held) img,
-  img:is(.pressed, .held) {
+  .reel:has(> img:is(.pressed, .held)),
+  img:is(.pressed, .held):not(.reel > *) {
     scale: 0.955;
   }
   :is(.pressed, .held):is(.ref, .in) {
@@ -252,23 +262,16 @@
   button.pressed:not(#below, #res *) {
     scale: 0.84;
   }
-  /* two arrows, one dips after the other */
-  #below.pressed {
-    color: var(--ink);
-  }
-  #below.pressed svg {
-    translate: 0 7px;
-  }
   .next a,
   .open,
-  #res .t,
-  #logo span {
+  #below,
+  #res .t {
     transition: opacity var(--press1);
   }
   .next .pressed,
   .open.pressed,
-  #res :is(.pressed, .held) .t,
-  #logo:is(.pressed, .held) span {
+  #below.pressed,
+  #res :is(.pressed, .held) .t {
     opacity: 0.5;
   }
   /* on a computer it comes and goes together with search */
@@ -277,6 +280,20 @@
   }
   .away .head {
     transform: translateY(-100%);
+  }
+  /* on an iPhone the bar goes on behind the clock. When it slid in from above, that part was there first and left last, and after a quick turn of the scroll it stood there alone (bug 146). So here the bar comes and goes in its place, like the corner buttons: it is one thing with one opacity, and no part of it can be earlier than another */
+  @supports (-webkit-touch-callout: none) {
+    .head {
+      transition:
+        transform var(--glide),
+        opacity var(--glide),
+        visibility var(--glide);
+    }
+    .away .head {
+      transform: translateY(-10px);
+      opacity: 0;
+      visibility: hidden;
+    }
   }
 }
 @media (prefers-reduced-motion: reduce) {

@@ -1,6 +1,7 @@
-'use strict';
 /* Small experiments. All numbers come from the same sources as the text. Labels are in English.
-   draw returns true while something still moves. Otherwise the picture is drawn once and again only when the reader touches a control (trial in blocks.js), so an experiment that stands still doesn't use the battery */
+   draw returns true while something still moves. Otherwise the picture is drawn once and again only when the reader touches a control (experiment in blocks.js), so an experiment that stands still doesn't use the battery */
+export { SIM };
+
 const SIM = (() => {
   const F = (g, s, w = 400) => (g.font = `${w} ${s}px Jost,"Segoe UI",Arial,sans-serif`);
   const T = (g, t, x, y, s, c = '#f5f5f7', al = 'left', w = 400) => {

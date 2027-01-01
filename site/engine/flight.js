@@ -1,7 +1,11 @@
-'use strict';
 /* the way of everything that opens: out of the thing that was pressed and back into it. Only movement and size change, a phone draws that without the help of the page, so it doesn't stumble. Changing a clip on every frame, as before, made an iPhone redraw a large photo each time.
    box = the window that is seen, core = the picture inside it. The article often shows a part of a photo and the viewer all of it, so both have their own way: r is where the window is, i is where the whole picture is */
-const curve = (x1, y1, x2, y2) => t => {
+import { el, view } from './core.js';
+import { calm, SOFT } from './motion.js';
+import { stopZoom, unzoom, zoomNow } from './zoom.js';
+export { BACK, COVERED, easeSoftly, rectOf, aimAt, flyOpen };
+
+const bezier = (x1, y1, x2, y2) => t => {
   let u = t;
   for (let n = 0; n < 8; n++) {
     const x = 3 * u * (1 - u) ** 2 * x1 + 3 * u * u * (1 - u) * x2 + u ** 3 - t,
@@ -13,26 +17,28 @@ const curve = (x1, y1, x2, y2) => t => {
 };
 /* the way home of a window and of a photo, in milliseconds */
 const BACK = 320,
-  /* from this part of the way on a window is less than two pixels from its link */
-  LANDED = 0.64;
-const softly = curve(0.32, 0.72, 0, 1),
+  /* parts of that way: first the ground of the link has covered all words of the window, and the words of the link come back under it. Then the window is so near to its link that it can melt away, and they are seen at once. Before, the window landed first and the words came after that: words went, an empty gray plate stood there, and words came again (bug 148) */
+  COVERED = 0.32,
+  NEAR = 0.45,
+  MELTED = 0.8;
+const easeSoftly = bezier(0.32, 0.72, 0, 1),
   rectOf = x => {
     const r = x.getBoundingClientRect();
     return [r.left, r.top, r.width, r.height];
   },
-  between = (a, b, p) => a.map((v, k) => v + (b[k] - v) * p);
-const put = ([x, y, w, h], [X, Y, W, H]) =>
+  mix = (a, b, p) => a.map((v, k) => v + (b[k] - v) * p);
+const poseFlight = ([x, y, w, h], [X, Y, W, H]) =>
   `translate(${(x - X).toFixed(3)}px,${(y - Y).toFixed(3)}px) scale(${(w / W).toFixed(5)},${(h / H).toFixed(5)})`;
-/* a window comes out of the very point of the link that was pressed and goes back into the line of the link where that point is. The gray ground of the link is the window in its smallest form: the window starts as a small patch of that ground around the point, and on its way home it gets the exact place, size and color of that line. Gray on gray, so its first and its last frame can't be seen. The words of the link are gone from the first frame, and they come back through the window in its last moment, when it lies on that line to a pixel (bugs 96, 102, 109, 123). Before, it went home into a small patch in the middle of the words, and they were back before it had arrived. With the keyboard there is no point, then it is the longest line */
-let hit = null;
+/* a window comes out of the very point of the link that was pressed and goes back into the line of the link where that point is. The gray ground of the link is the window in its smallest form: the window starts as a small patch of that ground around the point, and on its way home it gets the exact place, size and color of that line. Gray on gray, so its first and its last frame can't be seen. The words of the link are gone from the first frame and come back under the window (bugs 96, 102, 109, 123, 148). With the keyboard there is no point, then it is the longest line */
+let lineUnder = null;
 const aimAt = (from, e) => {
   const L = [...from.getClientRects()],
     line = e.detail ? L.findIndex(r => e.clientY >= r.top - 3 && e.clientY <= r.bottom + 3 && e.clientX >= r.left - 3 && e.clientX <= r.right + 3) : -1; // prettier-ignore
-  hit = { from, line, along: line < 0 ? 0.5 : (e.clientX - L[line].left) / L[line].width };
+  lineUnder = { from, line, along: line < 0 ? 0.5 : (e.clientX - L[line].left) / L[line].width };
 };
 const lineOf = from => {
   const L = [...from.getClientRects()];
-  return (hit?.from === from && L[hit.line]) || L.reduce((a, b) => (b.width > a.width ? b : a), L[0]);
+  return (lineUnder?.from === from && L[lineUnder.line]) || L.reduce((a, b) => (b.width > a.width ? b : a), L[0]);
 };
 /* small = the patch around the point, otherwise the whole line. Both keep half a pixel from the edge of the ground, so nothing of them is ever seen beside it */
 const groundOf = (from, small) => {
@@ -40,7 +46,7 @@ const groundOf = (from, small) => {
   if (!b) return rectOf(from);
   const h = b.height - 1,
     w = small ? Math.min(b.width - 1, h * 1.6) : b.width - 1,
-    x = b.left + b.width * (hit?.from === from ? hit.along : 0.5) - w / 2;
+    x = b.left + b.width * (lineUnder?.from === from ? lineUnder.along : 0.5) - w / 2;
   return [Math.max(b.left + 0.5, Math.min(b.right - 0.5 - w, x)), b.top + 0.5, w, h];
 };
 /* where the pressed thing is now: the window and the whole picture behind it */
@@ -58,7 +64,7 @@ const startOf = (from, r, home) => {
   return { r: css.objectFit === 'contain' ? i : [x, y, w, h], i };
 };
 /* the cross rides on the corner of the window all the way */
-const fly = (box, from, home, cross) => {
+const flyOpen = (box, from, home, cross) => {
   if (calm.matches || !box || !from?.isConnected) return null;
   /* a window that turns back before its skin has dissolved goes on from what is seen */
   const old = view.querySelector('.skin'),
@@ -86,16 +92,16 @@ const fly = (box, from, home, cross) => {
   if (crop) {
     const n = 24,
       P = Array.from({ length: n + 1 }, (_, k) => {
-        const p = softly(k / n),
-          r = between(A.r, Z.r, p),
-          i = between(A.i, Z.i, p),
+        const p = easeSoftly(k / n),
+          r = mix(A.r, Z.r, p),
+          i = mix(A.i, Z.i, p),
           sx = r[2] / b[2],
           sy = r[3] / b[3],
           [cx, cy] = [r[0] + r[2] / 2 - b[0], r[1] + r[3] / 2 - b[1]],
           turn = big?.a ? `translate(${cx}px,${cy}px) rotate(${big.a * (1 - p)}rad) translate(${-cx}px,${-cy}px) ` : '';
         return [
-          turn + put(r, b),
-          put([(i[0] - r[0]) / sx, (i[1] - r[1]) / sy, i[2] / sx, i[3] / sy], [0, 0, b[2], b[3]]),
+          turn + poseFlight(r, b),
+          poseFlight([(i[0] - r[0]) / sx, (i[1] - r[1]) / sy, i[2] / sx, i[3] / sy], [0, 0, b[2], b[3]]),
         ];
       }),
       step = { ...t, easing: 'linear' };
@@ -109,7 +115,7 @@ const fly = (box, from, home, cross) => {
         step,
       ),
     );
-  } else run.push(box.animate([{ transform: put(A.r, b) }, { transform: put(Z.r, b) }], t));
+  } else run.push(box.animate([{ transform: poseFlight(A.r, b) }, { transform: poseFlight(Z.r, b) }], t));
   const ride = ([x, y, w]) => ({
     transform: `translate(${(x + w - b[0] - b[2]).toFixed(2)}px,${(y - b[1]).toFixed(2)}px)`,
   });
@@ -125,9 +131,9 @@ const fly = (box, from, home, cross) => {
     skin.style.background = getComputedStyle(from).backgroundColor;
     box.append(skin);
     if (home) {
-      /* on the way home the window takes the color of the link while it is still large, and lands in it. There it melts away, gray over gray, and only the words are seen to come */
-      dim(skin, worn, 1, BACK * 0.42);
-      dim(box, 1, 0, BACK * (1 - LANDED), BACK * LANDED);
+      /* on the way home the window takes the color of the link while it is still large, and melts away over it, gray over gray */
+      dim(skin, worn, 1, BACK * COVERED);
+      dim(box, 1, 0, BACK * (MELTED - NEAR), BACK * NEAR);
     } else
       dim(skin, 1, 0, 130, 30).finished.then(
         () => skin.remove(),

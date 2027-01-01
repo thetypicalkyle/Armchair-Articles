@@ -85,7 +85,7 @@ h2 {
     background: var(--press);
   }
 }
-/* selected text. The browser paints only the letters, and a link has a little of its gray ground on both sides of them: those pieces stayed gray (bug 128). They are covered by pieces of the same color, see inked in text.js. The color is our own, because the one of the browser is half transparent and looks different on gray */
+/* selected text. The browser paints only the letters, and a link has a little of its gray ground on both sides of them: those pieces stayed gray (bug 128). They are covered by pieces of the same color, see drawSelection in text.js. The color is our own, because the one of the browser is half transparent and looks different on gray */
 ::selection {
   background: var(--pick);
   color: #fff;
